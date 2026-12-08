@@ -1,4 +1,8 @@
 @import "tailwindcss";
+/* Les écrans sont rangés hors de apps/web : Tailwind doit y chercher les classes. */
+@source "../../../fonctionnalites";
+@source "../../../batiments";
+@source "../../../noyau/interface";
 
 /* Design V2 (docs/maquette/kapital-maquette-v2.html) : denim (indigo) et fil
    d'or (ocre). Les jetons de la maquette sont des variables CSS qui changent

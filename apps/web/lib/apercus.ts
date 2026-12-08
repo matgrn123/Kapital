@@ -43,7 +43,7 @@ import {
   type Entreprise,
   type GrandLivre,
 } from "@kapital/engine";
-import type { LigneEcriture } from "../components/ui/calculs";
+import type { LigneEcriture } from "../../../noyau/interface/ui/calculs";
 import { formaterEuros } from "./formatage";
 import { delaiReel, versQuand } from "./cadre";
 

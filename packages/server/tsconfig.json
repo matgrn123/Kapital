@@ -2,10 +2,18 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "composite": true,
-    "rootDir": "src",
+    "rootDir": "../..",
     "outDir": "dist",
     "types": ["node"]
   },
-  "include": ["src/**/*"],
+  // Le code serveur est rangé par fonctionnalité : chaque dossier serveur/ en fait
+  // partie, sauf serveur/api/ (les actions appelées par le site), vérifié par Next.js.
+  "include": [
+    "src/**/*",
+    "../../noyau/serveur/**/*",
+    "../../fonctionnalites/**/serveur/**/*",
+    "../../batiments/**/serveur/**/*"
+  ],
+  "exclude": ["../../noyau/serveur/api/**/*", "../../fonctionnalites/**/serveur/api/**/*", "../../batiments/**/serveur/api/**/*"],
   "references": [{ "path": "../engine" }, { "path": "../content" }]
 }

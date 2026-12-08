@@ -2,10 +2,17 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "composite": true,
-    "rootDir": "src",
+    "rootDir": "../..",
     "outDir": "dist",
     "types": ["node"]
   },
-  "include": ["src/**/*"],
+  // Le moteur (règles pures) est rangé par fonctionnalité : chaque dossier regles/
+  // de noyau/, fonctionnalites/ et batiments/ en fait partie. Ce paquet les réunit.
+  "include": [
+    "src/**/*",
+    "../../noyau/regles/**/*",
+    "../../fonctionnalites/**/regles/**/*",
+    "../../batiments/**/regles/**/*"
+  ],
   "references": [{ "path": "../content" }]
 }

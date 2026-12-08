@@ -82,7 +82,7 @@ Tester aussi qu'une deuxième création est refusée (« Vous avez déjà une so
 Avant de jouer, relever la liste réelle des écrans et des actions, car elle
 évolue à chaque ticket :
 
-- écrans : `apps/web/app/(authentifie)/**/page.tsx` et la barre latérale ;
+- écrans : `fonctionnalites/*/interface/`, `batiments/*/interface/` (les `page.tsx` de `apps/web/app/(authentifie)/` n'y renvoient que l'adresse) et la barre latérale ;
 - actions : `apps/web/app/api/actions/*/route.ts` ;
 - ce qui est attendu : `docs/cahier-des-charges-v1.md` (critères d'acceptation)
   et `packages/content/parametres-v1.json` (les chiffres).

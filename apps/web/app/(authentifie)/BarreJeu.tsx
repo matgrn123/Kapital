@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { pourcentageJauge } from "../../components/ui/calculs";
+import { pourcentageJauge } from "../../../../noyau/interface/ui/calculs";
 import { dateHeureLisible, delaiReel, jourEcoule, ventesParJour } from "../../lib/cadre";
 import { creerClientNavigateur } from "../../lib/supabase/client";
-import { EVENEMENT_JOURNAL_VU } from "./journal/MarquerVu";
+import { EVENEMENT_JOURNAL_VU } from "../../../../fonctionnalites/autres/actualites/interface/MarquerVu";
 
 // Barre du haut (design V2, docs/maquette) : ce qu'un joueur regarde sans
 // arrêt. Aucun chiffre n'est inventé : trésorerie, ventes et marque sont lues

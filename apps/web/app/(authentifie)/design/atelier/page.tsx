@@ -1,7 +1,7 @@
 import { chargerModulesV1, chargerParametresV1 } from "@kapital/content";
-import { Alerte } from "../../../../components/ui";
-import { EcranAtelier } from "../../atelier-3d/EcranAtelier";
-import type { ModulePlace } from "../../atelier-3d/plan";
+import { Alerte } from "../../../../../../noyau/interface/ui";
+import { EcranAtelier } from "../../../../../../batiments/usine/interface/EcranAtelier";
+import type { ModulePlace } from "../../../../../../batiments/usine/interface/plan";
 
 // Démonstration hors menu de l'écran « L'atelier » (adresse /design/atelier).
 // DONNÉES D'EXEMPLE : aucune lecture en base, rien n'est enregistré. Les prix et effets viennent

@@ -14,7 +14,7 @@ import {
   texteDuree,
   texteLivraison,
 } from "./apercus";
-import { equilibreEcriture } from "../components/ui/calculs";
+import { equilibreEcriture } from "../../../noyau/interface/ui/calculs";
 
 const params = chargerParametresV1();
 const tva = params["tva_standard"]!.valeur;
