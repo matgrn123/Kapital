@@ -90,10 +90,10 @@
     "date": "2026-11-01"
   },
   "attraction_entree_notoriete": {
-    "valeur": 0.3,
+    "valeur": 1.0,
     "unite": "coefficient",
-    "source": "docs/cahier-des-charges-v1.md section 6.2 - a regler au banc d'essai T14",
-    "date": "2026-11-01"
+    "source": "Ticket « Effet sur les ventes » validé par Mathieu le 2026-12-08 (carte vierge) : la notoriété devient un filtre, on n'achète que ce qu'on connaît. Coefficient 1 sur ln(notoriété) = la part de clients qui connaissent la marque multiplie directement sa part de marché (modèle d'attraction pondéré par la notoriété). Remplace la valeur du cahier des charges section 6.2 (entrée 0,3, milieu 0,6, haut 1,0) ; le prestige d'une marque passe désormais par la désirabilité et l'image.",
+    "date": "2026-12-08"
   },
   "attraction_entree_desirabilite": {
     "valeur": 0.2,
@@ -120,10 +120,10 @@
     "date": "2026-11-01"
   },
   "attraction_milieu_notoriete": {
-    "valeur": 0.6,
+    "valeur": 1.0,
     "unite": "coefficient",
-    "source": "docs/cahier-des-charges-v1.md section 6.2 - a regler au banc d'essai T14",
-    "date": "2026-11-01"
+    "source": "Ticket « Effet sur les ventes » validé par Mathieu le 2026-12-08 (carte vierge) : la notoriété devient un filtre, on n'achète que ce qu'on connaît. Coefficient 1 sur ln(notoriété) = la part de clients qui connaissent la marque multiplie directement sa part de marché (modèle d'attraction pondéré par la notoriété). Remplace la valeur du cahier des charges section 6.2 (entrée 0,3, milieu 0,6, haut 1,0) ; le prestige d'une marque passe désormais par la désirabilité et l'image.",
+    "date": "2026-12-08"
   },
   "attraction_milieu_desirabilite": {
     "valeur": 0.5,
@@ -152,8 +152,8 @@
   "attraction_haut_notoriete": {
     "valeur": 1.0,
     "unite": "coefficient",
-    "source": "docs/cahier-des-charges-v1.md section 6.2 - a regler au banc d'essai T14",
-    "date": "2026-11-01"
+    "source": "Ticket « Effet sur les ventes » validé par Mathieu le 2026-12-08 (carte vierge) : la notoriété devient un filtre, on n'achète que ce qu'on connaît. Coefficient 1 sur ln(notoriété) = la part de clients qui connaissent la marque multiplie directement sa part de marché (modèle d'attraction pondéré par la notoriété). Remplace la valeur du cahier des charges section 6.2 (entrée 0,3, milieu 0,6, haut 1,0) ; le prestige d'une marque passe désormais par la désirabilité et l'image.",
+    "date": "2026-12-08"
   },
   "attraction_haut_desirabilite": {
     "valeur": 1.5,
@@ -1215,6 +1215,12 @@
     "valeur": 30,
     "unite": "jours",
     "source": "Ticket « Disponibilité » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : jours d'un mois de jeu pour passer de la demande du mois à la demande par jour (approximation)",
+    "date": "2026-12-08"
+  },
+  "attraction_desirabilite_sensibilite_prix": {
+    "valeur": 0.5,
+    "unite": "coefficient",
+    "source": "Ticket « Effet sur les ventes » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : une marque désirée fait accepter un prix plus élevé ; à 100 de désirabilité, le prix fait fuir 25 % de clients en moins qu'une marque moyenne (50), à 0, 25 % de plus",
     "date": "2026-12-08"
   }
 }

@@ -11,6 +11,9 @@ import {
   malusAttraitRupture,
   niveauStock,
   reglesDisponibiliteDepuisParametres,
+  effetDePoints,
+  rapportMarketing,
+  type ProduitVendu,
   reglesImageDepuisParametres,
   reglesSuiviMarqueDepuisParametres,
   type DepenseMarketing,
@@ -27,6 +30,7 @@ import { SuiviMarque, type EcritureMarketing } from "./SuiviMarque";
 import { ImageDeMarque } from "./ImageMarque";
 import { Attractivite, type ProduitAttractivite } from "./Attractivite";
 import { ScoreEsg } from "./ScoreEsg";
+import { EffetVentes } from "./EffetVentes";
 import { chargerScoreEsg } from "../serveur/esg";
 
 /** Nombre de mois montrés dans la courbe de la marque. */
@@ -73,7 +77,7 @@ export default async function PageMarketing() {
       .like("libelle", "Marketing : %"),
     supabase
       .from("company_products")
-      .select("product_id, qualite_visee, prix_vente_directe_centimes")
+      .select("product_id, qualite_visee, prix_vente_directe_centimes, prix_revendeur_centimes")
       .eq("company_id", entreprise.id),
     supabase.from("products").select("id, nom"),
   ]);
@@ -145,6 +149,30 @@ export default async function PageMarketing() {
       return { pieces, jours, niveau: niveauStock(jours, pieces, reglesDispo) };
     })(),
   }));
+  // Effet sur les ventes : la marque telle que le joueur la connaît (milieu des tranches).
+  const produitsVendus: ProduitVendu[] = (
+    (produitsEntreprise ?? []) as {
+      product_id: string;
+      qualite_visee: number;
+      prix_vente_directe_centimes: number;
+      prix_revendeur_centimes: number | null;
+    }[]
+  )
+    .filter((p) => Number(p.prix_vente_directe_centimes) > 0 || Number(p.prix_revendeur_centimes ?? 0) > 0)
+    .map((p) => ({
+      produit: p.product_id,
+      qualite: Number(p.qualite_visee),
+      prixDirect: Number(p.prix_vente_directe_centimes),
+      prixRevendeur: Number(p.prix_revendeur_centimes ?? 0),
+    }));
+  const marquePourVentes = { ...marqueEstimee, ...(imageEstimee ? { image: imageEstimee } : {}) };
+  const plus10Notoriete = effetDePoints(gamme, produitsVendus, marquePourVentes, "notoriete", 10, moisCourant, params);
+  const plus10Desirabilite = effetDePoints(gamme, produitsVendus, marquePourVentes, "desirabilite", 10, moisCourant, params);
+  const depensesMoisDernier = depenses.filter((d) => d.mois === moisCourant - 1).map((d) => d.depense);
+  const rapport =
+    produitsVendus.length > 0
+      ? rapportMarketing(gamme, produitsVendus, marquePourVentes, depensesMoisDernier, moisCourant, params, coefficients)
+      : null;
   const promotionsRecentes = depenses.filter(
     (d) => d.depense.action === "promotion" && d.mois > moisCourant - suivi.fenetrePromotionsMois,
   ).length;
@@ -181,6 +209,15 @@ export default async function PageMarketing() {
 
           <Carte titre="Ton score ESG">
             <ScoreEsg score={scoreEsg} />
+          </Carte>
+
+          <Carte titre="Ce que ta marque rapporte">
+            <EffetVentes
+              plus10Notoriete={plus10Notoriete}
+              plus10Desirabilite={plus10Desirabilite}
+              rapport={rapport}
+              aDesProduits={produitsVendus.length > 0}
+            />
           </Carte>
 
           <Carte titre="Ce qui attire tes clients">

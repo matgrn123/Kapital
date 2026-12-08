@@ -16,6 +16,12 @@ function logPositif(x: number): number {
   return Math.log(Math.max(1, x));
 }
 
+/** Coefficient de prix ressenti : plus la marque est désirée, moins le prix fait fuir. */
+export function coefficientPrixRessenti(desirabilite: number, c: CoefficientsAttraction): number {
+  const s = c.sensibilitePrixDesirabilite ?? 0;
+  return c.prix * Math.max(0.2, 1 - (s * (desirabilite - 50)) / 100);
+}
+
 export function attrait(
   qualite: number,
   notoriete: number,
@@ -33,7 +39,7 @@ export function attrait(
     c.notoriete * logPositif(notoriete) +
     c.desirabilite * logPositif(desirabilite) +
     c.presenceRevendeur * presenceRevendeur -
-    c.prix * Math.log(prix / prixReference)
+    coefficientPrixRessenti(desirabilite, c) * Math.log(prix / prixReference)
   );
 }
 
@@ -66,7 +72,7 @@ export function detailAttrait(o: OffreEntreprise, segment: SegmentAttraction): D
   const qualite = c.qualite * logPositif(o.qualite);
   const marque = c.notoriete * logPositif(o.notoriete) + c.desirabilite * logPositif(o.desirabilite);
   const distribution = c.presenceRevendeur * o.presenceRevendeur;
-  const prix = -c.prix * Math.log(o.prix / segment.prixReference);
+  const prix = -coefficientPrixRessenti(o.desirabilite, c) * Math.log(o.prix / segment.prixReference);
   const image = o.bonusImage ?? 0;
   const choix = o.bonusChoix ?? 0;
   const disponibilite = -(o.malusRupture ?? 0);
@@ -177,6 +183,7 @@ export function coefficientsPourGamme(
     desirabilite: lire("desirabilite"),
     presenceRevendeur: lire("presence_revendeur"),
     prix: lire("prix"),
+    sensibilitePrixDesirabilite: params["attraction_desirabilite_sensibilite_prix"]?.valeur ?? 0,
   };
 }
 

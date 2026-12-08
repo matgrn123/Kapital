@@ -7,6 +7,12 @@ export type CoefficientsAttraction = {
   readonly desirabilite: number;
   readonly presenceRevendeur: number;
   readonly prix: number;
+  /**
+   * Ticket « Effet sur les ventes » : une marque désirée fait accepter un prix plus élevé. Le
+   * coefficient de prix est multiplié par 1 − s × (désirabilité − 50) / 100 (borné à 0,2).
+   * Absent : 0 (pas d'effet).
+   */
+  readonly sensibilitePrixDesirabilite?: number;
 };
 
 export type OffreEntreprise = {
