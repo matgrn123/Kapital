@@ -32,6 +32,8 @@ import {
   type MaterielAtelier,
   imageDepuisDonnees,
   disponibiliteDepuisDonnees,
+  estMessageCampagne,
+  type ScandaleRevele,
   type DisponibiliteMois,
   type ImageMarque,
   type ModulePose,
@@ -908,6 +910,22 @@ export class StockageSupabase implements StockageMonde {
       .eq("id", companyId)
       .maybeSingle();
     const company = verifier("companies", companyR) as { mois_decouvert_consecutifs: number } | null;
+    // Ticket « Cohérence » : campagnes dont le scandale éclate ce mois-ci (migration 0049). Avant
+    // la migration, la colonne n'existe pas : aucun scandale, on ne bloque pas la clôture.
+    const scandalesR = await this.supabase
+      .from("marketing_actions")
+      .select("id, message, montant_centimes")
+      .eq("company_id", companyId)
+      .eq("mois_scandale", moisEnCours);
+    const scandales: ScandaleRevele[] = scandalesR.error
+      ? []
+      : ((scandalesR.data ?? []) as { id: string; message: string | null; montant_centimes: number }[])
+          .filter((l) => estMessageCampagne(l.message))
+          .map((l) => ({
+            id: l.id,
+            message: l.message as ScandaleRevele["message"],
+            montantCampagne: centimes(Number(l.montant_centimes)),
+          }));
     return {
       tvaAPayerCeMois: centimes(
         tvaRestantDue(lignesTva.map((l) => ({ sens: l.sens, montant: Number(l.montant_centimes) }))),
@@ -923,6 +941,7 @@ export class StockageSupabase implements StockageMonde {
             ),
           }
         : {}),
+      ...(scandales.length > 0 ? { scandales } : {}),
     };
   }
 

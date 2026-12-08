@@ -1222,5 +1222,107 @@
     "unite": "coefficient",
     "source": "Ticket « Effet sur les ventes » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : une marque désirée fait accepter un prix plus élevé ; à 100 de désirabilité, le prix fait fuir 25 % de clients en moins qu'une marque moyenne (50), à 0, 25 % de plus",
     "date": "2026-12-08"
+  },
+  "coherence_ecolo_esg_tenu": {
+    "valeur": 75,
+    "unite": "note_0_100",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : score ESG à partir duquel un message écolo est tenu",
+    "date": "2026-12-08"
+  },
+  "coherence_ecolo_esg_dementi": {
+    "valeur": 35,
+    "unite": "note_0_100",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : score ESG sous lequel un message écolo est démenti (greenwashing)",
+    "date": "2026-12-08"
+  },
+  "coherence_luxe_qualite_tenue": {
+    "valeur": 80,
+    "unite": "note_0_100",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : qualité moyenne des produits à partir de laquelle un message luxe est tenu",
+    "date": "2026-12-08"
+  },
+  "coherence_luxe_qualite_dementie": {
+    "valeur": 40,
+    "unite": "note_0_100",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : qualité moyenne sous laquelle un message luxe est démenti",
+    "date": "2026-12-08"
+  },
+  "coherence_prix_bas_prix_relatif_tenu": {
+    "valeur": 0.8,
+    "unite": "ratio",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : prix 20 % sous le prix de référence de la gamme = message « petits prix » tenu (et, à l'inverse, 25 % au-dessus pour le luxe)",
+    "date": "2026-12-08"
+  },
+  "coherence_prix_bas_prix_relatif_dementi": {
+    "valeur": 1.2,
+    "unite": "ratio",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : prix 20 % au-dessus du prix de référence = message « petits prix » démenti",
+    "date": "2026-12-08"
+  },
+  "coherence_seuil_bonus": {
+    "valeur": 0.8,
+    "unite": "ratio",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : au-dessus de cette cohérence, l'effet de la campagne est bonifié",
+    "date": "2026-12-08"
+  },
+  "coherence_bonus_max": {
+    "valeur": 0.2,
+    "unite": "ratio",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : bonus d'effet pour un message parfaitement tenu (+20 %)",
+    "date": "2026-12-08"
+  },
+  "coherence_seuil_scandale": {
+    "valeur": 0.4,
+    "unite": "ratio",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : sous cette cohérence, la campagne risque un scandale",
+    "date": "2026-12-08"
+  },
+  "coherence_proba_scandale_max": {
+    "valeur": 0.5,
+    "unite": "ratio",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : probabilité de scandale pour un message totalement démenti",
+    "date": "2026-12-08"
+  },
+  "coherence_delai_scandale_min_mois": {
+    "valeur": 1,
+    "unite": "mois",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : le scandale éclate au plus tôt 1 mois après la campagne",
+    "date": "2026-12-08"
+  },
+  "coherence_delai_scandale_max_mois": {
+    "valeur": 3,
+    "unite": "mois",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : le scandale éclate au plus tard 3 mois après la campagne",
+    "date": "2026-12-08"
+  },
+  "coherence_malus_desirabilite_scandale": {
+    "valeur": 10,
+    "unite": "points_de_jauge",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : points de désirabilité perdus quand le scandale éclate",
+    "date": "2026-12-08"
+  },
+  "coherence_taux_amende_greenwashing": {
+    "valeur": 0.8,
+    "unite": "ratio",
+    "source": "Code de la consommation, art. L132-2 (loi Climat et résilience du 22 août 2021) : l'amende pour pratique commerciale trompeuse peut être portée à 80 % des dépenses engagées pour la publicité quand elle porte sur une allégation environnementale ; ticket « Cohérence » validé par Mathieu le 2026-12-08 (amende en V1)",
+    "date": "2026-12-08"
+  },
+  "coherence_etape_apprentissage": {
+    "valeur": 0,
+    "unite": "etape",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : pendant l'étape 0 (apprentissage), l'avertissement avant de payer est toujours montré ; ensuite, il faut une étude de marché (réponse de Mathieu)",
+    "date": "2026-12-08"
+  },
+  "etude_marche_cout": {
+    "valeur": 150000,
+    "unite": "centimes",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : prix d'une étude de marché (1 500 €), qui montre l'avertissement de cohérence et les jauges exactes",
+    "date": "2026-12-08"
+  },
+  "etude_marche_duree_mois": {
+    "valeur": 3,
+    "unite": "mois",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : une étude de marché reste valable 3 mois de jeu",
+    "date": "2026-12-08"
   }
 }

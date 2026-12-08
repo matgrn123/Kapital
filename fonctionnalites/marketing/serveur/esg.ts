@@ -11,8 +11,8 @@ import {
 
 // Ticket « Score ESG » : lit les commandes de matière et de fabrication des derniers mois de jeu
 // (pays du fournisseur ou du façonnier), puis calcule le score avec la règle pure.
-// En V1, aucun scandale n'existe encore dans le jeu : la gouvernance vaut 100 (le ticket
-// « Cohérence entre le message et le produit » en créera).
+// Gouvernance : scandales des derniers mois (ticket « Cohérence », migration 0049 ; avant la
+// migration, aucun).
 
 type Embarque = { pays: string } | { pays: string }[] | null;
 const paysDe = (x: Embarque): string | null => (Array.isArray(x) ? (x[0]?.pays ?? null) : (x?.pays ?? null));
@@ -39,7 +39,7 @@ async function calculer(
 ): Promise<ScoreEsg | null> {
   const r = reglesEsgDepuisParametres(params);
   const depuis = moisEnCours - r.fenetreMois + 1;
-  const [achatsR, fabR] = await Promise.all([
+  const [achatsR, fabR, scandalesR] = await Promise.all([
     supabase
       .from("purchase_orders")
       .select("quantite, prix_unitaire_centimes, suppliers(pays)")
@@ -52,7 +52,14 @@ async function calculer(
       .eq("company_id", companyId)
       .neq("statut", "annulee")
       .gte("mois_jeu_commande", depuis),
+    supabase
+      .from("marketing_actions")
+      .select("id", { count: "exact", head: true })
+      .eq("company_id", companyId)
+      .gte("mois_scandale", depuis)
+      .lte("mois_scandale", moisEnCours),
   ]);
+  const scandales = scandalesR.error ? 0 : (scandalesR.count ?? 0);
   if (achatsR.error || fabR.error) return null;
   const matieres: LigneAchatMatiere[] = (
     (achatsR.data ?? []) as unknown as Array<{ quantite: number; prix_unitaire_centimes: number; suppliers: Embarque }>
@@ -70,5 +77,5 @@ async function calculer(
     prix_facon_par_piece_centimes: l.prix_facon_par_piece_centimes,
     pays: paysDe(l.faconniers),
   }));
-  return scoreEsg(achatsEsgDepuisLignes(matieres, fabrications), 0, r);
+  return scoreEsg(achatsEsgDepuisLignes(matieres, fabrications), scandales, r);
 }

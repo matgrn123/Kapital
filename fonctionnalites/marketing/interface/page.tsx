@@ -12,6 +12,13 @@ import {
   niveauStock,
   reglesDisponibiliteDepuisParametres,
   effetDePoints,
+  avertissementVisible,
+  coherence,
+  MESSAGES_CAMPAGNE,
+  PRIX_REFERENCE_PAR_GAMME_FALLBACK,
+  realiteDepuisCatalogue,
+  reglesCoherenceDepuisParametres,
+  type MessageCampagne,
   rapportMarketing,
   type ProduitVendu,
   reglesImageDepuisParametres,
@@ -31,6 +38,7 @@ import { ImageDeMarque } from "./ImageMarque";
 import { Attractivite, type ProduitAttractivite } from "./Attractivite";
 import { ScoreEsg } from "./ScoreEsg";
 import { EffetVentes } from "./EffetVentes";
+import { EtudeMarche } from "./EtudeMarche";
 import { chargerScoreEsg } from "../serveur/esg";
 
 /** Nombre de mois montrés dans la courbe de la marque. */
@@ -88,8 +96,27 @@ export default async function PageMarketing() {
 
   const params = chargerParametresV1();
   const scoreEsg = await chargerScoreEsg(supabase, entreprise.id, moisCourant, params);
+  // Ticket « Cohérence » : l'avertissement avant de payer est montré pendant l'apprentissage, puis
+  // seulement avec une étude de marché récente (qui donne aussi les jauges exactes).
+  const reglesCoherence = reglesCoherenceDepuisParametres(params);
+  const { data: derniereEtude } = await supabase
+    .from("ledger_entries")
+    .select("mois_jeu")
+    .eq("company_id", entreprise.id)
+    .eq("compte", "617")
+    .eq("sens", "debit")
+    .order("mois_jeu", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const moisEtude = (derniereEtude as { mois_jeu?: number } | null)?.mois_jeu ?? null;
+  const etapeJoueur = etapeEffective((entreprise.etape ?? 0) as EtapeEntreprise, params);
+  const apprentissage = etapeJoueur <= reglesCoherence.etapeApprentissage;
+  const etudeRestante = moisEtude === null ? 0 : Math.max(0, moisEtude + reglesCoherence.dureeEtudeMois - moisCourant);
+  const coherenceVisible = avertissementVisible(etapeJoueur, moisEtude, moisCourant, reglesCoherence);
   const coefficients = coefficientsMarketingDepuisParametres(params);
-  const suivi = reglesSuiviMarqueDepuisParametres(params);
+  const suiviBrut = reglesSuiviMarqueDepuisParametres(params);
+  // Avec une étude de marché en cours, les jauges sont connues au point près.
+  const suivi = etudeRestante > 0 ? { ...suiviBrut, largeurTranche: 1 } : suiviBrut;
   const marque = (brand ?? { notoriete: 0, desirabilite: 0 }) as Marque;
   const depenses: EcritureMarketing[] = [];
   for (const e of (ecritures ?? []) as { mois_jeu: number; libelle: string; montant_centimes: number }[]) {
@@ -173,6 +200,17 @@ export default async function PageMarketing() {
     produitsVendus.length > 0
       ? rapportMarketing(gamme, produitsVendus, marquePourVentes, depensesMoisDernier, moisCourant, params, coefficients)
       : null;
+  const realite = realiteDepuisCatalogue(
+    vendus.map((p) => ({ qualite: Number(p.qualite_visee), prixDirect: Number(p.prix_vente_directe_centimes) })),
+    PRIX_REFERENCE_PAR_GAMME_FALLBACK[gamme],
+    scoreEsg?.total ?? null,
+  );
+  const coherenceParMessage = coherenceVisible
+    ? (Object.fromEntries(MESSAGES_CAMPAGNE.map((m) => [m, coherence(m, realite, reglesCoherence)])) as Record<
+        MessageCampagne,
+        number
+      >)
+    : null;
   const promotionsRecentes = depenses.filter(
     (d) => d.depense.action === "promotion" && d.mois > moisCourant - suivi.fenetrePromotionsMois,
   ).length;
@@ -232,6 +270,17 @@ export default async function PageMarketing() {
               suivi={suivi}
               coefficients={coefficients}
               etape={etape}
+              coherenceParMessage={coherenceParMessage}
+              reglesCoherence={reglesCoherence}
+            />
+          </Carte>
+
+          <Carte titre="Étude de marché">
+            <EtudeMarche
+              cout={reglesCoherence.coutEtudeMarche}
+              dureeMois={reglesCoherence.dureeEtudeMois}
+              active={etudeRestante}
+              apprentissage={apprentissage}
             />
           </Carte>
 

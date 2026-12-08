@@ -1,6 +1,17 @@
 "use client";
 
-import { malusPromotionExcessive, type CoefficientsMarketing, type ReglesSuiviMarque } from "@kapital/engine";
+import {
+  avertissementCoherence,
+  malusPromotionExcessive,
+  MESSAGES_CAMPAGNE,
+  multiplicateurCoherence,
+  NOMS_MESSAGES,
+  probaScandale,
+  type CoefficientsMarketing,
+  type MessageCampagne,
+  type ReglesCoherence,
+  type ReglesSuiviMarque,
+} from "@kapital/engine";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
@@ -68,6 +79,8 @@ export function ActionsMarketing({
   etape,
   promotionsRecentes,
   suivi,
+  coherenceParMessage,
+  reglesCoherence,
 }: {
   tresorerie: number;
   /** Jauges estimées (milieu de la tranche que le joueur connaît), pas les valeurs exactes. */
@@ -78,9 +91,16 @@ export function ActionsMarketing({
   coefficients: CoefficientsMarketing;
   /** Étape effective de la société : l'affichage dans le métro en dépend. */
   etape: number;
+  /**
+   * Ticket « Cohérence » : accord de chaque message avec les produits (moteur), ou null quand le
+   * joueur ne le sait pas (après l'apprentissage, sans étude de marché récente).
+   */
+  coherenceParMessage: Readonly<Record<MessageCampagne, number>> | null;
+  reglesCoherence: ReglesCoherence;
 }) {
   const router = useRouter();
   const [action, setAction] = useState<TypeActionMarketing>("publicite");
+  const [message, setMessage] = useState<MessageCampagne>("tendance");
   // Budget en euros (saisie directe au centime possible), du minimum de l'action à toute la trésorerie disponible.
   const bornes = bornesQuantite({ minimum: minimumEuros(coefficients, action), plafonds: [tresorerie / 100] });
   const [euros, setEuros] = useState<number>(() => {
@@ -132,7 +152,7 @@ export function ActionsMarketing({
       const reponse = await fetch("/api/actions/action-marketing", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ type: action, montantCentimes }),
+        body: JSON.stringify({ type: action, montantCentimes, message }),
       });
       const data = (await reponse.json().catch(() => ({}))) as {
         error?: string;
@@ -140,6 +160,7 @@ export function ActionsMarketing({
         notoriete?: number;
         desirabilite?: number;
         malusPromotion?: number;
+        multiplicateur?: number;
       };
       if (!reponse.ok || data.error) {
         setErreur(data.error ?? `Action impossible (erreur ${reponse.status}).`);
@@ -151,6 +172,9 @@ export function ActionsMarketing({
         texte +=
           ` La publication a marché ${sens} que la moyenne (${facteur(data.alea)}) :` +
           ` notoriété ${signe(data.notoriete ?? 0)}, désirabilité ${signe(data.desirabilite ?? 0)}.`;
+      }
+      if (coherenceParMessage && typeof data.multiplicateur === "number" && data.multiplicateur < 0.95) {
+        texte += ` Message peu crédible : effet ${facteur(data.multiplicateur)}.`;
       }
       if (typeof data.malusPromotion === "number" && data.malusPromotion > 0) {
         texte += ` Promotion de trop : désirabilité −${arrondi(data.malusPromotion)} en plus.`;
@@ -199,6 +223,36 @@ export function ActionsMarketing({
           </div>
         </section>
       ))}
+
+      <section className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <SurTitre>Message de la campagne</SurTitre>
+          <span className="text-[0.76rem] text-muted">Ce que ta campagne promet au public</span>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-4">
+          {MESSAGES_CAMPAGNE.map((m) => {
+            const c = coherenceParMessage?.[m];
+            const prix =
+              c === undefined
+                ? "crédibilité inconnue"
+                : probaScandale(c, reglesCoherence) > 0
+                  ? "risque de scandale"
+                  : `effet ${facteur(multiplicateurCoherence(c, reglesCoherence))}`;
+            return <Choix key={m} actif={m === message} onClick={() => setMessage(m)} titre={NOMS_MESSAGES[m]} prix={prix} />;
+          })}
+        </div>
+        {coherenceParMessage ? (
+          (() => {
+            const texte = avertissementCoherence(message, coherenceParMessage[message], reglesCoherence);
+            return texte ? <Message ton="erreur">{texte}</Message> : null;
+          })()
+        ) : (
+          <Note>
+            Sans étude de marché récente, tu ne sais pas si le public croira ton message. Une promesse que tes produits ne
+            tiennent pas n&apos;a presque pas d&apos;effet, et peut finir en scandale quelques mois plus tard.
+          </Note>
+        )}
+      </section>
 
       <Curseur
         libelle="Budget"

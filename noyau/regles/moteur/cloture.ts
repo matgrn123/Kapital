@@ -31,6 +31,10 @@ import {
 } from "../../../fonctionnalites/production/regles/atelier/effetsPlan.js";
 import { constaterEtape, seuilsEtapesDepuis } from "../etapes/etapes.js";
 import {
+  consequencesScandale,
+  reglesCoherenceDepuisParametres,
+} from "../../../fonctionnalites/marketing/regles/coherence.js";
+import {
   disponibiliteDuMois,
   malusDesirabiliteRupture,
   reglesDisponibiliteDepuisParametres,
@@ -134,6 +138,23 @@ export function cloturerMois(
       lignes: [
         { compte: "44551", sens: "debit", montant: donnees.tvaAPayerCeMois },
         { compte: "512", sens: "credit", montant: donnees.tvaAPayerCeMois },
+      ],
+    });
+  }
+
+  // Ticket « Cohérence » : scandales qui éclatent ce mois-ci. Amende pour greenwashing
+  // (6712 / 512) ; la désirabilité baisse plus bas, avec la mise à jour de la marque.
+  const reglesCoherence = reglesCoherenceDepuisParametres(params);
+  const scandales = (donnees.scandales ?? []).map((s) => ({ s, c: consequencesScandale(s, reglesCoherence) }));
+  for (const { s, c } of scandales) {
+    if (c.amende <= 0) continue;
+    enr({
+      id: `amende_greenwashing_${mois}_${s.id}`,
+      mois,
+      libelle: "Amende : pratique commerciale trompeuse (greenwashing)",
+      lignes: [
+        { compte: "6712", sens: "debit", montant: c.amende },
+        { compte: "512", sens: "credit", montant: c.amende },
       ],
     });
   }
@@ -431,6 +452,16 @@ export function cloturerMois(
     reglesDispo,
   );
   const malusDispo = malusDesirabiliteRupture(disponibilite, reglesDispo);
+  const malusScandales = scandales.reduce((t, x) => t + x.c.malusDesirabilite, 0);
+  for (const { s, c } of scandales) {
+    explications.push({
+      cle: `scandale_${s.id}`,
+      message:
+        s.message === "ecolo"
+          ? `Scandale : ta campagne écolo était du greenwashing. Désirabilité −${c.malusDesirabilite}, amende ${eurosTexte(c.amende)}`
+          : `Scandale : ta campagne promettait ce que tes produits ne tiennent pas. Désirabilité −${c.malusDesirabilite}`,
+    });
+  }
   if (malusDispo > 0) {
     explications.push({
       cle: "ruptures_desirabilite",
@@ -441,7 +472,7 @@ export function cloturerMois(
     ...ent,
     marque: {
       ...ent.marque,
-      desirabilite: Math.max(0, ent.marque.desirabilite - malusDispo),
+      desirabilite: Math.max(0, ent.marque.desirabilite - malusDispo - malusScandales),
       disponibilite,
     },
   };

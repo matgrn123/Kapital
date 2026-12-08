@@ -10,7 +10,15 @@ import {
   reglesImageDepuisParametres,
   reglesSuiviMarqueDepuisParametres,
   verifierActionMarketing,
+  coherence as coherenceMessage,
+  estMessageCampagne,
+  multiplicateurCoherence,
+  PRIX_REFERENCE_PAR_GAMME_FALLBACK,
+  realiteDepuisCatalogue,
+  reglesCoherenceDepuisParametres,
+  tirerScandale,
 } from "@kapital/engine";
+import { chargerScoreEsg } from "../esg";
 import { COMPTE_MARKETING, estActionMarketing, marqueApresAction } from "../../../../apps/web/lib/marketing";
 import {
   chargerContexte,
@@ -33,7 +41,13 @@ export async function POST(request: Request) {
   const body = (await request.json()) as {
     type?: string;
     montantCentimes?: number;
+    message?: string;
   };
+  // Ticket « Cohérence » : message choisi en un clic ; sans message (ancien écran), « tendance ».
+  const message = body.message === undefined ? "tendance" : body.message;
+  if (!estMessageCampagne(message)) {
+    return NextResponse.json({ error: "Message de campagne inconnu." }, { status: 400 });
+  }
   const type = body.type ?? "";
   const montant = body.montantCentimes ?? 0;
   if (!estActionMarketing(type)) {
@@ -65,7 +79,8 @@ export async function POST(request: Request) {
   // Aléa (influenceurs) : graine déterministe société + mois de jeu + rang de l'action dans le mois.
   // Le rang est le nombre d'actions marketing déjà passées au grand livre ce mois-ci.
   let alea = 1;
-  if (coefficients.actions[type].amplitudeAlea > 0) {
+  let rang = 0;
+  {
     const { count, error: errRang } = await ctx.supabaseAdmin
       .from("ledger_entries")
       .select("ecriture_id", { count: "exact", head: true })
@@ -77,8 +92,34 @@ export async function POST(request: Request) {
     if (errRang) {
       return NextResponse.json({ error: errRang.message }, { status: 500 });
     }
-    alea = aleaMarketing(type, coefficients, { societe: ctx.companyId, mois: ctx.moisCourant, rang: count ?? 0 });
+    rang = count ?? 0;
+    if (coefficients.actions[type].amplitudeAlea > 0) {
+      alea = aleaMarketing(type, coefficients, { societe: ctx.companyId, mois: ctx.moisCourant, rang });
+    }
   }
+
+  // Cohérence entre le message et ce que la marque vend (qualité et prix du catalogue, score ESG) :
+  // elle multiplie l'effet de l'action (0 si démenti, jusqu'à +20 % si tenu) et peut déclencher un
+  // scandale, tiré par graine et révélé 1 à 3 mois plus tard (clôture de ce mois-là).
+  const reglesCoherence = reglesCoherenceDepuisParametres(params);
+  const { data: catalogue } = await ctx.supabaseAdmin
+    .from("company_products")
+    .select("qualite_visee, prix_vente_directe_centimes")
+    .eq("company_id", ctx.companyId);
+  const esg = await chargerScoreEsg(ctx.supabaseAdmin, ctx.companyId, ctx.moisCourant, params);
+  const realite = realiteDepuisCatalogue(
+    ((catalogue ?? []) as { qualite_visee: number; prix_vente_directe_centimes: number }[]).map((p) => ({
+      qualite: Number(p.qualite_visee),
+      prixDirect: Number(p.prix_vente_directe_centimes),
+    })),
+    PRIX_REFERENCE_PAR_GAMME_FALLBACK[ctx.companyGamme],
+    esg?.total ?? null,
+  );
+  const niveauCoherence = coherenceMessage(message, realite, reglesCoherence);
+  const multiplicateur = multiplicateurCoherence(niveauCoherence, reglesCoherence);
+  const moisScandale = tirerScandale(niveauCoherence, { societe: ctx.companyId, mois: ctx.moisCourant, rang }, reglesCoherence);
+  // L'effet tiré (aléa des influenceurs) et la cohérence se multiplient.
+  const aleaEffectif = alea * multiplicateur;
 
   // Marque actuelle
   const { data: marque } = await ctx.supabaseAdmin
@@ -96,7 +137,7 @@ export async function POST(request: Request) {
     type,
     montant,
     params,
-    alea,
+    aleaEffectif,
   );
 
   // Promotions trop fréquentes : au-delà du seuil sur la fenêtre (mois en cours compris), chaque
@@ -120,15 +161,25 @@ export async function POST(request: Request) {
   const desiFinale = Math.max(0, nouvelleDesi - malusPromotion);
 
   // Insertion de l'action (l'aléa n'est enregistré que pour les actions qui en ont un : migration 0042).
-  const { error: errAction } = await ctx.supabaseAdmin.from("marketing_actions").insert({
-    company_id: ctx.companyId,
-    type,
-    montant_centimes: montant,
-    ...(coefficients.actions[type].amplitudeAlea > 0 ? { alea } : {}),
-  });
+  const { data: actionCreee, error: errAction } = await ctx.supabaseAdmin
+    .from("marketing_actions")
+    .insert({
+      company_id: ctx.companyId,
+      type,
+      montant_centimes: montant,
+      ...(coefficients.actions[type].amplitudeAlea > 0 ? { alea } : {}),
+    })
+    .select("id")
+    .single();
   if (errAction) {
     return NextResponse.json({ error: errAction.message }, { status: 500 });
   }
+  // Message, cohérence et scandale (migration 0049) : mise à jour séparée et non bloquante, pour
+  // que l'action reste valable tant que la migration n'est pas passée.
+  await ctx.supabaseAdmin
+    .from("marketing_actions")
+    .update({ message, coherence: niveauCoherence, mois_jeu: ctx.moisCourant, mois_scandale: moisScandale })
+    .eq("id", (actionCreee as { id: string }).id);
 
   // Mise à jour de la marque
   const { error: errBrand } = await ctx.supabaseAdmin
@@ -152,7 +203,7 @@ export async function POST(request: Request) {
   const imageApres = fluxImage(
     imageAvant,
     0,
-    [{ action: type, montant: centimes(montant), alea }],
+    [{ action: type, montant: centimes(montant), alea: aleaEffectif }],
     null,
     reglesImageDepuisParametres(params),
     coefficients,
@@ -183,5 +234,7 @@ export async function POST(request: Request) {
     notoriete: nouvelleNoto - noto0,
     desirabilite: desiFinale - desi0,
     malusPromotion,
+    coherence: niveauCoherence,
+    multiplicateur,
   });
 }

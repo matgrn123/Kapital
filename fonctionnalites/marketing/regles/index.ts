@@ -6,3 +6,4 @@ export * from "./attractivite.js";
 export * from "./esg.js";
 export * from "./disponibilite.js";
 export * from "./effetVentes.js";
+export * from "./coherence.js";
