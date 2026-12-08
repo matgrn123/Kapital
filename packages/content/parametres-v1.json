@@ -1168,5 +1168,11 @@
     "unite": "ratio_par_mois",
     "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : chaque mois, l'axe « engagée » de l'image se rapproche du vrai score ESG",
     "date": "2026-12-08"
+  },
+  "decroissance_notoriete_ralentissement_marque_connue": {
+    "valeur": 0.5,
+    "unite": "ratio",
+    "source": "Ticket « Oubli progressif » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : à 100 de notoriété, la marque s'oublie deux fois moins vite (une grande marque reste en mémoire plus longtemps qu'une petite)",
+    "date": "2026-12-08"
   }
 }

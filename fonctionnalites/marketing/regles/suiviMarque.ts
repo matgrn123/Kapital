@@ -1,6 +1,6 @@
 import type { Parametres } from "@kapital/content";
 import type { CoefficientsMarketing, DepenseMarketing, EtatJauges } from "./types.js";
-import { effetAction } from "./jauges.js";
+import { effetAction, retrouverNotoriete } from "./jauges.js";
 
 // Suivi de la marque (tickets « Notoriété » et « Désirabilité » de la carte vierge, 8 déc. 2026) :
 // - le joueur ne voit ses jauges qu'à une tranche près, tant qu'il n'a pas d'étude de marché ;
@@ -96,7 +96,7 @@ export function historiqueMarque(
       effetNoto += e.deltaNotoriete;
       effetDesi += e.deltaDesirabilite;
     }
-    noto = borner((noto - effetNoto) / Math.exp(-c.decroissanceNotoriete));
+    noto = borner(retrouverNotoriete(Math.max(0, noto - effetNoto), 1, c));
     desi = borner((desi - effetDesi) / Math.exp(-c.decroissanceDesirabilite));
   }
   return points.reverse();

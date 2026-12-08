@@ -37,6 +37,11 @@ export type CoefficientsMarketing = {
   readonly kDesirabiliteRp: number;
   readonly decroissanceNotoriete: number;
   readonly decroissanceDesirabilite: number;
+  /**
+   * Ticket « Oubli progressif » : une marque très connue s'oublie plus lentement. À 100 de
+   * notoriété, la vitesse d'oubli est multipliée par (1 − ce ralentissement).
+   */
+  readonly ralentissementOubliNotoriete: number;
   /** Table des règles de chaque action (les quatre premières reprennent les k ci-dessus). */
   readonly actions: Readonly<Record<ActionMarketing, ReglesActionMarketing>>;
 };

@@ -5,6 +5,7 @@ import {
   etapeEffective,
   estimationJauge,
   imageDepuisDonnees,
+  oublierNotoriete,
   reglesImageDepuisParametres,
   reglesSuiviMarqueDepuisParametres,
   type DepenseMarketing,
@@ -90,6 +91,9 @@ export default async function PageMarketing() {
     notoriete: estimationJauge(marque.notoriete, suivi).milieu,
     desirabilite: estimationJauge(marque.desirabilite, suivi).milieu,
   };
+  // Oubli progressif : ce que les jauges (telles que le joueur les connaît) perdront sans action.
+  const perteNoto = Math.round(marqueEstimee.notoriete - oublierNotoriete(marqueEstimee.notoriete, 1, coefficients));
+  const perteDesi = Math.round(marqueEstimee.desirabilite * (1 - Math.exp(-coefficients.decroissanceDesirabilite)));
   const reglesImage = reglesImageDepuisParametres(params);
   const image = imageDepuisDonnees(marque.image);
   // Attractivité : chaque produit vendu en direct, avec les jauges et l'image que le joueur connaît
@@ -223,9 +227,11 @@ export default async function PageMarketing() {
             l&apos;argent travaille mieux. Toute la dépense va au compte 623, honoraires compris.
           </EncadreNotion>
           <EncadreNotion titre="Une marque s'entretient">
-            Sans dépense, les jauges baissent chaque mois : la notoriété d&apos;environ {pourcent(coefficients.decroissanceNotoriete)},
-            la désirabilité d&apos;environ {pourcent(coefficients.decroissanceDesirabilite)}. Une promotion fait venir du monde
-            mais abîme l&apos;image.
+            Sans dépense, les jauges baissent chaque mois : la notoriété d&apos;environ {pourcent(coefficients.decroissanceNotoriete)}{" "}
+            pour une petite marque (une marque très connue s&apos;oublie moins vite), la désirabilité d&apos;environ{" "}
+            {pourcent(coefficients.decroissanceDesirabilite)}, et l&apos;image s&apos;efface aussi. Sans action, le mois
+            prochain, ta notoriété perdra environ {perteNoto} point{perteNoto > 1 ? "s" : ""} et ta désirabilité environ{" "}
+            {perteDesi} point{perteDesi > 1 ? "s" : ""}. Une promotion fait venir du monde mais abîme l&apos;image.
           </EncadreNotion>
           <EncadreNotion titre="Trop de soldes tue la marque">
             Au-delà de {suivi.seuilPromotions} promotions en {suivi.fenetrePromotionsMois} mois, ta marque passe pour une

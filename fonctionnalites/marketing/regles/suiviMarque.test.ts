@@ -1,7 +1,7 @@
 import { chargerParametresV1 } from "@kapital/content";
 import { describe, expect, it } from "vitest";
 import { centimes } from "../../../noyau/regles/types/primitifs.js";
-import { coefficientsMarketingDepuisParametres, effetAction, fluxMarque } from "./jauges.js";
+import { coefficientsMarketingDepuisParametres, effetAction, fluxMarque, retrouverNotoriete } from "./jauges.js";
 import {
   estimationJauge,
   historiqueMarque,
@@ -67,7 +67,7 @@ describe("historique de la marque sur 12 mois (recalculé à rebours)", () => {
     expect(h).toHaveLength(11);
     expect(h[10]).toEqual({ mois: 10, notoriete: 40, desirabilite: 40 });
     expect(h[9]!.mois).toBe(9);
-    expect(h[9]!.notoriete).toBeCloseTo(40 / Math.exp(-c.decroissanceNotoriete), 5);
+    expect(h[9]!.notoriete).toBeCloseTo(retrouverNotoriete(40, 1, c), 5);
     // Ordre chronologique, du plus ancien au mois en cours.
     const h12 = historiqueMarque({ notoriete: 40, desirabilite: 40 }, 20, new Map(), 12, c);
     expect(h12.map((p) => p.mois)).toEqual([9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
