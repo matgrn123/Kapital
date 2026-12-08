@@ -21,6 +21,15 @@ En cas de contradiction, le cahier des charges l'emporte.
 - Expliquer simplement ce qui a été fait : je ne suis pas développeur.
 - Ne jamais committer de secret (`.env`, clés Supabase). La clé de service Supabase ne va jamais côté client.
 
+## Travail à trois : chacun son dossier (décision du 8 décembre 2026)
+
+Mathieu, Elsa et Skander codent en même temps, chacun dans sa fonctionnalité (exemple : Mathieu la banque, Skander la production, Elsa le marketing ; le responsable de chaque dossier est écrit dans son `README.md`).
+
+- **Règle d'or : on n'écrit aucune ligne de code dans le dossier de fonctionnalité d'un autre.** Si on a besoin de quelque chose chez lui, on le lui demande ; on peut seulement utiliser ce que son dossier exporte déjà.
+- **Fichiers partagés** : `noyau/`, `packages/content/parametres-v1.json`, `supabase/migrations/`, `packages/engine/src/index.ts`, `packages/server/src/index.ts`, `apps/web/lib/`, le menu (`apps/web/lib/menu.ts`) et `CLAUDE.md`. On n'y touche qu'en prévenant les deux autres, par une modification courte dans sa propre PR. Pour une migration, annoncer son numéro avant de la créer (deux migrations ne doivent jamais porter le même numéro).
+- **Une petite branche par tâche**, partie de `main` à jour, fusionnée en 1 à 3 jours. Récupérer `main` (pull) chaque matin.
+- **Pour Claude Code** : en début de session, demander qui code et sur quelle fonctionnalité si ce n'est pas dit, puis ne modifier que ce dossier (et `apps/web/app/` pour l'adresse d'une nouvelle page). Si la tâche exige de toucher le dossier d'un autre ou un fichier partagé, s'arrêter et le signaler au lieu de le faire.
+
 ## Autonomie sur l'interface (décision du 25 novembre 2026)
 
 Claude a la main sur l'interface et le design du site (`apps/web`, écrans et composants), sans attendre d'accord préalable. La boucle :
