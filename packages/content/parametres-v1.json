@@ -874,5 +874,215 @@
     "unite": "points_de_jauge",
     "source": "Ticket « Notoriété » / « Désirabilité » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : perte de désirabilité en plus pour chaque promotion au-delà du seuil",
     "date": "2026-12-08"
+  },
+  "attraction_entree_image": {
+    "valeur": 0.5,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : poids de l'image dans l'attrait de la gamme",
+    "date": "2026-12-08"
+  },
+  "attraction_entree_image_luxe": {
+    "valeur": -0.3,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : les clients d'entrée de gamme cherchent une marque accessible (axe luxe)",
+    "date": "2026-12-08"
+  },
+  "attraction_entree_image_tendance": {
+    "valeur": 0.3,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : les clients d'entrée de gamme cherchent une marque accessible (axe tendance)",
+    "date": "2026-12-08"
+  },
+  "attraction_entree_image_ethique": {
+    "valeur": 0.2,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : les clients d'entrée de gamme cherchent une marque accessible (axe ethique)",
+    "date": "2026-12-08"
+  },
+  "attraction_entree_image_prix_bas": {
+    "valeur": 1.0,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : les clients d'entrée de gamme cherchent une marque accessible (axe prix bas)",
+    "date": "2026-12-08"
+  },
+  "attraction_milieu_image": {
+    "valeur": 0.6,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : poids de l'image dans l'attrait de la gamme",
+    "date": "2026-12-08"
+  },
+  "attraction_milieu_image_luxe": {
+    "valeur": 0.3,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : les clients du milieu de gamme cherchent une marque tendance (axe luxe)",
+    "date": "2026-12-08"
+  },
+  "attraction_milieu_image_tendance": {
+    "valeur": 1.0,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : les clients du milieu de gamme cherchent une marque tendance (axe tendance)",
+    "date": "2026-12-08"
+  },
+  "attraction_milieu_image_ethique": {
+    "valeur": 0.3,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : les clients du milieu de gamme cherchent une marque tendance (axe ethique)",
+    "date": "2026-12-08"
+  },
+  "attraction_milieu_image_prix_bas": {
+    "valeur": 0.2,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : les clients du milieu de gamme cherchent une marque tendance (axe prix bas)",
+    "date": "2026-12-08"
+  },
+  "attraction_haut_image": {
+    "valeur": 0.8,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : poids de l'image dans l'attrait de la gamme",
+    "date": "2026-12-08"
+  },
+  "attraction_haut_image_luxe": {
+    "valeur": 1.0,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : les clients du haut de gamme cherchent une marque de luxe ; une image bon marché les fait fuir (axe luxe)",
+    "date": "2026-12-08"
+  },
+  "attraction_haut_image_tendance": {
+    "valeur": 0.4,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : les clients du haut de gamme cherchent une marque de luxe ; une image bon marché les fait fuir (axe tendance)",
+    "date": "2026-12-08"
+  },
+  "attraction_haut_image_ethique": {
+    "valeur": 0.4,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : les clients du haut de gamme cherchent une marque de luxe ; une image bon marché les fait fuir (axe ethique)",
+    "date": "2026-12-08"
+  },
+  "attraction_haut_image_prix_bas": {
+    "valeur": -0.8,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : les clients du haut de gamme cherchent une marque de luxe ; une image bon marché les fait fuir (axe prix bas)",
+    "date": "2026-12-08"
+  },
+  "attraction_choix": {
+    "valeur": 0.15,
+    "unite": "coefficient",
+    "source": "Ticket « Attractivité de l'offre » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : attrait en plus = coefficient × ln(nombre de produits proposés sur le canal)",
+    "date": "2026-12-08"
+  },
+  "image_k_action": {
+    "valeur": 2.0,
+    "unite": "points_par_ln_euro",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : points d'image gagnés = k × ln(1 + budget en euros) × poids de l'action sur l'axe (même forme que les jauges)",
+    "date": "2026-12-08"
+  },
+  "image_decroissance_mois": {
+    "valeur": 0.03,
+    "unite": "ratio_par_mois",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : l'image s'efface lentement sans action (plus lentement que la notoriété)",
+    "date": "2026-12-08"
+  },
+  "image_attraction_produits_mois": {
+    "valeur": 0.1,
+    "unite": "ratio_par_mois",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : chaque mois, les axes luxe et prix bas se rapprochent de ce que disent les produits (qualité moyenne du catalogue)",
+    "date": "2026-12-08"
+  },
+  "image_seuil_incoherence": {
+    "valeur": 40,
+    "unite": "points_de_jauge",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : luxe et prix bas tous deux au-dessus de ce seuil : image brouillée",
+    "date": "2026-12-08"
+  },
+  "image_malus_incoherence_mois": {
+    "valeur": 2,
+    "unite": "points_de_jauge_par_mois",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : désirabilité perdue chaque mois tant que l'image est brouillée",
+    "date": "2026-12-08"
+  },
+  "image_seuil_resume": {
+    "valeur": 25,
+    "unite": "points_de_jauge",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : un axe compte dans la phrase qui résume l'image à partir de ce niveau",
+    "date": "2026-12-08"
+  },
+  "image_poids_promotion_prix_bas": {
+    "valeur": 1.0,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : part de l'action « promotion » qui pousse l'axe prix bas (axe absent : 0)",
+    "date": "2026-12-08"
+  },
+  "image_poids_image_marque_luxe": {
+    "valeur": 0.6,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : part de l'action « image marque » qui pousse l'axe luxe (axe absent : 0)",
+    "date": "2026-12-08"
+  },
+  "image_poids_image_marque_tendance": {
+    "valeur": 0.4,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : part de l'action « image marque » qui pousse l'axe tendance (axe absent : 0)",
+    "date": "2026-12-08"
+  },
+  "image_poids_relations_presse_luxe": {
+    "valeur": 0.5,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : part de l'action « relations presse » qui pousse l'axe luxe (axe absent : 0)",
+    "date": "2026-12-08"
+  },
+  "image_poids_relations_presse_ethique": {
+    "valeur": 0.3,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : part de l'action « relations presse » qui pousse l'axe ethique (axe absent : 0)",
+    "date": "2026-12-08"
+  },
+  "image_poids_reseaux_sociaux_tendance": {
+    "valeur": 1.0,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : part de l'action « reseaux sociaux » qui pousse l'axe tendance (axe absent : 0)",
+    "date": "2026-12-08"
+  },
+  "image_poids_influenceur_nano_tendance": {
+    "valeur": 0.6,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : part de l'action « influenceur nano » qui pousse l'axe tendance (axe absent : 0)",
+    "date": "2026-12-08"
+  },
+  "image_poids_influenceur_nano_ethique": {
+    "valeur": 0.4,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : part de l'action « influenceur nano » qui pousse l'axe ethique (axe absent : 0)",
+    "date": "2026-12-08"
+  },
+  "image_poids_influenceur_micro_tendance": {
+    "valeur": 1.0,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : part de l'action « influenceur micro » qui pousse l'axe tendance (axe absent : 0)",
+    "date": "2026-12-08"
+  },
+  "image_poids_influenceur_macro_tendance": {
+    "valeur": 1.0,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : part de l'action « influenceur macro » qui pousse l'axe tendance (axe absent : 0)",
+    "date": "2026-12-08"
+  },
+  "image_poids_affichage_metro_tendance": {
+    "valeur": 0.5,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : part de l'action « affichage metro » qui pousse l'axe tendance (axe absent : 0)",
+    "date": "2026-12-08"
+  },
+  "image_poids_agence_publicite_luxe": {
+    "valeur": 0.5,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : part de l'action « agence publicite » qui pousse l'axe luxe (axe absent : 0)",
+    "date": "2026-12-08"
+  },
+  "image_poids_agence_publicite_tendance": {
+    "valeur": 0.5,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : part de l'action « agence publicite » qui pousse l'axe tendance (axe absent : 0)",
+    "date": "2026-12-08"
   }
 }

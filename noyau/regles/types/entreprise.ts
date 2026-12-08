@@ -132,9 +132,17 @@ export type PointDeVente = {
   readonly stock: readonly LigneStockFini[];
 };
 
+/** Les quatre axes de l'image d'une marque (ticket « Image perçue », 8 déc. 2026). */
+export type AxeImage = "luxe" | "tendance" | "ethique" | "prixBas";
+
+/** Ce que la marque évoque pour le public, chaque axe de 0 à 100. */
+export type ImageMarque = Readonly<Record<AxeImage, number>>;
+
 export type EtatMarque = {
   readonly notoriete: number;
   readonly desirabilite: number;
+  /** Absente tant que la marque n'a rien fait qui lui donne une image : effet nul sur le marché. */
+  readonly image?: ImageMarque;
 };
 
 /** À quoi sert un prêt : le plafond, la durée et la marge dépendent de l'objet (AE-4). */

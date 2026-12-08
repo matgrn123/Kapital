@@ -8,10 +8,13 @@ import {
   type IdProduit,
 } from "../types/primitifs.js";
 import {
+  bonusChoix,
+  bonusImage,
   partsDeMarche,
+  reglesImageMarcheDepuisParametres,
   segmentDepuisParametres,
 } from "./attraction.js";
-import type { OffreEntreprise, PartsSegment } from "./types.js";
+import type { OffreEntreprise, PartsSegment, ReglesImageMarche } from "./types.js";
 
 export type VenteGeneree = {
   readonly entreprise: IdEntreprise;
@@ -62,10 +65,12 @@ function entrepriseVendProduit(
   return true;
 }
 
-function construireOffre(
+export function construireOffre(
   ent: Entreprise,
   produit: ProduitEntreprise,
   canal: Canal,
+  regles?: ReglesImageMarche,
+  nombreProduits = 1,
 ): OffreEntreprise {
   const presenceRev = canal === "revendeur" ? 1 : 0;
   return {
@@ -75,6 +80,9 @@ function construireOffre(
     desirabilite: ent.marque.desirabilite,
     presenceRevendeur: presenceRev,
     prix: prixDuCanal(produit, canal),
+    ...(regles
+      ? { bonusImage: bonusImage(ent.marque.image, ent.gamme, regles), bonusChoix: bonusChoix(nombreProduits, regles) }
+      : {}),
   };
 }
 
@@ -88,7 +96,7 @@ function prixReferenceSegment(
   return prixs[milieu] ?? fallback;
 }
 
-const PRIX_REFERENCE_PAR_GAMME_FALLBACK: Record<Gamme, number> = {
+export const PRIX_REFERENCE_PAR_GAMME_FALLBACK: Record<Gamme, number> = {
   entree: 2000,
   milieu: 6000,
   haut: 15000,
@@ -101,6 +109,7 @@ export function calculerVentesMois(
 ): readonly VenteGeneree[] {
   if (dureeMois <= 0) return [];
   const ventes: VenteGeneree[] = [];
+  const reglesImage = reglesImageMarcheDepuisParametres(params);
 
   for (const gamme of GAMMES) {
     const entreprisesGamme = monde.entreprises.filter((e) => e.gamme === gamme);
@@ -118,12 +127,12 @@ export function calculerVentesMois(
       }> = [];
       for (const ent of entreprisesGamme) {
         const facteur = canal === "boutique" ? facteurDemandeBoutique(ent, monde.moisCourant) : 1;
-        for (const prod of ent.catalogue) {
-          if (!entrepriseVendProduit(ent, prod, canal, facteur)) continue;
+        const vendus = ent.catalogue.filter((prod) => entrepriseVendProduit(ent, prod, canal, facteur));
+        for (const prod of vendus) {
           offresAvecContexte.push({
             entreprise: ent,
             produit: prod,
-            offre: construireOffre(ent, prod, canal),
+            offre: construireOffre(ent, prod, canal, reglesImage, vendus.length),
             facteur,
           });
         }

@@ -30,6 +30,8 @@ import {
   type Entreprise,
   type FicheFabrication,
   type MaterielAtelier,
+  imageDepuisDonnees,
+  type ImageMarque,
   type ModulePose,
 } from "@kapital/engine";
 import {
@@ -303,7 +305,12 @@ export type ChargeUtilePas = {
   }[];
   readonly prets: readonly { readonly id: string; readonly capital_restant_centimes: number }[];
   readonly echeances_payees: readonly { readonly loan_id: string; readonly numero: number }[];
-  readonly marque: { readonly notoriete: number; readonly desirabilite: number };
+  readonly marque: {
+    readonly notoriete: number;
+    readonly desirabilite: number;
+    /** Image perçue (migration 0047) : absente tant que la marque n'en a pas. */
+    readonly image?: ImageMarque;
+  };
   readonly entreprise: {
     readonly statut: string;
     readonly mois_decouvert_consecutifs?: number;
@@ -362,7 +369,11 @@ export function chargeUtileDepuisLot(lot: ResultatLotAEnregistrer): ChargeUtileP
       capital_restant_centimes: p.capitalRestant,
     })),
     echeances_payees: lot.echeancesPayees.map((p) => ({ loan_id: p.pretId, numero: p.numero })),
-    marque: { notoriete: e.marque.notoriete, desirabilite: e.marque.desirabilite },
+    marque: {
+      notoriete: e.marque.notoriete,
+      desirabilite: e.marque.desirabilite,
+      ...(e.marque.image ? { image: e.marque.image } : {}),
+    },
     entreprise: {
       statut: e.statut,
       ...(lot.moisDecouvertConsecutifs === null
@@ -529,7 +540,8 @@ export class StockageSupabase implements StockageMonde {
           .eq("company_id", companyId),
         this.supabase
           .from("brand_state")
-          .select("notoriete, desirabilite")
+          // Toutes les colonnes : l'image (migration 0047) est lue dès que la migration est passée.
+          .select("*")
           .eq("company_id", companyId)
           .maybeSingle(),
         this.supabase
@@ -579,7 +591,8 @@ export class StockageSupabase implements StockageMonde {
       prix_boutique_centimes?: number | null;
       products: LigneProduitNomenclature | LigneProduitNomenclature[] | null;
     }>;
-    const marque = verifier("brand_state", marqueR) as { notoriete: number; desirabilite: number } | null;
+    const marque = verifier("brand_state", marqueR) as { notoriete: number; desirabilite: number; image?: unknown } | null;
+    const image = imageDepuisDonnees(marque?.image);
     const etat = verifier("etat_mois_entreprise", etatR) as { cumul: CumulMois } | null;
     const materiels = materielParLocal(
       (verifier("ledger 2154 / 2815", materielR) ?? []) as Array<{ ecriture_id: string; compte: string; sens: string; montant_centimes: number }>,
@@ -643,7 +656,11 @@ export class StockageSupabase implements StockageMonde {
         };
       }),
       ateliers,
-      marque: { notoriete: marque?.notoriete ?? 50, desirabilite: marque?.desirabilite ?? 50 },
+      marque: {
+        notoriete: marque?.notoriete ?? 50,
+        desirabilite: marque?.desirabilite ?? 50,
+        ...(image ? { image } : {}),
+      },
       prets: loans.map((l) => ({
         id: idPret(l.id),
         capitalInitial: centimes(l.capital_initial_centimes),

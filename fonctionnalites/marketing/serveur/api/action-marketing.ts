@@ -2,8 +2,12 @@ import { NextResponse } from "next/server";
 import { chargerParametresV1 } from "@kapital/content";
 import {
   aleaMarketing,
+  centimes,
   coefficientsMarketingDepuisParametres,
+  fluxImage,
+  imageDepuisDonnees,
   malusPromotionExcessive,
+  reglesImageDepuisParametres,
   reglesSuiviMarqueDepuisParametres,
   verifierActionMarketing,
 } from "@kapital/engine";
@@ -79,7 +83,8 @@ export async function POST(request: Request) {
   // Marque actuelle
   const { data: marque } = await ctx.supabaseAdmin
     .from("brand_state")
-    .select("notoriete, desirabilite")
+    // Toutes les colonnes : l'image (migration 0047) est lue dès que la migration est passée.
+    .select("*")
     .eq("company_id", ctx.companyId)
     .maybeSingle();
   const noto0 = (marque?.notoriete as number | undefined) ?? 0;
@@ -139,6 +144,20 @@ export async function POST(request: Request) {
   if (errBrand) {
     return NextResponse.json({ error: errBrand.message }, { status: 500 });
   }
+
+  // Image perçue (ticket du 8 déc.) : l'action pousse ses axes tout de suite, comme les jauges.
+  // Mise à jour séparée et non bloquante : tant que la migration 0047 n'est pas passée, la colonne
+  // n'existe pas et l'action reste valable sans image.
+  const imageAvant = imageDepuisDonnees((marque as { image?: unknown } | null)?.image);
+  const imageApres = fluxImage(
+    imageAvant,
+    0,
+    [{ action: type, montant: centimes(montant), alea }],
+    null,
+    reglesImageDepuisParametres(params),
+    coefficients,
+  );
+  await ctx.supabaseAdmin.from("brand_state").update({ image: imageApres }).eq("company_id", ctx.companyId);
 
   // Écriture comptable : 623 (publicité, relations publiques) débit, 512 (banque) crédit,
   // pour le montant total (honoraires d'agence compris).

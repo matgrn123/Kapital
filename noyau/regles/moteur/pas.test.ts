@@ -59,6 +59,8 @@ function paramsNeutres(minutesParPas = 60): Parametres {
   fixer("taille_marche_mois_milieu", 1500);
   fixer("decroissance_notoriete_mois", 0);
   fixer("decroissance_desirabilite_mois", 0);
+  fixer("image_decroissance_mois", 0);
+  fixer("image_attraction_produits_mois", 0);
   fixer("temps_minutes_reelles_par_pas", minutesParPas);
   fixer("taux_chute_matiere_defaut", 0);
   return p;
@@ -304,6 +306,12 @@ describe("simulerPas — un mois en bloc donne le même état que le mois pas à
       bloc.entrepriseApres.marque.desirabilite,
       9,
     );
+    for (const axe of ["luxe", "tendance", "ethique", "prixBas"] as const) {
+      expect(pas.cloture.entrepriseApres.marque.image?.[axe] ?? 0).toBeCloseTo(
+        bloc.entrepriseApres.marque.image?.[axe] ?? 0,
+        9,
+      );
+    }
     expect(pas.cloture.entrepriseApres.marque.notoriete).toBeLessThan(50);
   });
 });

@@ -4,6 +4,8 @@ import {
   coefficientsMarketingDepuisParametres,
   etapeEffective,
   estimationJauge,
+  imageDepuisDonnees,
+  reglesImageDepuisParametres,
   reglesSuiviMarqueDepuisParametres,
   type DepenseMarketing,
   type EtapeEntreprise,
@@ -16,11 +18,13 @@ import { formaterEuros } from "../../../apps/web/lib/formatage";
 import { ActionsMarketing } from "./ActionsMarketing";
 import { ACTIONS } from "./actions";
 import { SuiviMarque, type EcritureMarketing } from "./SuiviMarque";
+import { ImageDeMarque } from "./ImageMarque";
+import { Attractivite, type ProduitAttractivite } from "./Attractivite";
 
 /** Nombre de mois montrés dans la courbe de la marque. */
 const MOIS_HISTORIQUE = 12;
 
-type Marque = { notoriete: number; desirabilite: number };
+type Marque = { notoriete: number; desirabilite: number; image?: unknown };
 
 // `alea` : migration 0042, rempli pour les influenceurs seulement.
 type Action = { id: string; type: string; montant_centimes: number; instant: string; alea?: number | string | null };
@@ -32,15 +36,16 @@ function pourcent(x: number): string {
 export default async function PageMarketing() {
   const supabase = await creerClientServeur();
 
-  const { data: entreprises } = await supabase.from("companies").select("id, tresorerie_centimes, etape").limit(1);
+  const { data: entreprises } = await supabase.from("companies").select("id, tresorerie_centimes, etape, gamme").limit(1);
   const entreprise = entreprises?.[0];
   if (!entreprise) return null;
 
   const { data: monde } = await supabase.from("worlds").select("mois_courant").eq("etat", "actif").limit(1).maybeSingle();
   const moisCourant = Number((monde as { mois_courant?: number } | null)?.mois_courant ?? 0);
 
-  const [{ data: brand }, { data: actions }, { data: ecritures }] = await Promise.all([
-    supabase.from("brand_state").select("notoriete, desirabilite").eq("company_id", entreprise.id).maybeSingle(),
+  const [{ data: brand }, { data: actions }, { data: ecritures }, { data: produitsEntreprise }, { data: produits }] = await Promise.all([
+    // Toutes les colonnes : l'image (migration 0047) s'affiche dès que la migration est passée.
+    supabase.from("brand_state").select("*").eq("company_id", entreprise.id).maybeSingle(),
     supabase
       .from("marketing_actions")
       // Toutes les colonnes : l'aléa (0042) s'affiche dès que la migration est passée.
@@ -58,6 +63,11 @@ export default async function PageMarketing() {
       .eq("sens", "debit")
       .gte("mois_jeu", moisCourant - MOIS_HISTORIQUE + 1)
       .like("libelle", "Marketing : %"),
+    supabase
+      .from("company_products")
+      .select("product_id, qualite_visee, prix_vente_directe_centimes")
+      .eq("company_id", entreprise.id),
+    supabase.from("products").select("id, nom"),
   ]);
 
   const params = chargerParametresV1();
@@ -77,6 +87,36 @@ export default async function PageMarketing() {
     notoriete: estimationJauge(marque.notoriete, suivi).milieu,
     desirabilite: estimationJauge(marque.desirabilite, suivi).milieu,
   };
+  const reglesImage = reglesImageDepuisParametres(params);
+  const image = imageDepuisDonnees(marque.image);
+  // Attractivité : chaque produit vendu en direct, avec les jauges et l'image que le joueur connaît
+  // (milieu de la tranche), comparé à l'offre moyenne du marché.
+  const imageEstimee = image
+    ? {
+        luxe: estimationJauge(image.luxe, suivi).milieu,
+        tendance: estimationJauge(image.tendance, suivi).milieu,
+        ethique: estimationJauge(image.ethique, suivi).milieu,
+        prixBas: estimationJauge(image.prixBas, suivi).milieu,
+      }
+    : undefined;
+  const nomsProduits = new Map(((produits ?? []) as { id: string; nom: string }[]).map((p) => [p.id, p.nom]));
+  const vendus = ((produitsEntreprise ?? []) as { product_id: string; qualite_visee: number; prix_vente_directe_centimes: number }[]).filter(
+    (p) => Number(p.prix_vente_directe_centimes) > 0,
+  );
+  const gamme = (entreprise.gamme ?? "entree") as "entree" | "milieu" | "haut";
+  const produitsAttractivite: ProduitAttractivite[] = vendus.map((p) => ({
+    nom: nomsProduits.get(p.product_id) ?? p.product_id,
+    offre: {
+      gamme,
+      qualite: Number(p.qualite_visee),
+      prix: Number(p.prix_vente_directe_centimes),
+      notoriete: marqueEstimee.notoriete,
+      desirabilite: marqueEstimee.desirabilite,
+      ...(imageEstimee ? { image: imageEstimee } : {}),
+      presenceRevendeur: 0,
+      nombreProduits: vendus.length,
+    },
+  }));
   const promotionsRecentes = depenses.filter(
     (d) => d.depense.action === "promotion" && d.mois > moisCourant - suivi.fenetrePromotionsMois,
   ).length;
@@ -105,6 +145,14 @@ export default async function PageMarketing() {
               suivi={suivi}
               libelle={libelle}
             />
+          </Carte>
+
+          <Carte titre="L'image de ta marque">
+            <ImageDeMarque image={image} regles={reglesImage} suivi={suivi} />
+          </Carte>
+
+          <Carte titre="Ce qui attire tes clients">
+            <Attractivite produits={produitsAttractivite} params={params} />
           </Carte>
 
           <Carte titre="Choisis une action">

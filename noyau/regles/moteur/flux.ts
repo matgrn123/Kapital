@@ -13,7 +13,13 @@ import {
   premierPasOuvert,
   sortirDesBoutiques,
 } from "../../../fonctionnalites/stock-ventes/regles/boutique/boutique.js";
-import { coefficientsMarketingDepuisParametres, fluxMarque } from "../../../fonctionnalites/marketing/regles/index.js";
+import {
+  coefficientsMarketingDepuisParametres,
+  fluxImage,
+  fluxMarque,
+  malusIncoherence,
+  reglesImageDepuisParametres,
+} from "../../../fonctionnalites/marketing/regles/index.js";
 import type { DepenseMarketing } from "../../../fonctionnalites/marketing/regles/types.js";
 import type { Entreprise, LigneStockFini, LigneStockMatiere } from "../types/entreprise.js";
 import type { Monde } from "../types/monde.js";
@@ -431,14 +437,21 @@ export function avancerFlux(
   const depensesMarketingPourFlux: DepenseMarketing[] = donnees.depensesMarketing
     .filter((d) => d.montant > 0)
     .map((d) => ({ action: d.action as DepenseMarketing["action"], montant: d.montant }));
+  const dureeFluxMois = (pasFin - pasDebut) / pasParMois;
+  // Image perçue (ticket du 8 déc.) : les axes évoluent avec les dépenses et la qualité moyenne
+  // du catalogue ; une image brouillée (luxe et petits prix à la fois) coûte de la désirabilité.
+  const reglesImage = reglesImageDepuisParametres(params);
+  const qualiteMoyenne =
+    ent.catalogue.length > 0 ? ent.catalogue.reduce((s, p) => s + p.qualiteVisee, 0) / ent.catalogue.length : null;
+  const image = fluxImage(ent.marque.image, dureeFluxMois, depensesMarketingPourFlux, qualiteMoyenne, reglesImage, coeffsMarketing);
+  const jauges = fluxMarque(ent.marque, dureeFluxMois, depensesMarketingPourFlux, coeffsMarketing);
   ent = {
     ...ent,
-    marque: fluxMarque(
-      ent.marque,
-      (pasFin - pasDebut) / pasParMois,
-      depensesMarketingPourFlux,
-      coeffsMarketing,
-    ),
+    marque: {
+      notoriete: jauges.notoriete,
+      desirabilite: Math.max(0, jauges.desirabilite - malusIncoherence(image, dureeFluxMois, reglesImage)),
+      image,
+    },
   };
   // AE-10 : chaque boutique ouverte ajoute le bonus de son emplacement (points par mois,
   // catalogue des bâtiments) à la désirabilité, au prorata de la part du mois écoulée.
