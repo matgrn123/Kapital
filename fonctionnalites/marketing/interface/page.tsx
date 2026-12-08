@@ -1,11 +1,24 @@
 import { chargerParametresV1 } from "@kapital/content";
-import { coefficientsMarketingDepuisParametres, etapeEffective, type EtapeEntreprise } from "@kapital/engine";
-import { Carte, EncadreNotion, EnTete, FilRouge, Jauge, Tableau, Vide } from "../../../noyau/interface/ui";
+import {
+  centimes,
+  coefficientsMarketingDepuisParametres,
+  etapeEffective,
+  estimationJauge,
+  reglesSuiviMarqueDepuisParametres,
+  type DepenseMarketing,
+  type EtapeEntreprise,
+} from "@kapital/engine";
+import { Carte, EncadreNotion, EnTete, FilRouge, Tableau, Vide } from "../../../noyau/interface/ui";
+import { COMPTE_MARKETING, estActionMarketing } from "../../../apps/web/lib/marketing";
 import { creerClientServeur } from "../../../apps/web/lib/supabase/server";
 import { dateHeureLisible } from "../../../apps/web/lib/cadre";
 import { formaterEuros } from "../../../apps/web/lib/formatage";
 import { ActionsMarketing } from "./ActionsMarketing";
 import { ACTIONS } from "./actions";
+import { SuiviMarque, type EcritureMarketing } from "./SuiviMarque";
+
+/** Nombre de mois montrés dans la courbe de la marque. */
+const MOIS_HISTORIQUE = 12;
 
 type Marque = { notoriete: number; desirabilite: number };
 
@@ -23,7 +36,10 @@ export default async function PageMarketing() {
   const entreprise = entreprises?.[0];
   if (!entreprise) return null;
 
-  const [{ data: brand }, { data: actions }] = await Promise.all([
+  const { data: monde } = await supabase.from("worlds").select("mois_courant").eq("etat", "actif").limit(1).maybeSingle();
+  const moisCourant = Number((monde as { mois_courant?: number } | null)?.mois_courant ?? 0);
+
+  const [{ data: brand }, { data: actions }, { data: ecritures }] = await Promise.all([
     supabase.from("brand_state").select("notoriete, desirabilite").eq("company_id", entreprise.id).maybeSingle(),
     supabase
       .from("marketing_actions")
@@ -32,12 +48,38 @@ export default async function PageMarketing() {
       .eq("company_id", entreprise.id)
       .order("instant", { ascending: false })
       .limit(10),
+    // Dépenses marketing des 12 derniers mois de jeu, lues au grand livre (mois de jeu et type) :
+    // elles servent à recalculer la courbe de la marque et les causes du mois.
+    supabase
+      .from("ledger_entries")
+      .select("mois_jeu, libelle, montant_centimes")
+      .eq("company_id", entreprise.id)
+      .eq("compte", COMPTE_MARKETING)
+      .eq("sens", "debit")
+      .gte("mois_jeu", moisCourant - MOIS_HISTORIQUE + 1)
+      .like("libelle", "Marketing : %"),
   ]);
 
   const params = chargerParametresV1();
   const coefficients = coefficientsMarketingDepuisParametres(params);
+  const suivi = reglesSuiviMarqueDepuisParametres(params);
   const marque = (brand ?? { notoriete: 0, desirabilite: 0 }) as Marque;
+  const depenses: EcritureMarketing[] = [];
+  for (const e of (ecritures ?? []) as { mois_jeu: number; libelle: string; montant_centimes: number }[]) {
+    const type = String(e.libelle).slice("Marketing : ".length);
+    if (!estActionMarketing(type)) continue;
+    const depense: DepenseMarketing = { action: type, montant: centimes(Number(e.montant_centimes)) };
+    depenses.push({ mois: Number(e.mois_jeu), depense });
+  }
   const actionsTab = (actions ?? []) as Action[];
+  // Le joueur ne voit ses jauges qu'à une tranche près : l'aperçu part du milieu de la tranche.
+  const marqueEstimee = {
+    notoriete: estimationJauge(marque.notoriete, suivi).milieu,
+    desirabilite: estimationJauge(marque.desirabilite, suivi).milieu,
+  };
+  const promotionsRecentes = depenses.filter(
+    (d) => d.depense.action === "promotion" && d.mois > moisCourant - suivi.fenetrePromotionsMois,
+  ).length;
   const libelle = (t: string) => ACTIONS.find((a) => a.type === t)?.libelle ?? "Action";
   const etape = etapeEffective((entreprise.etape ?? 0) as EtapeEntreprise, params);
   const avecAlea = actionsTab.some((a) => a.alea !== null && a.alea !== undefined);
@@ -48,22 +90,29 @@ export default async function PageMarketing() {
     <div className="flex flex-col gap-5">
       <EnTete surTitre="Marque" titre="Publicité">
         Ta marque a deux jauges. La notoriété fait venir des clients, la désirabilité leur fait accepter un prix plus
-        élevé.
+        élevé. Sans étude de marché, tu ne les connais qu&apos;à {suivi.largeurTranche} points près.
       </EnTete>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-4">
           <Carte titre="Ta marque aujourd'hui">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Jauge libelle="Notoriété" valeur={marque.notoriete} max={100} texte={`${Math.round(marque.notoriete)} / 100`} />
-              <Jauge libelle="Désirabilité" valeur={marque.desirabilite} max={100} ton="or" texte={`${Math.round(marque.desirabilite)} / 100`} />
-            </div>
+            <SuiviMarque
+              marque={marque}
+              moisCourant={moisCourant}
+              depenses={depenses}
+              nbMois={MOIS_HISTORIQUE}
+              coefficients={coefficients}
+              suivi={suivi}
+              libelle={libelle}
+            />
           </Carte>
 
           <Carte titre="Choisis une action">
             <ActionsMarketing
               tresorerie={entreprise.tresorerie_centimes}
-              marque={marque}
+              marque={marqueEstimee}
+              promotionsRecentes={promotionsRecentes}
+              suivi={suivi}
               coefficients={coefficients}
               etape={etape}
             />
@@ -122,6 +171,11 @@ export default async function PageMarketing() {
             Sans dépense, les jauges baissent chaque mois : la notoriété d&apos;environ {pourcent(coefficients.decroissanceNotoriete)},
             la désirabilité d&apos;environ {pourcent(coefficients.decroissanceDesirabilite)}. Une promotion fait venir du monde
             mais abîme l&apos;image.
+          </EncadreNotion>
+          <EncadreNotion titre="Trop de soldes tue la marque">
+            Au-delà de {suivi.seuilPromotions} promotions en {suivi.fenetrePromotionsMois} mois, ta marque passe pour une
+            marque qui solde tout le temps : chaque promotion de plus coûte {suivi.malusDesirabilitePromotion} points de
+            désirabilité en plus.
           </EncadreNotion>
           <FilRouge ecran="publicite" />
         </div>

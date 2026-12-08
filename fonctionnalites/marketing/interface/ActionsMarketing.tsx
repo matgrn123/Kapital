@@ -1,6 +1,6 @@
 "use client";
 
-import type { CoefficientsMarketing } from "@kapital/engine";
+import { malusPromotionExcessive, type CoefficientsMarketing, type ReglesSuiviMarque } from "@kapital/engine";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
@@ -33,6 +33,11 @@ function arrondi(x: number): string {
   return x.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
 }
 
+/** Valeur estimée : le joueur ne connaît ses jauges qu'à une tranche près. */
+function environ(x: number): string {
+  return `≈ ${Math.round(x)}`;
+}
+
 function signe(d: number): string {
   return `${d >= 0 ? "+" : "−"}${arrondi(Math.abs(d))}`;
 }
@@ -61,9 +66,15 @@ export function ActionsMarketing({
   marque,
   coefficients,
   etape,
+  promotionsRecentes,
+  suivi,
 }: {
   tresorerie: number;
+  /** Jauges estimées (milieu de la tranche que le joueur connaît), pas les valeurs exactes. */
   marque: Marque;
+  /** Promotions déjà faites sur la fenêtre de suivi (mois en cours compris). */
+  promotionsRecentes: number;
+  suivi: ReglesSuiviMarque;
   coefficients: CoefficientsMarketing;
   /** Étape effective de la société : l'affichage dans le métro en dépend. */
   etape: number;
@@ -96,6 +107,8 @@ export function ActionsMarketing({
   const avertissement = confirmationDepense(montantCentimes, tresorerie);
   const attendConfirmation = avertissement !== null && confirmePour !== montantCentimes;
   const incertain = apercu.ok && apercu.alea.min < apercu.alea.max;
+  // Promotion de trop : le serveur retirera ces points de désirabilité en plus (même règle du moteur).
+  const malus = action === "promotion" ? malusPromotionExcessive(promotionsRecentes, suivi) : 0;
 
   function choisir(type: TypeActionMarketing) {
     setAction(type);
@@ -126,6 +139,7 @@ export function ActionsMarketing({
         alea?: number;
         notoriete?: number;
         desirabilite?: number;
+        malusPromotion?: number;
       };
       if (!reponse.ok || data.error) {
         setErreur(data.error ?? `Action impossible (erreur ${reponse.status}).`);
@@ -137,6 +151,9 @@ export function ActionsMarketing({
         texte +=
           ` La publication a marché ${sens} que la moyenne (${facteur(data.alea)}) :` +
           ` notoriété ${signe(data.notoriete ?? 0)}, désirabilité ${signe(data.desirabilite ?? 0)}.`;
+      }
+      if (typeof data.malusPromotion === "number" && data.malusPromotion > 0) {
+        texte += ` Promotion de trop : désirabilité −${arrondi(data.malusPromotion)} en plus.`;
       }
       setOk(texte);
       setConfirmePour(null);
@@ -198,38 +215,45 @@ export function ActionsMarketing({
         <div className="flex flex-col gap-3">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-2">
-              <Jauge libelle="Notoriété aujourd'hui" valeur={marque.notoriete} max={100} texte={arrondi(marque.notoriete)} />
+              <Jauge libelle="Notoriété aujourd'hui" valeur={marque.notoriete} max={100} texte={environ(marque.notoriete)} />
               <Jauge
                 libelle={incertain ? "Après l'action (en moyenne)" : "Après l'action"}
                 valeur={apercu.apres.notoriete}
                 max={100}
-                texte={arrondi(apercu.apres.notoriete)}
+                texte={environ(apercu.apres.notoriete)}
               />
             </div>
             <div className="flex flex-col gap-2">
-              <Jauge libelle="Désirabilité aujourd'hui" valeur={marque.desirabilite} max={100} ton="or" texte={arrondi(marque.desirabilite)} />
+              <Jauge libelle="Désirabilité aujourd'hui" valeur={marque.desirabilite} max={100} ton="or" texte={environ(marque.desirabilite)} />
               <Jauge
                 libelle={incertain ? "Après l'action (en moyenne)" : "Après l'action"}
                 valeur={apercu.apres.desirabilite}
                 max={100}
-                ton={apercu.apres.desirabilite < marque.desirabilite ? "critique" : "or"}
-                texte={arrondi(apercu.apres.desirabilite)}
+                ton={apercu.apres.desirabilite - malus < marque.desirabilite ? "critique" : "or"}
+                texte={environ(Math.max(0, apercu.apres.desirabilite - malus))}
               />
             </div>
           </div>
           <div>
             <Ligne libelle="Notoriété">
-              {arrondi(marque.notoriete)} →{" "}
+              {environ(marque.notoriete)} →{" "}
               {incertain
                 ? `entre ${arrondi(apercu.apresMin.notoriete)} et ${arrondi(apercu.apresMax.notoriete)}`
-                : arrondi(apercu.apres.notoriete)}
+                : environ(apercu.apres.notoriete)}
             </Ligne>
-            <Ligne libelle="Désirabilité" ton={apercu.apres.desirabilite < marque.desirabilite ? "critique" : undefined}>
-              {arrondi(marque.desirabilite)} →{" "}
+            <Ligne libelle="Désirabilité" ton={apercu.apres.desirabilite - malus < marque.desirabilite ? "critique" : undefined}>
+              {environ(marque.desirabilite)} →{" "}
               {incertain
                 ? `entre ${arrondi(apercu.apresMin.desirabilite)} et ${arrondi(apercu.apresMax.desirabilite)}`
-                : arrondi(apercu.apres.desirabilite)}
+                : environ(Math.max(0, apercu.apres.desirabilite - malus))}
             </Ligne>
+            {malus > 0 && (
+              <Ligne libelle="Promotion de trop" ton="critique">
+                désirabilité −{arrondi(malus)} en plus ({promotionsRecentes} promotion
+                {promotionsRecentes > 1 ? "s" : ""} déjà faite{promotionsRecentes > 1 ? "s" : ""} en{" "}
+                {suivi.fenetrePromotionsMois} mois)
+              </Ligne>
+            )}
             {incertain && (
               <Ligne libelle="Effet incertain">
                 de {facteur(apercu.alea.min)} à {facteur(apercu.alea.max)} l&apos;effet moyen

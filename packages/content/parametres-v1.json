@@ -850,5 +850,29 @@
     "unite": "points_sur_100",
     "source": "Proposition AE-9, valeur provisoire à calibrer : notoriété sur une jauge de 0 à 100 (docs/cahier-des-charges-v1.md section 6.2) ; une campagne de 1 000 € apporte ≈ 14 points (marketing_k_notoriete_publicite) et la notoriété perd 5 % par mois : 30 points demandent quelques mois de publicité régulière, une marque déjà connue au-delà de ses premiers clients",
     "date": "2026-11-25"
+  },
+  "marketing_estimation_largeur_tranche": {
+    "valeur": 10,
+    "unite": "points_de_jauge",
+    "source": "Ticket « Notoriété » / « Désirabilité » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : sans étude de marché, le joueur ne voit ses jauges qu'à une tranche de 10 points près",
+    "date": "2026-12-08"
+  },
+  "marketing_promotions_fenetre_mois": {
+    "valeur": 3,
+    "unite": "mois_de_jeu",
+    "source": "Ticket « Notoriété » / « Désirabilité » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : fenêtre sur laquelle on compte les promotions (mois en cours compris)",
+    "date": "2026-12-08"
+  },
+  "marketing_promotions_seuil_fenetre": {
+    "valeur": 2,
+    "unite": "promotions",
+    "source": "Ticket « Notoriété » / « Désirabilité » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : au-delà de 2 promotions sur la fenêtre, la marque passe pour une marque qui solde tout le temps",
+    "date": "2026-12-08"
+  },
+  "marketing_malus_desirabilite_promotion_excessive": {
+    "valeur": 3,
+    "unite": "points_de_jauge",
+    "source": "Ticket « Notoriété » / « Désirabilité » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : perte de désirabilité en plus pour chaque promotion au-delà du seuil",
+    "date": "2026-12-08"
   }
 }

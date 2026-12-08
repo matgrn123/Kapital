@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { chargerParametresV1 } from "@kapital/content";
-import { aleaMarketing, coefficientsMarketingDepuisParametres, verifierActionMarketing } from "@kapital/engine";
+import {
+  aleaMarketing,
+  coefficientsMarketingDepuisParametres,
+  malusPromotionExcessive,
+  reglesSuiviMarqueDepuisParametres,
+  verifierActionMarketing,
+} from "@kapital/engine";
 import { COMPTE_MARKETING, estActionMarketing, marqueApresAction } from "../../../../apps/web/lib/marketing";
 import {
   chargerContexte,
@@ -11,6 +17,8 @@ import {
 
 /** Préfixe des écritures marketing : sert aussi à compter les actions du mois (rang de l'aléa). */
 const PREFIXE_ECRITURE = "marketing_";
+/** Libellé des écritures d'une promotion : sert à compter les promotions récentes. */
+const LIBELLE_PROMOTION = "Marketing : promotion";
 
 export async function POST(request: Request) {
   const ctx = await chargerContexte();
@@ -86,6 +94,26 @@ export async function POST(request: Request) {
     alea,
   );
 
+  // Promotions trop fréquentes : au-delà du seuil sur la fenêtre (mois en cours compris), chaque
+  // nouvelle promotion coûte des points de désirabilité en plus (ticket « Désirabilité », 8 déc.).
+  let malusPromotion = 0;
+  if (type === "promotion") {
+    const suivi = reglesSuiviMarqueDepuisParametres(params);
+    const { count, error: errPromo } = await ctx.supabaseAdmin
+      .from("ledger_entries")
+      .select("ecriture_id", { count: "exact", head: true })
+      .eq("company_id", ctx.companyId)
+      .gte("mois_jeu", ctx.moisCourant - suivi.fenetrePromotionsMois + 1)
+      .eq("compte", COMPTE_MARKETING)
+      .eq("sens", "debit")
+      .eq("libelle", LIBELLE_PROMOTION);
+    if (errPromo) {
+      return NextResponse.json({ error: errPromo.message }, { status: 500 });
+    }
+    malusPromotion = malusPromotionExcessive(count ?? 0, suivi);
+  }
+  const desiFinale = Math.max(0, nouvelleDesi - malusPromotion);
+
   // Insertion de l'action (l'aléa n'est enregistré que pour les actions qui en ont un : migration 0042).
   const { error: errAction } = await ctx.supabaseAdmin.from("marketing_actions").insert({
     company_id: ctx.companyId,
@@ -104,7 +132,7 @@ export async function POST(request: Request) {
       {
         company_id: ctx.companyId,
         notoriete: nouvelleNoto,
-        desirabilite: nouvelleDesi,
+        desirabilite: desiFinale,
       },
       { onConflict: "company_id" },
     );
@@ -134,6 +162,7 @@ export async function POST(request: Request) {
     ok: true,
     alea,
     notoriete: nouvelleNoto - noto0,
-    desirabilite: nouvelleDesi - desi0,
+    desirabilite: desiFinale - desi0,
+    malusPromotion,
   });
 }
