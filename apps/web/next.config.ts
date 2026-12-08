@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Le code des écrans vit hors de apps/web (fonctionnalites/, batiments/, noyau/) :
+  // Next.js doit aussi compiler ces dossiers.
+  experimental: { externalDir: true },
   transpilePackages: ["@kapital/engine", "@kapital/server", "@kapital/content"],
   // Les paquets @kapital/* utilisent la convention TypeScript où les imports
   // relatifs portent l'extension .js mais pointent sur des fichiers .ts.

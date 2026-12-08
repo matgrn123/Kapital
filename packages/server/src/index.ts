@@ -1,30 +1,30 @@
-export * from "./types.js";
-export * from "./validerDecision.js";
-export { validerChangerPrix } from "./validations/changerPrix.js";
-export { validerSaisiePrix, type ResultatSaisiePrix, type SaisiePrix } from "./validations/saisiePrix.js";
-export { validerCommanderMatiere } from "./validations/commanderMatiere.js";
-export { validerOrdreProduction } from "./validations/ordreProduction.js";
-export { validerActionMarketing } from "./validations/actionMarketing.js";
-export { MESSAGE_AUCUN_POSTE_LIBRE, MESSAGE_SANS_BOUTIQUE, validerEmbauche } from "./validations/embauche.js";
-export { chargerPointsDeVenteSupabase, COLONNES_POINTS_DE_VENTE } from "./boutique/lecture.js";
+export * from "../../../noyau/serveur/types.js";
+export * from "../../../noyau/serveur/validerDecision.js";
+export { validerChangerPrix } from "../../../fonctionnalites/stock-ventes/serveur/validations/changerPrix.js";
+export { validerSaisiePrix, type ResultatSaisiePrix, type SaisiePrix } from "../../../fonctionnalites/stock-ventes/serveur/validations/saisiePrix.js";
+export { validerCommanderMatiere } from "../../../fonctionnalites/production/serveur/validations/commanderMatiere.js";
+export { validerOrdreProduction } from "../../../fonctionnalites/production/serveur/validations/ordreProduction.js";
+export { validerActionMarketing } from "../../../fonctionnalites/marketing/serveur/validations/actionMarketing.js";
+export { MESSAGE_AUCUN_POSTE_LIBRE, MESSAGE_SANS_BOUTIQUE, validerEmbauche } from "../../../fonctionnalites/salaries/serveur/validations/embauche.js";
+export { chargerPointsDeVenteSupabase, COLONNES_POINTS_DE_VENTE } from "../../../fonctionnalites/stock-ventes/serveur/boutique/lecture.js";
 export {
   fonctionDePas,
   pointsDeVenteDepuisLignes,
   type LignePointDeVente,
-} from "./avance/stockageSupabase.js";
-export { validerLicenciement } from "./validations/licenciement.js";
-export { reglesPretV1, validerDemandePret } from "./validations/demandePret.js";
-export * from "./avance/index.js";
-export * from "./evenements/index.js";
-export { avancerLeTemps, DUREES_AVANCE, type ContexteAction, type DureeAvance } from "./admin/avancerLeTemps.js";
-export { construireVueCockpit, type VueCockpit, type Declencheur } from "./admin/cockpit.js";
-export { ErreurAdmin } from "./admin/port.js";
-export { chargerDonneesCockpit, JournalAuditSupabase } from "./admin/supabaseAdmin.js";
+} from "../../../noyau/serveur/avance/stockageSupabase.js";
+export { validerLicenciement } from "../../../fonctionnalites/salaries/serveur/validations/licenciement.js";
+export { reglesPretV1, validerDemandePret } from "../../../fonctionnalites/banque/serveur/validations/demandePret.js";
+export * from "../../../noyau/serveur/avance/index.js";
+export * from "../../../fonctionnalites/autres/actualites/serveur/index.js";
+export { avancerLeTemps, DUREES_AVANCE, type ContexteAction, type DureeAvance } from "../../../noyau/serveur/admin/avancerLeTemps.js";
+export { construireVueCockpit, type VueCockpit, type Declencheur } from "../../../noyau/serveur/admin/cockpit.js";
+export { ErreurAdmin } from "../../../noyau/serveur/admin/port.js";
+export { chargerDonneesCockpit, JournalAuditSupabase } from "../../../noyau/serveur/admin/supabaseAdmin.js";
 export {
   approvisionnerStock,
   type ParamsApprovisionner,
   type ResultatApprovisionner,
-} from "./approvisionnerStock.js";
+} from "../../../fonctionnalites/stock-ventes/serveur/approvisionnerStock.js";
 export {
   CommandeRefusee,
   coutUsineParPiece,
@@ -33,18 +33,18 @@ export {
   passerCommandeGrossiste,
   type ResultatCommandeGrossiste,
   type ResultatSerieLancement,
-} from "./demarrage/lancement.js";
-export { creerSocieteJoueur, type ResultatCreationSociete } from "./societe/creation.js";
+} from "../../../fonctionnalites/societe/serveur/demarrage/lancement.js";
+export { creerSocieteJoueur, type ResultatCreationSociete } from "../../../fonctionnalites/societe/serveur/creation.js";
 export {
   CODE_ETAPE_VERROUILLEE,
   refusDepuisVerrou,
   verifierDeblocage,
   verifierDeblocageEtape,
-} from "./validations/verrouEtape.js";
+} from "../../../noyau/serveur/validations/verrouEtape.js";
 export {
   chargerLignesGrandLivreSupabase,
   construireGrandLivre,
   lireIndicateursEntreprise,
   type LigneLedger,
   type SourceIndicateurs,
-} from "./indicateurs/indicateurs.js";
+} from "../../../fonctionnalites/autres/tableau-de-bord/serveur/indicateurs.js";

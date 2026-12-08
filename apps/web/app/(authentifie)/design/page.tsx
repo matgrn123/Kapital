@@ -21,7 +21,7 @@ import {
   Resultat,
   TableauRang,
   Verrou,
-} from "../../../components/ui";
+} from "../../../../../noyau/interface/ui";
 
 // Vitrine des composants du design V2, hors menu (adresse /design).
 // Les valeurs sont des exemples d'affichage, pas des chiffres du jeu.

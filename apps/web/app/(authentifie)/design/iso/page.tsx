@@ -1,5 +1,5 @@
-import { SurTitre } from "../../../../components/ui";
-import { VitrineIso } from "../../../../components/iso/vitrine";
+import { SurTitre } from "../../../../../../noyau/interface/ui";
+import { VitrineIso } from "../../../../../../noyau/interface/iso/vitrine";
 
 // Vitrine du moteur de rendu isométrique, hors menu (adresse /design/iso).
 

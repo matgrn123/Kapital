@@ -27,7 +27,7 @@ import {
   type ObjetPret,
   type ReglesPret,
 } from "@kapital/engine";
-import type { LigneEcriture } from "../components/ui/calculs";
+import type { LigneEcriture } from "../../../noyau/interface/ui/calculs";
 
 export type EcritureAffichee = {
   readonly libelle: string;

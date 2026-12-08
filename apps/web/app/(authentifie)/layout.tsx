@@ -3,7 +3,7 @@ import { chargerParametresV1 } from "@kapital/content";
 import { capitalDeDepart, quantiteSerieLancement } from "@kapital/engine";
 import { creerClientServeur } from "../../lib/supabase/server";
 import { formaterEuros } from "../../lib/formatage";
-import { FormulaireSociete } from "./FormulaireSociete";
+import { FormulaireSociete } from "../../../../fonctionnalites/societe/interface/FormulaireSociete";
 import { BarreJeu } from "./BarreJeu";
 import { NavLaterale } from "./NavLaterale";
 
