@@ -31,6 +31,8 @@ import {
   type FicheFabrication,
   type MaterielAtelier,
   imageDepuisDonnees,
+  disponibiliteDepuisDonnees,
+  type DisponibiliteMois,
   type ImageMarque,
   type ModulePose,
 } from "@kapital/engine";
@@ -44,6 +46,7 @@ import {
   type StockageMonde,
 } from "./port.js";
 import { chargerScoreEsg } from "../../../fonctionnalites/marketing/serveur/esg.js";
+import { chargerClientsRecuperes } from "../../../fonctionnalites/marketing/serveur/disponibilite.js";
 import { enregistrerEvenementsSupabase } from "../../../fonctionnalites/autres/actualites/serveur/supabase.js";
 import type { EvenementJournal } from "../../../fonctionnalites/autres/actualites/serveur/types.js";
 
@@ -311,6 +314,8 @@ export type ChargeUtilePas = {
     readonly desirabilite: number;
     /** Image perçue (migration 0047) : absente tant que la marque n'en a pas. */
     readonly image?: ImageMarque;
+    /** Ruptures du mois (migration 0048) : seulement quand le lot clôt un mois. */
+    readonly disponibilite?: DisponibiliteMois;
   };
   readonly entreprise: {
     readonly statut: string;
@@ -374,6 +379,9 @@ export function chargeUtileDepuisLot(lot: ResultatLotAEnregistrer): ChargeUtileP
       notoriete: e.marque.notoriete,
       desirabilite: e.marque.desirabilite,
       ...(e.marque.image ? { image: e.marque.image } : {}),
+      ...(lot.moisDecouvertConsecutifs !== null && e.marque.disponibilite
+        ? { disponibilite: e.marque.disponibilite }
+        : {}),
     },
     entreprise: {
       statut: e.statut,
@@ -594,9 +602,13 @@ export class StockageSupabase implements StockageMonde {
       prix_boutique_centimes?: number | null;
       products: LigneProduitNomenclature | LigneProduitNomenclature[] | null;
     }>;
-    const marque = verifier("brand_state", marqueR) as { notoriete: number; desirabilite: number; image?: unknown } | null;
+    const marque = verifier("brand_state", marqueR) as
+      | { notoriete: number; desirabilite: number; image?: unknown; disponibilite?: unknown }
+      | null;
     const image = imageDepuisDonnees(marque?.image);
+    const disponibilite = disponibiliteDepuisDonnees(marque?.disponibilite);
     const esg = await esgPromesse;
+    const recuperes = await chargerClientsRecuperes(this.supabase, companyId, company.gamme, moisEnCours);
     const etat = verifier("etat_mois_entreprise", etatR) as { cumul: CumulMois } | null;
     const materiels = materielParLocal(
       (verifier("ledger 2154 / 2815", materielR) ?? []) as Array<{ ecriture_id: string; compte: string; sens: string; montant_centimes: number }>,
@@ -665,6 +677,7 @@ export class StockageSupabase implements StockageMonde {
         desirabilite: marque?.desirabilite ?? 50,
         ...(image ? { image } : {}),
         ...(esg ? { esg: esg.total } : {}),
+        ...(disponibilite ? { disponibilite } : {}),
       },
       prets: loans.map((l) => ({
         id: idPret(l.id),
@@ -688,6 +701,7 @@ export class StockageSupabase implements StockageMonde {
         ...(uneLigne(p.products) ? { fabrication: ficheDepuisLigne(uneLigne(p.products)!) } : {}),
       })),
       ...(pointsDeVente.length > 0 ? { pointsDeVente } : {}),
+      ...(Object.keys(recuperes).length > 0 ? { clientsRecuperes: recuperes } : {}),
     };
     return { entreprise, cumul: etat?.cumul ?? null };
   }

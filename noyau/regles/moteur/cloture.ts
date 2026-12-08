@@ -30,6 +30,11 @@ import {
   modulesAchetes,
 } from "../../../fonctionnalites/production/regles/atelier/effetsPlan.js";
 import { constaterEtape, seuilsEtapesDepuis } from "../etapes/etapes.js";
+import {
+  disponibiliteDuMois,
+  malusDesirabiliteRupture,
+  reglesDisponibiliteDepuisParametres,
+} from "../../../fonctionnalites/marketing/regles/disponibilite.js";
 import { ecrituresClotureBoutique } from "../../../fonctionnalites/stock-ventes/regles/boutique/boutique.js";
 import type { Atelier, Entreprise, Pret } from "../types/entreprise.js";
 import { centimes, type MoisJeu } from "../types/primitifs.js";
@@ -410,9 +415,36 @@ export function cloturerMois(
     );
     explications.push({
       cle: "ventes_perdues",
-      message: `Stock insuffisant : ${totalPerdues} pièces non livrées`,
+      message: `Stock insuffisant : ${totalPerdues} client${totalPerdues > 1 ? "s" : ""} parti${totalPerdues > 1 ? "s" : ""} chez la concurrence`,
     });
   }
+
+  // Ticket « Disponibilité » : la clôture retient les ruptures du mois (les clients s'en
+  // souviendront le mois prochain) et retire de la désirabilité si trop de clients sont repartis
+  // les mains vides.
+  const reglesDispo = reglesDisponibiliteDepuisParametres(params);
+  const disponibilite = disponibiliteDuMois(
+    cumul.demandeParLigne,
+    cumul.serviParLigne,
+    mois,
+    ent.marque.disponibilite,
+    reglesDispo,
+  );
+  const malusDispo = malusDesirabiliteRupture(disponibilite, reglesDispo);
+  if (malusDispo > 0) {
+    explications.push({
+      cle: "ruptures_desirabilite",
+      message: `Trop de clients repartis les mains vides : désirabilité −${malusDispo}`,
+    });
+  }
+  ent = {
+    ...ent,
+    marque: {
+      ...ent.marque,
+      desirabilite: Math.max(0, ent.marque.desirabilite - malusDispo),
+      disponibilite,
+    },
+  };
 
   // Mise à jour de l'état de l'entreprise
   ent = incrementerAnciennete(ent);

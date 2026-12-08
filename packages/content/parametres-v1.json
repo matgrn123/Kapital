@@ -1174,5 +1174,47 @@
     "unite": "ratio",
     "source": "Ticket « Oubli progressif » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : à 100 de notoriété, la marque s'oublie deux fois moins vite (une grande marque reste en mémoire plus longtemps qu'une petite)",
     "date": "2026-12-08"
+  },
+  "disponibilite_malus_attrait_rupture": {
+    "valeur": 1.0,
+    "unite": "coefficient",
+    "source": "Ticket « Disponibilité » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : points d'attrait (modèle d'attraction) perdus le mois suivant par un produit resté 100 % en rupture ; les clients déçus se méfient pendant un mois",
+    "date": "2026-12-08"
+  },
+  "disponibilite_seuil_rupture": {
+    "valeur": 0.1,
+    "unite": "ratio",
+    "source": "Ticket « Disponibilité » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : un produit dont plus de 10 % de la demande n'est pas servie est « en rupture » ce mois-là",
+    "date": "2026-12-08"
+  },
+  "disponibilite_seuil_malus_desirabilite": {
+    "valeur": 0.3,
+    "unite": "ratio",
+    "source": "Ticket « Disponibilité » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : au-delà de 30 % de demande non servie sur le mois, la marque perd de la désirabilité",
+    "date": "2026-12-08"
+  },
+  "disponibilite_malus_desirabilite": {
+    "valeur": 2,
+    "unite": "points_de_jauge",
+    "source": "Ticket « Disponibilité » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : points de désirabilité perdus à la clôture quand trop de clients repartent les mains vides",
+    "date": "2026-12-08"
+  },
+  "disponibilite_jours_alerte": {
+    "valeur": 7,
+    "unite": "jours",
+    "source": "Ticket « Disponibilité » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : alerte orange quand le stock couvre moins de 7 jours de demande",
+    "date": "2026-12-08"
+  },
+  "disponibilite_mois_breve": {
+    "valeur": 2,
+    "unite": "mois",
+    "source": "Ticket « Disponibilité » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : brève au journal après 2 mois de rupture d'affilée",
+    "date": "2026-12-08"
+  },
+  "disponibilite_jours_par_mois": {
+    "valeur": 30,
+    "unite": "jours",
+    "source": "Ticket « Disponibilité » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : jours d'un mois de jeu pour passer de la demande du mois à la demande par jour (approximation)",
+    "date": "2026-12-08"
   }
 }

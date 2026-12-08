@@ -138,6 +138,20 @@ export type AxeImage = "luxe" | "tendance" | "ethique" | "prixBas";
 /** Ce que la marque évoque pour le public, chaque axe de 0 à 100. */
 export type ImageMarque = Readonly<Record<AxeImage, number>>;
 
+/** Demande et ventes d'un produit sur un mois (vente en ligne et revendeurs, hors boutique). */
+export type DisponibiliteProduit = {
+  readonly demandees: number;
+  readonly servies: number;
+  /** Mois de rupture d'affilée (taux de rupture au-dessus du seuil), ce mois compris. */
+  readonly moisRupture: number;
+};
+
+/** Ticket « Disponibilité » : ce que la clôture d'un mois retient des ruptures de stock. */
+export type DisponibiliteMois = {
+  readonly mois: number;
+  readonly produits: Readonly<Record<string, DisponibiliteProduit>>;
+};
+
 export type EtatMarque = {
   readonly notoriete: number;
   readonly desirabilite: number;
@@ -148,6 +162,8 @@ export type EtatMarque = {
    * fabrications des derniers mois ; jamais enregistré tel quel. Absent : rien d'acheté.
    */
   readonly esg?: number;
+  /** Ruptures du dernier mois clos : les clients s'en souviennent le mois suivant. */
+  readonly disponibilite?: DisponibiliteMois;
 };
 
 /** À quoi sert un prêt : le plafond, la durée et la marge dépendent de l'objet (AE-4). */
@@ -226,4 +242,9 @@ export type Entreprise = {
   readonly catalogue: readonly ProduitEntreprise[];
   /** AE-10 : boutiques de l'entreprise (absent = aucune). */
   readonly pointsDeVente?: readonly PointDeVente[];
+  /**
+   * Ticket « Disponibilité » : clients venus des concurrents en rupture le mois dernier, en
+   * pièces par mois et par produit (vente en ligne). Recalculé au chargement, jamais enregistré.
+   */
+  readonly clientsRecuperes?: Readonly<Record<string, number>>;
 };

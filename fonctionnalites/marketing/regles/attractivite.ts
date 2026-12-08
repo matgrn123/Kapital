@@ -25,6 +25,8 @@ export type OffreJoueur = {
   /** 1 chez les revendeurs, 0 en vente directe. */
   readonly presenceRevendeur: number;
   readonly nombreProduits: number;
+  /** Attrait perdu après une rupture le mois dernier (ticket « Disponibilité »). */
+  readonly malusRupture?: number;
 };
 
 export type ComparaisonAttrait = {
@@ -48,6 +50,7 @@ export function comparerAuMarche(o: OffreJoueur, params: Parametres): Comparaiso
       prix: centimes(Math.max(1, Math.round(o.prix))),
       bonusImage: bonusImage(o.image, o.gamme, r),
       bonusChoix: bonusChoix(o.nombreProduits, r),
+      ...(o.malusRupture ? { malusRupture: o.malusRupture } : {}),
     },
     segment,
   );
@@ -55,9 +58,17 @@ export function comparerAuMarche(o: OffreJoueur, params: Parametres): Comparaiso
   return { joueur, marche, prixReference };
 }
 
-export type MorceauAttrait = "qualite" | "marque" | "distribution" | "prix" | "image" | "choix";
+export type MorceauAttrait = "qualite" | "marque" | "distribution" | "prix" | "image" | "choix" | "disponibilite";
 
-export const MORCEAUX_ATTRAIT: readonly MorceauAttrait[] = ["qualite", "prix", "marque", "image", "distribution", "choix"];
+export const MORCEAUX_ATTRAIT: readonly MorceauAttrait[] = [
+  "qualite",
+  "prix",
+  "marque",
+  "image",
+  "distribution",
+  "choix",
+  "disponibilite",
+];
 
 export const NOMS_MORCEAUX: Readonly<Record<MorceauAttrait, string>> = {
   qualite: "Qualité",
@@ -66,6 +77,7 @@ export const NOMS_MORCEAUX: Readonly<Record<MorceauAttrait, string>> = {
   image: "Image",
   distribution: "Revendeurs",
   choix: "Choix",
+  disponibilite: "Disponibilité",
 };
 
 function pourcent(x: number): string {
@@ -89,6 +101,8 @@ export function conseilsAttrait(o: OffreJoueur, c: ComparaisonAttrait): string[]
       image: "Ton image ne correspond pas à ce que cherchent les clients de ta gamme : choisis des actions qui la rapprochent de leurs goûts.",
       distribution: "Tu n'es pas chez les revendeurs, contrairement à une partie du marché.",
       choix: "Tu proposes peu de produits : un peu plus de choix attire un peu plus de clients.",
+      disponibilite:
+        "Tu as manqué de stock le mois dernier : les clients déçus s'en souviennent ce mois-ci. Garde de l'avance sur la demande.",
     };
     conseils.push(textes[pire.m]);
   }

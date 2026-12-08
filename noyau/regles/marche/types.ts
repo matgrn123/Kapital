@@ -20,6 +20,8 @@ export type OffreEntreprise = {
   readonly bonusImage?: number;
   /** Attrait en plus dû au nombre de produits proposés sur ce canal (0 pour un seul produit). */
   readonly bonusChoix?: number;
+  /** Ticket « Disponibilité » : attrait perdu après une rupture de stock le mois dernier. */
+  readonly malusRupture?: number;
 };
 
 /** Ce que les clients d'une gamme recherchent dans l'image d'une marque (poids par axe, de −1 à 1). */
@@ -42,6 +44,8 @@ export type DetailAttrait = {
   readonly prix: number;
   readonly image: number;
   readonly choix: number;
+  /** Ticket « Disponibilité » : attrait perdu après une rupture le mois dernier (0 ou négatif). */
+  readonly disponibilite: number;
   readonly total: number;
 };
 

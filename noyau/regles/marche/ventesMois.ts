@@ -1,4 +1,8 @@
 import type { Parametres } from "@kapital/content";
+import {
+  malusAttraitRupture,
+  reglesDisponibiliteDepuisParametres,
+} from "../../../fonctionnalites/marketing/regles/disponibilite.js";
 import { facteurEmplacement, pointsDeVenteOuverts, prixBoutique } from "../../../fonctionnalites/stock-ventes/regles/boutique/boutique.js";
 import type { Canal, Entreprise, Gamme, ProduitEntreprise } from "../types/entreprise.js";
 import type { Monde } from "../types/monde.js";
@@ -71,6 +75,7 @@ export function construireOffre(
   canal: Canal,
   regles?: ReglesImageMarche,
   nombreProduits = 1,
+  malusRupture = 0,
 ): OffreEntreprise {
   const presenceRev = canal === "revendeur" ? 1 : 0;
   return {
@@ -83,6 +88,7 @@ export function construireOffre(
     ...(regles
       ? { bonusImage: bonusImage(ent.marque.image, ent.gamme, regles), bonusChoix: bonusChoix(nombreProduits, regles) }
       : {}),
+    ...(malusRupture > 0 ? { malusRupture } : {}),
   };
 }
 
@@ -110,6 +116,7 @@ export function calculerVentesMois(
   if (dureeMois <= 0) return [];
   const ventes: VenteGeneree[] = [];
   const reglesImage = reglesImageMarcheDepuisParametres(params);
+  const reglesDispo = reglesDisponibiliteDepuisParametres(params);
 
   for (const gamme of GAMMES) {
     const entreprisesGamme = monde.entreprises.filter((e) => e.gamme === gamme);
@@ -132,7 +139,17 @@ export function calculerVentesMois(
           offresAvecContexte.push({
             entreprise: ent,
             produit: prod,
-            offre: construireOffre(ent, prod, canal, reglesImage, vendus.length),
+            offre: construireOffre(
+              ent,
+              prod,
+              canal,
+              reglesImage,
+              vendus.length,
+              // Boutique à part : sa demande non servie vient aussi du nombre de vendeurs.
+              canal === "boutique"
+                ? 0
+                : malusAttraitRupture(ent.marque.disponibilite, prod.produit, monde.moisCourant, reglesDispo),
+            ),
             facteur,
           });
         }
@@ -156,7 +173,10 @@ export function calculerVentesMois(
 
       for (const o of offresAvecContexte) {
         const part = parts.parts[o.entreprise.id] ?? 0;
-        const quantite = Math.floor(volumeTotal * part * o.facteur);
+        // Clients venus des concurrents en rupture le mois dernier (vente en ligne seulement).
+        const recuperes =
+          canal === "vente_directe" ? (o.entreprise.clientsRecuperes?.[o.produit.produit] ?? 0) * dureeMois : 0;
+        const quantite = Math.floor((volumeTotal * part + recuperes) * o.facteur);
         if (quantite <= 0) continue;
         ventes.push({
           entreprise: o.entreprise.id,

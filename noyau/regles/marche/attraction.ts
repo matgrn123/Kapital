@@ -52,7 +52,8 @@ export function attraitOffreEntreprise(
       segment.coefficients,
     ) +
     (o.bonusImage ?? 0) +
-    (o.bonusChoix ?? 0)
+    (o.bonusChoix ?? 0) -
+    (o.malusRupture ?? 0)
   );
 }
 
@@ -68,7 +69,17 @@ export function detailAttrait(o: OffreEntreprise, segment: SegmentAttraction): D
   const prix = -c.prix * Math.log(o.prix / segment.prixReference);
   const image = o.bonusImage ?? 0;
   const choix = o.bonusChoix ?? 0;
-  return { qualite, marque, distribution, prix, image, choix, total: qualite + marque + distribution + prix + image + choix };
+  const disponibilite = -(o.malusRupture ?? 0);
+  return {
+    qualite,
+    marque,
+    distribution,
+    prix,
+    image,
+    choix,
+    disponibilite,
+    total: qualite + marque + distribution + prix + image + choix + disponibilite,
+  };
 }
 
 export const AXES_IMAGE: readonly AxeImage[] = ["luxe", "tendance", "ethique", "prixBas"];

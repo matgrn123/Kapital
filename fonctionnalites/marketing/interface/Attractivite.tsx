@@ -4,11 +4,19 @@ import {
   conseilsAttrait,
   MORCEAUX_ATTRAIT,
   NOMS_MORCEAUX,
+  type NiveauStock,
   type OffreJoueur,
 } from "@kapital/engine";
 import { Note, Tableau } from "../../../noyau/interface/ui";
 
-export type ProduitAttractivite = { readonly nom: string; readonly offre: OffreJoueur };
+export type ProduitAttractivite = {
+  readonly nom: string;
+  readonly offre: OffreJoueur;
+  /** Ticket « Disponibilité » : stock en pièces, jours couverts au rythme du mois dernier, niveau. */
+  readonly stock: { readonly pieces: number; readonly jours: number | null; readonly niveau: NiveauStock };
+};
+
+const TEXTE_NIVEAU: Record<NiveauStock, string> = { ok: "", alerte: "bientôt vide", rupture: "en rupture" };
 
 function points(x: number): string {
   const v = x.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -49,6 +57,21 @@ export function Attractivite({ produits, params }: { produits: readonly ProduitA
           </tr>
         ))}
         <tr>
+          <td>Stock (jours de ventes)</td>
+          {lignes.map((l) => (
+            <td
+              key={l.nom}
+              className={`text-right tabular-nums ${
+                l.stock.niveau === "rupture" ? "text-bad font-semibold" : l.stock.niveau === "alerte" ? "text-thread font-semibold" : ""
+              }`}
+            >
+              {l.stock.pieces.toLocaleString("fr-FR")} pcs
+              {l.stock.jours !== null ? ` · ${l.stock.jours} j` : ""}
+              {TEXTE_NIVEAU[l.stock.niveau] ? ` · ${TEXTE_NIVEAU[l.stock.niveau]}` : ""}
+            </td>
+          ))}
+        </tr>
+        <tr>
           <td>
             <b>Au total</b>
           </td>
@@ -69,7 +92,8 @@ export function Attractivite({ produits, params }: { produits: readonly ProduitA
       <Note>
         Écart avec l&apos;offre moyenne du marché, en vente directe : au-dessus de 0, ce morceau t&apos;amène plus de
         clients que la moyenne ; en dessous, il t&apos;en fait perdre. Un point d&apos;écart multiplie environ par 2,7 ta
-        part de clients.
+        part de clients. Le stock est compté en jours au rythme de la demande du mois dernier : à zéro, une partie
+        des clients part chez la concurrence et les autres s&apos;en souviennent le mois suivant.
       </Note>
     </div>
   );

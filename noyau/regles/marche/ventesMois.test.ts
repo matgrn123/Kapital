@@ -134,3 +134,25 @@ describe("calculerVentesMois", () => {
     expect(total2).toBeLessThanOrEqual(total1 * 2.1);
   });
 });
+
+describe("disponibilité (ticket du 8 déc.)", () => {
+  const directe = (m: Monde) =>
+    calculerVentesMois(m, 1, params).find((v) => v.canal === "vente_directe")?.quantite ?? 0;
+  const base = entrepriseMilieu("A", 50, 50, produit(6000, 3000));
+  const rupture = { mois: -1, produits: { tshirt: { demandees: 100, servies: 0, moisRupture: 1 } } };
+
+  it("un produit en rupture le mois dernier se vend moins ce mois-ci", () => {
+    const avecRupture: Entreprise = { ...base, marque: { ...base.marque, disponibilite: rupture } };
+    expect(directe(monde([avecRupture]))).toBeLessThan(directe(monde([base])));
+  });
+
+  it("la mémoire ne dure qu'un mois", () => {
+    const vieille: Entreprise = { ...base, marque: { ...base.marque, disponibilite: { ...rupture, mois: -2 } } };
+    expect(directe(monde([vieille]))).toBe(directe(monde([base])));
+  });
+
+  it("les clients récupérés chez les concurrents s'ajoutent à la vente en ligne", () => {
+    const recupere: Entreprise = { ...base, clientsRecuperes: { tshirt: 30 } };
+    expect(directe(monde([recupere]))).toBe(directe(monde([base])) + 30);
+  });
+});

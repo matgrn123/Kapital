@@ -6,6 +6,11 @@ import {
   estimationJauge,
   imageDepuisDonnees,
   oublierNotoriete,
+  disponibiliteDepuisDonnees,
+  joursDeStock,
+  malusAttraitRupture,
+  niveauStock,
+  reglesDisponibiliteDepuisParametres,
   reglesImageDepuisParametres,
   reglesSuiviMarqueDepuisParametres,
   type DepenseMarketing,
@@ -72,6 +77,10 @@ export default async function PageMarketing() {
       .eq("company_id", entreprise.id),
     supabase.from("products").select("id, nom"),
   ]);
+  const { data: stocks } = await supabase
+    .from("product_stock")
+    .select("product_id, quantite_pieces")
+    .eq("company_id", entreprise.id);
 
   const params = chargerParametresV1();
   const scoreEsg = await chargerScoreEsg(supabase, entreprise.id, moisCourant, params);
@@ -111,6 +120,12 @@ export default async function PageMarketing() {
     (p) => Number(p.prix_vente_directe_centimes) > 0,
   );
   const gamme = (entreprise.gamme ?? "entree") as "entree" | "milieu" | "haut";
+  // Disponibilité : ruptures du dernier mois clos (migration 0048) et stock du moment.
+  const reglesDispo = reglesDisponibiliteDepuisParametres(params);
+  const dispo = disponibiliteDepuisDonnees((marque as { disponibilite?: unknown }).disponibilite);
+  const stockDe = new Map(
+    ((stocks ?? []) as { product_id: string; quantite_pieces: number }[]).map((s) => [s.product_id, Number(s.quantite_pieces)]),
+  );
   const produitsAttractivite: ProduitAttractivite[] = vendus.map((p) => ({
     nom: nomsProduits.get(p.product_id) ?? p.product_id,
     offre: {
@@ -122,7 +137,13 @@ export default async function PageMarketing() {
       ...(imageEstimee ? { image: imageEstimee } : {}),
       presenceRevendeur: 0,
       nombreProduits: vendus.length,
+      malusRupture: malusAttraitRupture(dispo, p.product_id, moisCourant, reglesDispo),
     },
+    stock: (() => {
+      const pieces = stockDe.get(p.product_id) ?? 0;
+      const jours = joursDeStock(pieces, dispo?.produits[p.product_id]?.demandees, reglesDispo);
+      return { pieces, jours, niveau: niveauStock(jours, pieces, reglesDispo) };
+    })(),
   }));
   const promotionsRecentes = depenses.filter(
     (d) => d.depense.action === "promotion" && d.mois > moisCourant - suivi.fenetrePromotionsMois,
