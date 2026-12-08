@@ -20,6 +20,8 @@ import { ACTIONS } from "./actions";
 import { SuiviMarque, type EcritureMarketing } from "./SuiviMarque";
 import { ImageDeMarque } from "./ImageMarque";
 import { Attractivite, type ProduitAttractivite } from "./Attractivite";
+import { ScoreEsg } from "./ScoreEsg";
+import { chargerScoreEsg } from "../serveur/esg";
 
 /** Nombre de mois montrés dans la courbe de la marque. */
 const MOIS_HISTORIQUE = 12;
@@ -71,6 +73,7 @@ export default async function PageMarketing() {
   ]);
 
   const params = chargerParametresV1();
+  const scoreEsg = await chargerScoreEsg(supabase, entreprise.id, moisCourant, params);
   const coefficients = coefficientsMarketingDepuisParametres(params);
   const suivi = reglesSuiviMarqueDepuisParametres(params);
   const marque = (brand ?? { notoriete: 0, desirabilite: 0 }) as Marque;
@@ -149,6 +152,10 @@ export default async function PageMarketing() {
 
           <Carte titre="L'image de ta marque">
             <ImageDeMarque image={image} regles={reglesImage} suivi={suivi} />
+          </Carte>
+
+          <Carte titre="Ton score ESG">
+            <ScoreEsg score={scoreEsg} />
           </Carte>
 
           <Carte titre="Ce qui attire tes clients">

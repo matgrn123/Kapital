@@ -19,6 +19,8 @@ export type ReglesImage = {
   readonly decroissanceMois: number;
   /** Vitesse à laquelle luxe et prix bas se rapprochent de ce que disent les produits. */
   readonly attractionProduitsMois: number;
+  /** Vitesse à laquelle l'axe éthique se rapproche du vrai score ESG (ticket « Score ESG »). */
+  readonly attractionEsgMois: number;
   readonly seuilIncoherence: number;
   readonly malusIncoherenceMois: number;
   readonly seuilResume: number;
@@ -48,6 +50,7 @@ export function reglesImageDepuisParametres(params: Parametres): ReglesImage {
     poids,
     decroissanceMois: lire("image_decroissance_mois"),
     attractionProduitsMois: lire("image_attraction_produits_mois"),
+    attractionEsgMois: lire("image_attraction_esg_mois"),
     seuilIncoherence: lire("image_seuil_incoherence"),
     malusIncoherenceMois: lire("image_malus_incoherence_mois"),
     seuilResume: lire("image_seuil_resume"),
@@ -74,7 +77,8 @@ export function effetImage(depense: DepenseMarketing, r: ReglesImage, c: Coeffic
 /**
  * Image après une durée (en mois, peut être fractionnaire) : les axes s'effacent lentement,
  * luxe et prix bas se rapprochent de ce que disent les produits (qualité moyenne du catalogue,
- * de 0 à 100 ; null sans produit), puis les dépenses ajoutent leurs points.
+ * de 0 à 100 ; null sans produit), l'axe éthique se rapproche du vrai score ESG (null tant que
+ * la marque n'a rien acheté), puis les dépenses ajoutent leurs points.
  */
 export function fluxImage(
   image: ImageMarque | undefined,
@@ -83,6 +87,7 @@ export function fluxImage(
   qualiteMoyenne: number | null,
   r: ReglesImage,
   c: CoefficientsMarketing,
+  scoreEsg: number | null = null,
 ): ImageMarque {
   if (dureeMois < 0) throw new Error(`dureeMois doit être >= 0, reçu ${dureeMois}.`);
   const i = image ?? IMAGE_NEUTRE;
@@ -102,6 +107,14 @@ export function fluxImage(
     const vers = (x: number, cible: number) => equilibre(cible) + (x - equilibre(cible)) * facteur;
     luxe = vers(i.luxe, q);
     prixBas = vers(i.prixBas, 100 - q);
+  }
+  if (scoreEsg !== null) {
+    // Même solution exacte : une marque ne reste pas « engagée » longtemps si ses achats ne le
+    // sont pas (et inversement, de vrais efforts finissent par se voir).
+    const v = r.attractionEsgMois;
+    const facteur = Math.exp(-(d + v) * dureeMois);
+    const equilibre = d + v > 0 ? (v * borner(scoreEsg)) / (d + v) : 0;
+    ethique = equilibre + (i.ethique - equilibre) * facteur;
   }
   for (const d of depenses) {
     const e = effetImage(d, r, c);

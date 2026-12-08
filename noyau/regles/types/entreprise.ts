@@ -143,6 +143,11 @@ export type EtatMarque = {
   readonly desirabilite: number;
   /** Absente tant que la marque n'a rien fait qui lui donne une image : effet nul sur le marché. */
   readonly image?: ImageMarque;
+  /**
+   * Score ESG de 0 à 100 (ticket « Score ESG »), recalculé au chargement à partir des achats et
+   * fabrications des derniers mois ; jamais enregistré tel quel. Absent : rien d'acheté.
+   */
+  readonly esg?: number;
 };
 
 /** À quoi sert un prêt : le plafond, la durée et la marge dépendent de l'objet (AE-4). */

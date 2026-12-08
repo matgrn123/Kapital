@@ -61,6 +61,7 @@ function paramsNeutres(minutesParPas = 60): Parametres {
   fixer("decroissance_desirabilite_mois", 0);
   fixer("image_decroissance_mois", 0);
   fixer("image_attraction_produits_mois", 0);
+  fixer("image_attraction_esg_mois", 0);
   fixer("temps_minutes_reelles_par_pas", minutesParPas);
   fixer("taux_chute_matiere_defaut", 0);
   return p;

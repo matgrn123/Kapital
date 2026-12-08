@@ -443,11 +443,20 @@ export function avancerFlux(
   const reglesImage = reglesImageDepuisParametres(params);
   const qualiteMoyenne =
     ent.catalogue.length > 0 ? ent.catalogue.reduce((s, p) => s + p.qualiteVisee, 0) / ent.catalogue.length : null;
-  const image = fluxImage(ent.marque.image, dureeFluxMois, depensesMarketingPourFlux, qualiteMoyenne, reglesImage, coeffsMarketing);
+  const image = fluxImage(
+    ent.marque.image,
+    dureeFluxMois,
+    depensesMarketingPourFlux,
+    qualiteMoyenne,
+    reglesImage,
+    coeffsMarketing,
+    ent.marque.esg ?? null,
+  );
   const jauges = fluxMarque(ent.marque, dureeFluxMois, depensesMarketingPourFlux, coeffsMarketing);
   ent = {
     ...ent,
     marque: {
+      ...ent.marque,
       notoriete: jauges.notoriete,
       desirabilite: Math.max(0, jauges.desirabilite - malusIncoherence(image, dureeFluxMois, reglesImage)),
       image,

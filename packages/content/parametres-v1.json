@@ -1084,5 +1084,89 @@
     "unite": "coefficient",
     "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : part de l'action « agence publicite » qui pousse l'axe tendance (axe absent : 0)",
     "date": "2026-12-08"
+  },
+  "esg_pays_france_e": {
+    "valeur": 70,
+    "unite": "note_0_100",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : note environnement (France), ordre de grandeur inspiré de l'Environmental Performance Index (Yale, 2024) et de la distance de transport vers la France",
+    "date": "2026-12-08"
+  },
+  "esg_pays_france_s": {
+    "valeur": 85,
+    "unite": "note_0_100",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : note sociale (France), ordre de grandeur inspiré de l'Indice CSI des droits dans le monde (ITUC, 2024) et des salaires minimums nationaux",
+    "date": "2026-12-08"
+  },
+  "esg_pays_portugal_e": {
+    "valeur": 60,
+    "unite": "note_0_100",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : note environnement (Portugal), ordre de grandeur inspiré de l'Environmental Performance Index (Yale, 2024) et de la distance de transport vers la France",
+    "date": "2026-12-08"
+  },
+  "esg_pays_portugal_s": {
+    "valeur": 75,
+    "unite": "note_0_100",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : note sociale (Portugal), ordre de grandeur inspiré de l'Indice CSI des droits dans le monde (ITUC, 2024) et des salaires minimums nationaux",
+    "date": "2026-12-08"
+  },
+  "esg_pays_turquie_e": {
+    "valeur": 35,
+    "unite": "note_0_100",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : note environnement (Turquie), ordre de grandeur inspiré de l'Environmental Performance Index (Yale, 2024) et de la distance de transport vers la France",
+    "date": "2026-12-08"
+  },
+  "esg_pays_turquie_s": {
+    "valeur": 30,
+    "unite": "note_0_100",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : note sociale (Turquie), ordre de grandeur inspiré de l'Indice CSI des droits dans le monde (ITUC, 2024) et des salaires minimums nationaux",
+    "date": "2026-12-08"
+  },
+  "esg_pays_defaut_e": {
+    "valeur": 40,
+    "unite": "note_0_100",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : note environnement (pays non répertorié), ordre de grandeur inspiré de l'Environmental Performance Index (Yale, 2024) et de la distance de transport vers la France",
+    "date": "2026-12-08"
+  },
+  "esg_pays_defaut_s": {
+    "valeur": 40,
+    "unite": "note_0_100",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : note sociale (pays non répertorié), ordre de grandeur inspiré de l'Indice CSI des droits dans le monde (ITUC, 2024) et des salaires minimums nationaux",
+    "date": "2026-12-08"
+  },
+  "esg_poids_e": {
+    "valeur": 0.4,
+    "unite": "ratio",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : poids de l'environnement dans le score ESG",
+    "date": "2026-12-08"
+  },
+  "esg_poids_s": {
+    "valeur": 0.4,
+    "unite": "ratio",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : poids du social dans le score ESG",
+    "date": "2026-12-08"
+  },
+  "esg_poids_g": {
+    "valeur": 0.2,
+    "unite": "ratio",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : poids de la gouvernance (en V1, seulement les scandales)",
+    "date": "2026-12-08"
+  },
+  "esg_malus_scandale": {
+    "valeur": 20,
+    "unite": "points",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : points de gouvernance perdus par scandale des 12 derniers mois",
+    "date": "2026-12-08"
+  },
+  "esg_fenetre_mois": {
+    "valeur": 12,
+    "unite": "mois",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : le score porte sur les achats et fabrications des N derniers mois de jeu",
+    "date": "2026-12-08"
+  },
+  "image_attraction_esg_mois": {
+    "valeur": 0.1,
+    "unite": "ratio_par_mois",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : chaque mois, l'axe « engagée » de l'image se rapproche du vrai score ESG",
+    "date": "2026-12-08"
   }
 }

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { chargerBatimentsV1, chargerModulesV1, type TypeBatiment, type TypeModule } from "@kapital/content";
+import { chargerBatimentsV1, chargerModulesV1, chargerParametresV1, type TypeBatiment, type TypeModule } from "@kapital/content";
 import {
   centimes,
   type EtapeEntreprise,
@@ -43,6 +43,7 @@ import {
   type ResultatLotAEnregistrer,
   type StockageMonde,
 } from "./port.js";
+import { chargerScoreEsg } from "../../../fonctionnalites/marketing/serveur/esg.js";
 import { enregistrerEvenementsSupabase } from "../../../fonctionnalites/autres/actualites/serveur/supabase.js";
 import type { EvenementJournal } from "../../../fonctionnalites/autres/actualites/serveur/types.js";
 
@@ -501,6 +502,8 @@ export class StockageSupabase implements StockageMonde {
   }
 
   async chargerEtat(companyId: string, moisEnCours: number, debutReelMs = 0): Promise<EtatChargeEntreprise> {
+    // Score ESG (ticket du 8 déc.) : recalculé à chaque chargement depuis les commandes récentes.
+    const esgPromesse = chargerScoreEsg(this.supabase, companyId, moisEnCours, chargerParametresV1());
     const [companyR, matR, pfR, empR, atelierR, pretsR, produitsR, marqueR, etatR, materielR, boutiquesR, amortBoutiqueR] =
       await Promise.all([
         this.supabase
@@ -593,6 +596,7 @@ export class StockageSupabase implements StockageMonde {
     }>;
     const marque = verifier("brand_state", marqueR) as { notoriete: number; desirabilite: number; image?: unknown } | null;
     const image = imageDepuisDonnees(marque?.image);
+    const esg = await esgPromesse;
     const etat = verifier("etat_mois_entreprise", etatR) as { cumul: CumulMois } | null;
     const materiels = materielParLocal(
       (verifier("ledger 2154 / 2815", materielR) ?? []) as Array<{ ecriture_id: string; compte: string; sens: string; montant_centimes: number }>,
@@ -660,6 +664,7 @@ export class StockageSupabase implements StockageMonde {
         notoriete: marque?.notoriete ?? 50,
         desirabilite: marque?.desirabilite ?? 50,
         ...(image ? { image } : {}),
+        ...(esg ? { esg: esg.total } : {}),
       },
       prets: loans.map((l) => ({
         id: idPret(l.id),
