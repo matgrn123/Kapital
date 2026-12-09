@@ -1102,5 +1102,251 @@
     "unite": "probabilite",
     "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; un client fidèle a 15 points de chance en plus de réussir une négociation",
     "date": "2026-12-09"
+  },
+  "surete_baisse_taux_caution_dirigeant": {
+    "valeur": 0.003,
+    "unite": "ratio_annuel",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : une caution réduit la perte du prêteur en cas de défaut, donc sa prime de risque ; baisse pleine si la caution couvre tout le prêt, proportionnelle sinon",
+    "date": "2026-12-09"
+  },
+  "surete_baisse_taux_nantissement_fonds": {
+    "valeur": 0.003,
+    "unite": "ratio_annuel",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : nantissement du fonds de commerce (C. com. art. L142-1 et s.), sûreté de rang utile mais de valeur incertaine, d'où une baisse modeste",
+    "date": "2026-12-09"
+  },
+  "surete_baisse_taux_nantissement_materiel": {
+    "valeur": 0.004,
+    "unite": "ratio_annuel",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : gage sans dépossession du matériel (C. civ. art. 2333 et s. ; le nantissement de l'outillage et du matériel d'équipement des art. L525-1 et s. C. com. a été abrogé par l'ordonnance n° 2021-1192, art. 28), bien identifiable et revendable",
+    "date": "2026-12-09"
+  },
+  "surete_baisse_taux_gage_stocks": {
+    "valeur": 0.0025,
+    "unite": "ratio_annuel",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : gage de stocks de droit commun (C. civ. art. 2333 et 2342 ; le gage des stocks des art. L527-1 et s. C. com. a été abrogé par l'ordonnance n° 2021-1192, art. 28), bien qui tourne et se déprécie, d'où la baisse la plus faible",
+    "date": "2026-12-09"
+  },
+  "surete_baisse_taux_hypotheque": {
+    "valeur": 0.005,
+    "unite": "ratio_annuel",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : l'hypothèque (C. civ. art. 2385 et s.) porte sur un bien de valeur stable, d'où la plus forte baisse",
+    "date": "2026-12-09"
+  },
+  "surete_baisse_taux_garantie_publique": {
+    "valeur": 0.004,
+    "unite": "ratio_annuel",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : garantie publique fictive inspirée de Bpifrance (https://www.bpifrance.fr/catalogue-offres/garantie-des-prets-bancaires) ; la banque est indemnisée d'une quotité de sa perte finale et baisse sa marge en conséquence",
+    "date": "2026-12-09"
+  },
+  "surete_caution_quotite": {
+    "valeur": 0.5,
+    "unite": "ratio",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : part du prêt garantie par la caution du dirigeant ; les banques limitent souvent la caution à la moitié du prêt pour une petite entreprise",
+    "date": "2026-12-09"
+  },
+  "surete_caution_capacite_dirigeant_centimes": {
+    "valeur": 5000000,
+    "unite": "centimes",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : revenus et patrimoine présumés du dirigeant fictif (50 000 €). La caution est bornée à ce montant : C. civ. art. 2300 (ordonnance n° 2021-1192), le cautionnement d'une personne physique envers un créancier professionnel manifestement disproportionné à ses revenus et à son patrimoine est réduit au montant à hauteur duquel elle pouvait s'engager",
+    "date": "2026-12-09"
+  },
+  "surete_gage_stocks_ratio_couverture": {
+    "valeur": 0.5,
+    "unite": "ratio",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : un prêteur ne retient qu'une partie de la valeur comptable d'un stock, qui se vend mal en cas de défaut",
+    "date": "2026-12-09"
+  },
+  "surete_nantissement_ratio_couverture": {
+    "valeur": 0.7,
+    "unite": "ratio",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : part de la valeur nette du matériel déjà possédé prise en garantie par un gage ou un nantissement du fonds",
+    "date": "2026-12-09"
+  },
+  "surete_seuil_montant_suretes_reelles_centimes": {
+    "valeur": 1500000,
+    "unite": "centimes",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : en dessous de 15 000 €, une banque ne demande pas de sûreté réelle à une entreprise bien notée (A ou B), le coût d'acte serait disproportionné",
+    "date": "2026-12-09"
+  },
+  "surete_hypotheque_frais_ratio": {
+    "valeur": 0.01,
+    "unite": "ratio_du_montant_couvert",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : frais d'acte notarié et de publicité foncière d'une hypothèque, de l'ordre de 1 à 2 % du montant garanti",
+    "date": "2026-12-09"
+  },
+  "surete_nantissement_frais_centimes": {
+    "valeur": 25000,
+    "unite": "centimes",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : frais d'inscription d'un nantissement de fonds de commerce au greffe ou d'un gage au registre des sûretés mobilières, quelques centaines d'euros",
+    "date": "2026-12-09"
+  },
+  "surete_garantie_publique_quotite": {
+    "valeur": 0.5,
+    "unite": "ratio",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : quotité garantie par le fonds public fictif ; Bpifrance garantit en général 40 à 70 % du prêt selon le projet (https://www.bpifrance.fr/catalogue-offres/garantie-des-prets-bancaires)",
+    "date": "2026-12-09"
+  },
+  "surete_garantie_publique_commission_annuelle": {
+    "valeur": 0.008,
+    "unite": "ratio_annuel_du_montant_garanti",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : commission annuelle sur l'encours garanti, de l'ordre de 0,6 à 1,5 % chez Bpifrance ; payée en une fois à la signature dans le jeu, sur l'encours moyen d'un prêt amortissable",
+    "date": "2026-12-09"
+  },
+  "surete_decote_vente_forcee_stocks": {
+    "valeur": 0.4,
+    "unite": "ratio",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : un stock réalisé en urgence (vente publique, C. com. art. L521-3 ; attribution, C. civ. art. 2347 et 2348) perd une large part de sa valeur comptable",
+    "date": "2026-12-09"
+  },
+  "surete_decote_vente_forcee_materiel": {
+    "valeur": 0.5,
+    "unite": "ratio",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : décote d'un matériel d'occasion vendu en réalisation d'un gage ou d'un nantissement",
+    "date": "2026-12-09"
+  },
+  "surete_decote_vente_forcee_local": {
+    "valeur": 0.25,
+    "unite": "ratio",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : décote d'un local vendu par saisie immobilière (C. proc. civ. exéc. art. L311-1 et s.) par rapport à sa valeur nette comptable",
+    "date": "2026-12-09"
+  },
+  "surete_loyer_apres_cession_local_ratio_mensuel": {
+    "valeur": 0.0065,
+    "unite": "ratio_mensuel_du_prix_de_vente",
+    "source": "Simplification de jeu (fonctionnalites/banque/decisions/D-besoin-garanties.md) : le local saisi est vendu occupé et l'acquéreur te le loue ; loyer mensuel ≈ 7,8 % par an du prix de vente, rendement courant d'un local d'activité",
+    "date": "2026-12-09"
+  },
+  "surete_loyer_apres_cession_materiel_ratio_mensuel": {
+    "valeur": 0.025,
+    "unite": "ratio_mensuel_du_prix_de_vente",
+    "source": "Simplification de jeu (fonctionnalites/banque/decisions/D-besoin-garanties.md) : le matériel saisi est racheté par un loueur qui te le loue (cession-bail) ; loyer mensuel ≈ 2,5 % du prix, ordre de grandeur d'une location financière sur 4 ans",
+    "date": "2026-12-09"
+  },
+  "covenant_seuil_montant_centimes": {
+    "valeur": 2000000,
+    "unite": "centimes",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : à partir de 20 000 € empruntés, le prêteur ajoute des engagements financiers (covenants) au contrat",
+    "date": "2026-12-09"
+  },
+  "covenant_banque_dette_sur_ebe_max": {
+    "valeur": 3.5,
+    "unite": "ratio_dette_sur_ebe_annuel",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : seuil courant du ratio dette financière / EBE dans les crédits bancaires aux PME (3 à 3,5)",
+    "date": "2026-12-09"
+  },
+  "covenant_fonds_dette_sur_ebe_max": {
+    "valeur": 5,
+    "unite": "ratio_dette_sur_ebe_annuel",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : un fonds de dette accepte un levier plus élevé qu'une banque (4 à 6 fois l'EBE)",
+    "date": "2026-12-09"
+  },
+  "covenant_banque_dette_sur_fonds_propres_max": {
+    "valeur": 2,
+    "unite": "ratio_dette_sur_fonds_propres",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : ratio d'endettement (gearing) maximal courant pour une petite entreprise (1 à 2)",
+    "date": "2026-12-09"
+  },
+  "covenant_fonds_dette_sur_fonds_propres_max": {
+    "valeur": 3,
+    "unite": "ratio_dette_sur_fonds_propres",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : endettement toléré par un fonds de dette",
+    "date": "2026-12-09"
+  },
+  "covenant_tresorerie_min_ratio_montant": {
+    "valeur": 0.1,
+    "unite": "ratio_du_montant_emprunte",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : trésorerie minimale à garder en banque, 10 % du montant emprunté",
+    "date": "2026-12-09"
+  },
+  "covenant_duree_min_mois_dette_sur_ebe": {
+    "valeur": 24,
+    "unite": "mois",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : le ratio dette / EBE n'est demandé que pour un prêt de deux ans ou plus",
+    "date": "2026-12-09"
+  },
+  "covenant_marge_alerte": {
+    "valeur": 0.15,
+    "unite": "ratio_du_seuil",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : à moins de 15 % du seuil, le covenant est « à surveiller »",
+    "date": "2026-12-09"
+  },
+  "covenant_manquements_avant_exigibilite": {
+    "valeur": 2,
+    "unite": "mois_consecutifs",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : premier mois de manquement = avertissement et délai pour régulariser ; au deuxième mois consécutif, la clause d'exigibilité anticipée du contrat (valable : C. civ. art. 1103) permet au prêteur de prononcer la déchéance du terme, après une mise en demeure restée sans effet (Cass. 1re civ., 22 juin 2017, n° 16-18.418) : l'avertissement du premier mois en tient lieu",
+    "date": "2026-12-09"
+  },
+  "covenant_mois_ebe": {
+    "valeur": 12,
+    "unite": "mois",
+    "source": "Valeur de jeu (fonctionnalites/banque/decisions/D-besoin-garanties.md) : l'EBE est mesuré sur les 12 derniers mois clos (ramené à l'année s'il y en a moins)",
+    "date": "2026-12-09"
+  },
+  "besoin_coussin_mois_decaissements": {
+    "valeur": 1,
+    "unite": "mois_de_decaissements",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : coussin de sécurité = un mois de dépenses courantes, règle de prudence usuelle des conseillers aux petites entreprises",
+    "date": "2026-12-09"
+  },
+  "besoin_coussin_minimum_centimes": {
+    "valeur": 200000,
+    "unite": "centimes",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : coussin minimal de 2 000 € quand l'historique est trop court pour mesurer les dépenses",
+    "date": "2026-12-09"
+  },
+  "besoin_horizon_plan_mois": {
+    "valeur": 12,
+    "unite": "mois",
+    "source": "Plan de financement sur 12 mois (fonctionnalites/banque/decisions/D-besoin-garanties.md), horizon usuel d'un plan de trésorerie (https://bpifrance-creation.fr/encyclopedie/previsions-financieres)",
+    "date": "2026-12-09"
+  },
+  "besoin_horizon_alerte_mois": {
+    "valeur": 3,
+    "unite": "mois",
+    "source": "Alerte de trésorerie à 3 mois (fonctionnalites/banque/decisions/D-besoin-garanties.md ; fonctionnalites/banque/CONCEPTION.md)",
+    "date": "2026-12-09"
+  },
+  "besoin_mois_historique": {
+    "valeur": 3,
+    "unite": "mois",
+    "source": "Valeur de jeu (fonctionnalites/banque/decisions/D-besoin-garanties.md) : le rythme des encaissements et décaissements courants est la moyenne des 3 derniers mois clos",
+    "date": "2026-12-09"
+  },
+  "besoin_arrondi_centimes": {
+    "valeur": 100000,
+    "unite": "centimes",
+    "source": "Valeur de jeu (fonctionnalites/banque/decisions/D-besoin-garanties.md) : le montant conseillé est arrondi au millier d'euros supérieur",
+    "date": "2026-12-09"
+  },
+  "besoin_duree_conseillee_mois_materiel": {
+    "valeur": 48,
+    "unite": "mois",
+    "source": "Valeur de jeu (fonctionnalites/banque/decisions/D-besoin-garanties.md) : financer le matériel sur sa durée d'usage (amortissement de 3 à 7 ans)",
+    "date": "2026-12-09"
+  },
+  "besoin_duree_conseillee_mois_boutique": {
+    "valeur": 60,
+    "unite": "mois",
+    "source": "Valeur de jeu (fonctionnalites/banque/decisions/D-besoin-garanties.md) : agencements d'une boutique amortis sur 5 à 10 ans",
+    "date": "2026-12-09"
+  },
+  "besoin_duree_conseillee_mois_local": {
+    "valeur": 180,
+    "unite": "mois",
+    "source": "Valeur de jeu (fonctionnalites/banque/decisions/D-besoin-garanties.md) : un local se finance sur 15 ans (CONCEPTION.md : financer le long terme avec du long terme)",
+    "date": "2026-12-09"
+  },
+  "besoin_duree_conseillee_mois_tresorerie": {
+    "valeur": 12,
+    "unite": "mois",
+    "source": "Valeur de jeu (fonctionnalites/banque/decisions/D-besoin-garanties.md) : un besoin de trésorerie se finance court, au plus près de la durée du trou",
+    "date": "2026-12-09"
+  },
+  "besoin_bfr_mois_ventes_surveiller": {
+    "valeur": 2,
+    "unite": "mois_de_chiffre_affaires",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : au-delà de 2 mois de ventes immobilisés dans le cycle (stocks + créances − fournisseurs), le BFR est « à surveiller »",
+    "date": "2026-12-09"
   }
 }
