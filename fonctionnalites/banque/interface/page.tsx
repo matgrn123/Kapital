@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { chargerEmprunteur } from "@kapital/server";
 import { EnTete, FilRouge, Kpi } from "../../../noyau/interface/ui";
+import { dateLisible } from "../../../apps/web/lib/cadre";
 import { formaterEuros } from "../../../apps/web/lib/formatage";
 import { creerClientServeur } from "../../../apps/web/lib/supabase/server";
+import { PastilleNote, texteNote } from "./emprunter/PastilleNote";
 import { ONGLETS_BANQUE, estOngletBanque, type ContexteBanque, type IdOngletBanque } from "./contexte";
 import { OngletBesoin } from "./onglets/OngletBesoin";
 import { OngletDette } from "./onglets/OngletDette";
@@ -26,13 +29,11 @@ export default async function PageBanque({
   if (!entreprise) return null;
 
   const [{ data: prets }, { data: monde }] = await Promise.all([
-    supabase.from("loans").select("capital_restant_centimes").eq("company_id", entreprise.id).eq("statut", "actif"),
+    supabase.from("loans").select("id, capital_restant_centimes").eq("company_id", entreprise.id).eq("statut", "actif"),
     supabase.from("worlds").select("mois_courant").eq("etat", "actif").limit(1).maybeSingle(),
   ]);
-  const detteTotale = ((prets ?? []) as Array<{ capital_restant_centimes: number }>).reduce(
-    (s, p) => s + Number(p.capital_restant_centimes),
-    0,
-  );
+  const pretsActifs = (prets ?? []) as Array<{ id: string; capital_restant_centimes: number }>;
+  const detteTotale = pretsActifs.reduce((s, p) => s + Number(p.capital_restant_centimes), 0);
 
   const contexte: ContexteBanque = {
     entrepriseId: entreprise.id,
@@ -41,6 +42,27 @@ export default async function PageBanque({
     moisCourant: Number((monde as { mois_courant?: number } | null)?.mois_courant ?? 0),
     maintenant: Date.now(),
   };
+
+  // Bandeau : note de risque (chantier C) et prochaine échéance, tous prêts confondus.
+  const [emprunteur, { data: prochaine }] = await Promise.all([
+    chargerEmprunteur(supabase, {
+      entrepriseId: contexte.entrepriseId,
+      tresorerie: contexte.tresorerie,
+      moisDecouvertConsecutifs: contexte.moisDecouvertConsecutifs,
+      moisCourant: contexte.moisCourant,
+    }).catch(() => null),
+    pretsActifs.length > 0
+      ? supabase
+          .from("loan_schedules")
+          .select("mensualite_centimes, instant_prevu")
+          .in("loan_id", pretsActifs.map((p) => p.id))
+          .eq("statut", "a_venir")
+          .order("instant_prevu", { ascending: true })
+          .limit(1)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  const echeance = prochaine as { mensualite_centimes: number; instant_prevu: string } | null;
 
   // Sans prêt, le joueur commence par son besoin ; avec des prêts, par sa dette.
   const demande = (await searchParams).onglet;
@@ -61,8 +83,16 @@ export default async function PageBanque({
           detail="Compte 512"
         />
         <Kpi libelle="Dette restante" valeur={`${formaterEuros(detteTotale)} €`} detail="Compte 164" />
-        {/* Les deux dernières cases sont remplies à la fusion des chantiers (note de risque,
-            prochaine échéance). */}
+        <Kpi
+          libelle="Note de risque"
+          valeur={emprunteur ? <PastilleNote note={emprunteur.note} /> : "—"}
+          detail={emprunteur ? `Fixe ton taux : ${texteNote(emprunteur.note)}` : "Indisponible pour le moment"}
+        />
+        <Kpi
+          libelle="Prochaine échéance"
+          valeur={echeance ? `${formaterEuros(echeance.mensualite_centimes)} €` : "—"}
+          detail={echeance ? dateLisible(echeance.instant_prevu) : "Aucun prêt en cours"}
+        />
       </div>
 
       <nav aria-label="Rubriques de la banque" className="flex gap-1 overflow-x-auto border-b border-line">
