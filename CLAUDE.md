@@ -12,6 +12,10 @@ Version en cours : V1, module Entrepreneur textile (étapes 0 à 2, puis une tra
 
 En cas de contradiction, le cahier des charges l'emporte.
 
+## Au-delà de la V1 (décision du 9 décembre 2026)
+
+La limite « V1 » n'est plus un frein. Quand un associé demande une fonctionnalité qui dépasse le cahier des charges V1, Claude la conçoit et la code (règles, base, interface), sans la renvoyer à plus tard. Les autres règles restent : tests d'abord, chiffres dans les paramètres, moteur pur, partie double, et accord de l'associé présent pour les règles du jeu.
+
 ## Méthode de travail
 
 - Un ticket à la fois, dans l'ordre de la section 13 du cahier des charges. Les tickets 3D portent le préfixe 3D (3D-1 à 3D-9), ceux du temps le préfixe TP (TP-1 à TP-3), ceux de l'architecture de l'entreprise le préfixe AE (AE-1 à AE-11).

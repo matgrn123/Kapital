@@ -1,164 +1,133 @@
-import { reglesPretV1 } from "@kapital/server";
-import { Carte, EncadreNotion, EnTete, FilRouge, Ligne } from "../../../noyau/interface/ui";
+import Link from "next/link";
+import { chargerEmprunteur } from "@kapital/server";
+import { EnTete, FilRouge, Kpi } from "../../../noyau/interface/ui";
 import { dateLisible, estIndexCalendaire, finDuMoisLisible } from "../../../apps/web/lib/cadre";
 import { formaterEuros } from "../../../apps/web/lib/formatage";
 import { creerClientServeur } from "../../../apps/web/lib/supabase/server";
-import { lireEstrAnnuel } from "../../../noyau/interface/partage/estr";
-import { lireVerrou } from "../../../noyau/interface/partage/verrou";
-import { FormulairePret } from "./FormulairePret";
+import { PastilleNote, texteNote } from "./emprunter/PastilleNote";
+import { ONGLETS_BANQUE, estOngletBanque, type ContexteBanque, type IdOngletBanque } from "./contexte";
+import { OngletBesoin } from "./onglets/OngletBesoin";
+import { OngletDette } from "./onglets/OngletDette";
+import { OngletEmprunter } from "./onglets/OngletEmprunter";
+import { OngletGaranties } from "./onglets/OngletGaranties";
 
-// Banque (design V2, docs/maquette V.banque) : simuler un prêt, voir l'écriture que le
-// serveur passera (512 / 164), suivre ses prêts et ses prochaines échéances.
+// Banque : un bandeau de situation toujours visible, puis quatre onglets qui suivent le
+// parcours d'un financement (fonctionnalites/banque/CONCEPTION.md). Ce fichier est la
+// coquille commune : chaque onglet est rangé dans onglets/ et appartient à un chantier.
 
-type Loan = {
-  id: string;
-  objet: string | null;
-  capital_initial_centimes: number;
-  capital_restant_centimes: number;
-  taux_annuel: number;
-  duree_mois: number;
-  instant_debut: string;
-  statut: string;
-};
-
-type Echeance = {
-  loan_id: string;
-  numero: number;
-  mensualite_centimes: number;
-  interets_centimes: number;
-  amortissement_centimes: number;
-  instant_prevu: string;
-  mois_jeu: number | null;
-};
-
-const OBJETS: Record<string, string> = {
-  tresorerie: "Prêt de trésorerie",
-  equipement: "Prêt d'équipement",
-  immobilier: "Prêt immobilier",
-};
-
-const pourcent = (x: number) => `${(x * 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
-
-export default async function PageBanque() {
+export default async function PageBanque({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const supabase = await creerClientServeur();
-
-  const { data: entreprises } = await supabase.from("companies").select("id, tresorerie_centimes, mois_decouvert_consecutifs").limit(1);
+  const { data: entreprises } = await supabase
+    .from("companies")
+    .select("id, tresorerie_centimes, mois_decouvert_consecutifs")
+    .limit(1);
   const entreprise = entreprises?.[0];
   if (!entreprise) return null;
-  const tresorerie = Number(entreprise.tresorerie_centimes);
 
   const [{ data: prets }, { data: monde }] = await Promise.all([
-    supabase
-      .from("loans")
-      .select("id, objet, capital_initial_centimes, capital_restant_centimes, taux_annuel, duree_mois, instant_debut, statut")
-      .eq("company_id", entreprise.id)
-      .order("instant_debut", { ascending: false }),
+    supabase.from("loans").select("id, capital_restant_centimes").eq("company_id", entreprise.id).eq("statut", "actif"),
     supabase.from("worlds").select("mois_courant").eq("etat", "actif").limit(1).maybeSingle(),
   ]);
-  const pretActifs = ((prets ?? []) as Loan[]).filter((p) => p.statut === "actif");
-  const moisCourant = Number((monde as { mois_courant?: number } | null)?.mois_courant ?? 0);
-  const maintenant = Date.now();
+  const pretsActifs = (prets ?? []) as Array<{ id: string; capital_restant_centimes: number }>;
+  const detteTotale = pretsActifs.reduce((s, p) => s + Number(p.capital_restant_centimes), 0);
 
-  let echeances: Echeance[] = [];
-  if (pretActifs.length > 0) {
-    const { data } = await supabase
-      .from("loan_schedules")
-      .select("loan_id, numero, mensualite_centimes, interets_centimes, amortissement_centimes, instant_prevu, mois_jeu")
-      .in("loan_id", pretActifs.map((p) => p.id))
-      .eq("statut", "a_venir")
-      .order("instant_prevu", { ascending: true })
-      .limit(6);
-    echeances = (data ?? []) as Echeance[];
-  }
+  const contexte: ContexteBanque = {
+    entrepriseId: entreprise.id,
+    tresorerie: Number(entreprise.tresorerie_centimes),
+    moisDecouvertConsecutifs: Number(entreprise.mois_decouvert_consecutifs ?? 0),
+    moisCourant: Number((monde as { mois_courant?: number } | null)?.mois_courant ?? 0),
+    maintenant: Date.now(),
+  };
 
-  const detteTotale = pretActifs.reduce((s, p) => s + Number(p.capital_restant_centimes), 0);
-  const regles = reglesPretV1();
-  const estrAnnuel = await lireEstrAnnuel(supabase, regles.estrDeSecoursAnnuel);
-  const { verrou } = await lireVerrou(supabase, entreprise.id, "demande_pret");
+  // Bandeau : note de risque (chantier C) et prochaine échéance, tous prêts confondus.
+  const [emprunteur, { data: prochaine }] = await Promise.all([
+    chargerEmprunteur(supabase, {
+      entrepriseId: contexte.entrepriseId,
+      tresorerie: contexte.tresorerie,
+      moisDecouvertConsecutifs: contexte.moisDecouvertConsecutifs,
+      moisCourant: contexte.moisCourant,
+    }).catch(() => null),
+    pretsActifs.length > 0
+      ? supabase
+          .from("loan_schedules")
+          .select("mensualite_centimes, instant_prevu, mois_jeu")
+          .in("loan_id", pretsActifs.map((p) => p.id))
+          .eq("statut", "a_venir")
+          // Même date que l'onglet « Ma dette » : l'échéance tombe à la fin de son mois de jeu.
+          .order("mois_jeu", { ascending: true, nullsFirst: false })
+          .order("numero", { ascending: true })
+          .limit(1)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  const echeance = prochaine as { mensualite_centimes: number; instant_prevu: string; mois_jeu: number | null } | null;
+
+  // Sans prêt, le joueur commence par son besoin ; avec des prêts, par sa dette.
+  const demande = (await searchParams).onglet;
+  const onglet: IdOngletBanque = estOngletBanque(demande) ? demande : detteTotale > 0 ? "dette" : "besoin";
 
   return (
     <div className="flex flex-col gap-5">
       <EnTete surTitre="Financement" titre="Banque et prêt">
-        Emprunter permet d&apos;investir sans attendre. La banque regarde l&apos;objet du prêt et ta
-        trésorerie : ta dette totale ne peut pas dépasser un multiple de ce que tu as en caisse.
+        Emprunter permet d&apos;investir sans attendre, à condition de savoir ce qu&apos;on finance et ce
+        que ça coûte. Pars de ton besoin, compare les prêteurs, puis suis ta dette.
       </EnTete>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <FormulairePret
-          tresorerieActuelle={tresorerie}
-          moisDecouvert={Number(entreprise.mois_decouvert_consecutifs ?? 0)}
-          detteActuelle={detteTotale}
-          regles={regles}
-          estrAnnuel={estrAnnuel}
-          moisCourant={moisCourant}
-          verrou={verrou}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Kpi
+          libelle="Trésorerie"
+          valeur={`${formaterEuros(contexte.tresorerie)} €`}
+          ton={contexte.tresorerie < 0 ? "critique" : "neutre"}
+          detail="Compte 512"
         />
-
-        <div className="flex flex-col gap-4">
-          <Carte titre="Tes prêts en cours">
-            <Ligne libelle="Trésorerie (512)">{formaterEuros(tresorerie)} €</Ligne>
-            <Ligne libelle="Dette en cours (164)" fort>
-              {formaterEuros(detteTotale)} €
-            </Ligne>
-            {pretActifs.length === 0 ? (
-              <p className="mt-2 text-[0.88rem] text-muted">
-                Aucun prêt pour l&apos;instant. Simule un prêt à gauche : tu vois la mensualité et l&apos;écriture
-                avant de signer.
-              </p>
-            ) : (
-              pretActifs.map((p) => (
-                <Ligne
-                  key={p.id}
-                  libelle={`${OBJETS[p.objet ?? ""] ?? "Prêt"} de ${formaterEuros(p.capital_initial_centimes)} € sur ${p.duree_mois} mois à ${pourcent(p.taux_annuel)}`}
-                >
-                  {formaterEuros(p.capital_restant_centimes)} € restants
-                </Ligne>
-              ))
-            )}
-          </Carte>
-
-          {echeances.length > 0 && (
-            <Carte titre="Prochaines échéances">
-              <div className="overflow-x-auto">
-                <table className="w-full text-[0.86rem]">
-                  <thead className="text-[0.7rem] uppercase tracking-[0.06em] text-muted">
-                    <tr>
-                      <th className="py-1 text-left font-semibold">Date</th>
-                      <th className="py-1 text-right font-semibold">Mensualité</th>
-                      <th className="py-1 text-right font-semibold">dont intérêts</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {echeances.map((e) => (
-                      <tr key={`${e.loan_id}_${e.numero}`} className="border-t border-line">
-                        <td className="py-1.5">
-                          {/* L'échéance est payée à la fin de son mois, à minuit. */}
-                          {e.mois_jeu !== null && estIndexCalendaire(e.mois_jeu)
-                            ? finDuMoisLisible(e.mois_jeu, maintenant)
-                            : dateLisible(e.instant_prevu)}
-                        </td>
-                        <td className="py-1.5 text-right tabular-nums">{formaterEuros(e.mensualite_centimes)} €</td>
-                        <td className="py-1.5 text-right tabular-nums text-muted">{formaterEuros(e.interets_centimes)} €</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </Carte>
-          )}
-
-          <EncadreNotion titre="L'effet de levier">
-            Si ton activité rapporte plus que ce que coûte la dette, emprunter augmente la rentabilité de tes
-            capitaux propres : la différence entre ce que rapporte l&apos;argent emprunté et son taux revient aux
-            associés. Si l&apos;activité rapporte moins que le taux, le levier joue à l&apos;envers et creuse les pertes.
-          </EncadreNotion>
-          <EncadreNotion titre="Rembourser n'est pas une charge">
-            Seuls les intérêts sont une charge (compte 661). La part de capital remboursée diminue ta dette au
-            passif (164) et ta trésorerie à l&apos;actif (512) : le résultat ne bouge pas.
-          </EncadreNotion>
-          <FilRouge ecran="banque" />
-        </div>
+        <Kpi libelle="Dette restante" valeur={`${formaterEuros(detteTotale)} €`} detail="Compte 164" />
+        <Kpi
+          libelle="Note de risque"
+          valeur={emprunteur ? <PastilleNote note={emprunteur.note} /> : "—"}
+          detail={emprunteur ? `Fixe ton taux : ${texteNote(emprunteur.note)}` : "Indisponible pour le moment"}
+        />
+        <Kpi
+          libelle="Prochaine échéance"
+          valeur={echeance ? `${formaterEuros(echeance.mensualite_centimes)} €` : "—"}
+          detail={
+            echeance
+              ? echeance.mois_jeu !== null && estIndexCalendaire(echeance.mois_jeu)
+                ? finDuMoisLisible(echeance.mois_jeu, contexte.maintenant)
+                : dateLisible(echeance.instant_prevu)
+              : "Aucun prêt en cours"
+          }
+        />
       </div>
+
+      <nav aria-label="Rubriques de la banque" className="flex gap-1 overflow-x-auto border-b border-line">
+        {ONGLETS_BANQUE.map((o) => {
+          const actif = o.id === onglet;
+          return (
+            <Link
+              key={o.id}
+              href={`/banque?onglet=${o.id}`}
+              aria-current={actif ? "page" : undefined}
+              title={o.aide}
+              className={`-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-[0.92rem] ${
+                actif ? "border-accent font-semibold text-ink" : "border-transparent text-muted hover:text-ink"
+              }`}
+            >
+              {o.libelle}
+            </Link>
+          );
+        })}
+      </nav>
+
+      {onglet === "dette" && <OngletDette contexte={contexte} />}
+      {onglet === "besoin" && <OngletBesoin contexte={contexte} />}
+      {onglet === "emprunter" && <OngletEmprunter contexte={contexte} />}
+      {onglet === "garanties" && <OngletGaranties contexte={contexte} />}
+
+      <FilRouge ecran="banque" />
     </div>
   );
 }

@@ -3,6 +3,9 @@ import { AGREGATS_VIDES, type AgregatsMois } from "./agregats.js";
 import type { Entreprise, EtapeEntreprise, FicheFabrication } from "../types/entreprise.js";
 import type { Centimes, IdMatiere, IdProduit, MoisJeu } from "../types/primitifs.js";
 import type { Explication } from "../types/resultatMois.js";
+import type { BilanPretsMois } from "../../../fonctionnalites/banque/regles/remboursement/finDeMois.js";
+import type { BaseCovenants } from "../../../fonctionnalites/banque/regles/suretes/covenants.js";
+import type { BilanGarantiesMois } from "../../../fonctionnalites/banque/regles/suretes/finDeMois.js";
 
 // ---------------------------------------------------------------------------
 // Données qui entrent dans le moteur
@@ -81,6 +84,11 @@ export type DonneesFinMois = {
    * l'exercice entier. Absent = 0.
    */
   readonly resultatExerciceAvantMois?: Centimes;
+  /**
+   * Fusion banque (covenants) : fonds propres et EBE des mois déjà clos, lus en base. Absent :
+   * aucun covenant n'est vérifié ce mois-ci (aucun prêt n'en a, ou stockage sans grand livre).
+   */
+  readonly baseCovenants?: BaseCovenants;
 };
 
 /** Toutes les données réelles pour la clôture d'un mois pris d'un seul bloc */
@@ -110,6 +118,12 @@ export type ResultatClotureEntreprise = {
   readonly moisDecouvertConsecutifsApres: number;
   /** Étape constatée à la clôture (jamais inférieure à l'étape d'avant). */
   readonly etapeApres: EtapeEntreprise;
+  /**
+   * Chantier B (banque) : échéances payées, impayés, échéanciers recalculés, événements, et
+   * `pretsDechus` (déchéance du terme). Fusion B + D : `garanties` (constats de covenants, appels
+   * des sûretés, locaux et boutiques changés par l'appel), à enregistrer en base.
+   */
+  readonly prets?: BilanPretsMois & { readonly garanties?: BilanGarantiesMois };
 };
 
 // ---------------------------------------------------------------------------
