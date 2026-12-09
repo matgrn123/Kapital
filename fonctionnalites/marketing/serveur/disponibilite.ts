@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { clientsRecuperes, disponibiliteDepuisDonnees, type RuptureConcurrent } from "@kapital/engine";
+import { additionnerClients, chargerAchatsReseaux } from "./reseaux.js";
 
 // Ticket « Disponibilité » : les clients qu'un concurrent de la même gamme n'a pas pu servir le
 // mois dernier se répartissent entre les autres vendeurs du produit et le reste du marché.
@@ -9,7 +10,25 @@ import { clientsRecuperes, disponibiliteDepuisDonnees, type RuptureConcurrent } 
 type Embarque<T> = T | T[] | null;
 const un = <T,>(x: Embarque<T>): T | null => (Array.isArray(x) ? (x[0] ?? null) : x);
 
+/**
+ * Clients en plus pour la vente en ligne de ce mois, par produit : ceux qu'un concurrent n'a pas pu
+ * servir (ticket « Disponibilité ») et, depuis le ticket « Réseaux sociaux », les achats faits après
+ * un clic sur une campagne du mois.
+ */
 export async function chargerClientsRecuperes(
+  supabase: SupabaseClient,
+  companyId: string,
+  gamme: string,
+  moisEnCours: number,
+): Promise<Record<string, number>> {
+  const [concurrents, reseaux] = await Promise.all([
+    chargerClientsConcurrents(supabase, companyId, gamme, moisEnCours),
+    chargerAchatsReseaux(supabase, companyId, moisEnCours),
+  ]);
+  return additionnerClients(concurrents, reseaux);
+}
+
+async function chargerClientsConcurrents(
   supabase: SupabaseClient,
   companyId: string,
   gamme: string,

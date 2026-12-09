@@ -1,8 +1,11 @@
 "use client";
 
 import {
+  affichagesAchetes,
   avertissementCoherence,
+  effetReseaux,
   malusPromotionExcessive,
+  porteeCampagne,
   MESSAGES_CAMPAGNE,
   multiplicateurCoherence,
   NOMS_MESSAGES,
@@ -10,6 +13,7 @@ import {
   type CoefficientsMarketing,
   type MessageCampagne,
   type ReglesCoherence,
+  type ReglesReseaux,
   type ReglesSuiviMarque,
 } from "@kapital/engine";
 import { useRouter } from "next/navigation";
@@ -53,6 +57,20 @@ function signe(d: number): string {
   return `${d >= 0 ? "+" : "−"}${arrondi(Math.abs(d))}`;
 }
 
+function borner(x: number): number {
+  return Math.max(0, Math.min(100, x));
+}
+
+/** Ce que la page sait des réseaux sociaux ce mois-ci (ticket « Réseaux sociaux »). */
+export type ContexteReseaux = {
+  readonly regles: ReglesReseaux;
+  readonly moisCourant: number;
+  /** Affichages déjà achetés ce mois-ci : la campagne suivante rapporte moins (saturation). */
+  readonly dejaAffichages: number;
+  /** Produits vendus en ligne : sans eux, les clics ne donnent aucun achat. */
+  readonly produitsEnLigne: number;
+};
+
 function facteur(x: number): string {
   return `×${x.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
@@ -81,6 +99,7 @@ export function ActionsMarketing({
   suivi,
   coherenceParMessage,
   reglesCoherence,
+  reseaux,
 }: {
   tresorerie: number;
   /** Jauges estimées (milieu de la tranche que le joueur connaît), pas les valeurs exactes. */
@@ -97,6 +116,7 @@ export function ActionsMarketing({
    */
   coherenceParMessage: Readonly<Record<MessageCampagne, number>> | null;
   reglesCoherence: ReglesCoherence;
+  reseaux: ContexteReseaux;
 }) {
   const router = useRouter();
   const [action, setAction] = useState<TypeActionMarketing>("publicite");
@@ -115,14 +135,50 @@ export function ActionsMarketing({
 
   // La saisie directe permet les centimes (12,50 €) : on arrondit au centime entier.
   const montantCentimes = Math.round(Math.min(Math.max(euros, bornes.min), bornes.max) * 100);
-  const effets = useMemo(
+  // Réseaux sociaux : le budget achète des affichages au prix du mois, et les campagnes du mois
+  // s'additionnent avant l'effet (mêmes règles du moteur que le serveur).
+  const montantReseaux = Math.max(montantCentimes, coefficients.actions.reseaux_sociaux.montantMinimum);
+  const portee = useMemo(
+    () => porteeCampagne(montantReseaux, reseaux.moisCourant, reseaux.regles),
+    [montantReseaux, reseaux],
+  );
+  const effetRs = useMemo(
+    () =>
+      effetReseaux(
+        reseaux.dejaAffichages,
+        affichagesAchetes(montantReseaux, reseaux.moisCourant, reseaux.regles),
+        coefficients,
+        reseaux.regles,
+      ),
+    [montantReseaux, reseaux, coefficients],
+  );
+  const effetsBruts = useMemo(
     () => effetsMarketing({ montant: montantCentimes, marque, coefficients }),
     [montantCentimes, marque, coefficients],
   );
-  const apercu = useMemo(
+  const effets = useMemo(() => {
+    const apres = { n: borner(marque.notoriete + effetRs.deltaNotoriete), d: borner(marque.desirabilite + effetRs.deltaDesirabilite) };
+    return {
+      ...effetsBruts,
+      reseaux_sociaux: {
+        ...effetsBruts.reseaux_sociaux,
+        notoriete: apres.n - marque.notoriete,
+        desirabilite: apres.d - marque.desirabilite,
+      },
+    };
+  }, [effetsBruts, effetRs, marque]);
+  const apercuBrut = useMemo(
     () => apercuMarketing({ action, montant: montantCentimes, tresorerie, marque, coefficients, etape }),
     [action, montantCentimes, tresorerie, marque, coefficients, etape],
   );
+  const apercu = useMemo(() => {
+    if (!apercuBrut.ok || action !== "reseaux_sociaux") return apercuBrut;
+    const apres = {
+      notoriete: borner(marque.notoriete + effetRs.deltaNotoriete),
+      desirabilite: borner(marque.desirabilite + effetRs.deltaDesirabilite),
+    };
+    return { ...apercuBrut, apres, apresMin: apres, apresMax: apres, affichages: null };
+  }, [apercuBrut, action, marque, effetRs]);
   const libelle = ACTIONS.find((a) => a.type === action)?.libelle ?? "";
   const avertissement = confirmationDepense(montantCentimes, tresorerie);
   const attendConfirmation = avertissement !== null && confirmePour !== montantCentimes;
@@ -324,6 +380,7 @@ export function ActionsMarketing({
             {apercu.affichages !== null && (
               <Ligne libelle="Affichages achetés">environ {apercu.affichages.toLocaleString("fr-FR")}</Ligne>
             )}
+            {action === "reseaux_sociaux" && <PorteeReseaux portee={portee} reseaux={reseaux} />}
             <Ligne libelle="Sortie de trésorerie">tout de suite</Ligne>
             <Ligne libelle="Trésorerie après l'action">{formaterEuros(apercu.tresorerieApres)} €</Ligne>
           </div>
@@ -358,5 +415,45 @@ export function ActionsMarketing({
         </Bouton>
       </div>
     </form>
+  );
+}
+
+/** Ce que la campagne sur les réseaux achète, avant de payer. */
+function PorteeReseaux({ portee, reseaux }: { portee: ReturnType<typeof porteeCampagne>; reseaux: ContexteReseaux }) {
+  const saison =
+    portee.coefSaison > 1.05
+      ? `plus cher que d'habitude (${facteur(portee.coefSaison)}) : fin d'année, tout le monde fait de la pub`
+      : portee.coefSaison < 0.95
+        ? `moins cher que d'habitude (${facteur(portee.coefSaison)})`
+        : "prix habituel";
+  const achats = Math.round(portee.achats);
+  return (
+    <>
+      <Ligne libelle="Prix pour 1 000 affichages ce mois-ci">
+        {formaterEuros(portee.cpm)} €, {saison}
+      </Ligne>
+      <Ligne libelle="Affichages achetés">environ {portee.affichages.toLocaleString("fr-FR")}</Ligne>
+      <Ligne libelle="Personnes touchées">
+        environ {portee.personnes.toLocaleString("fr-FR")}, qui voient la pub {arrondi(portee.repetition)} fois en moyenne
+      </Ligne>
+      <Ligne libelle="Coût par personne touchée">
+        {(portee.coutParPersonne / 100).toLocaleString("fr-FR", { maximumFractionDigits: 3 })} €
+      </Ligne>
+      <Ligne libelle="Clics vers ta boutique en ligne">environ {portee.clics.toLocaleString("fr-FR")}</Ligne>
+      <Ligne libelle="Achats en ligne attendus">
+        {reseaux.produitsEnLigne === 0
+          ? "aucun : tu ne vends encore rien en ligne"
+          : `environ ${achats.toLocaleString("fr-FR")} ce mois-ci, s'il te reste du stock (moins si le mois est déjà bien avancé)`}
+      </Ligne>
+      {reseaux.dejaAffichages > 0 && (
+        <Ligne libelle="Déjà ce mois-ci" ton="critique">
+          {reseaux.dejaAffichages.toLocaleString("fr-FR")} affichages : le public sature, cette campagne rapporte moins que la première
+        </Ligne>
+      )}
+      <Ligne libelle="Durée de l'effet">
+        la notoriété gagnée sur les réseaux retombe vite : environ {Math.round(reseaux.regles.partNotorieteEphemere * 100)} % s&apos;efface
+        en quelques semaines
+      </Ligne>
+    </>
   );
 }

@@ -25,6 +25,9 @@ import {
   reglesSuiviMarqueDepuisParametres,
   type DepenseMarketing,
   type EtapeEntreprise,
+  affichagesAchetes,
+  effacerNotorieteReseaux,
+  reglesReseauxDepuisParametres,
 } from "@kapital/engine";
 import { Carte, EncadreNotion, EnTete, FilRouge, Tableau, Vide } from "../../../noyau/interface/ui";
 import { COMPTE_MARKETING, estActionMarketing } from "../../../apps/web/lib/marketing";
@@ -44,7 +47,7 @@ import { chargerScoreEsg } from "../serveur/esg";
 /** Nombre de mois montrés dans la courbe de la marque. */
 const MOIS_HISTORIQUE = 12;
 
-type Marque = { notoriete: number; desirabilite: number; image?: unknown };
+type Marque = { notoriete: number; desirabilite: number; image?: unknown; notoriete_reseaux?: number | string | null };
 
 // `alea` : migration 0042, rempli pour les influenceurs seulement.
 type Action = { id: string; type: string; montant_centimes: number; instant: string; alea?: number | string | null };
@@ -132,7 +135,22 @@ export default async function PageMarketing() {
     desirabilite: estimationJauge(marque.desirabilite, suivi).milieu,
   };
   // Oubli progressif : ce que les jauges (telles que le joueur les connaît) perdront sans action.
-  const perteNoto = Math.round(marqueEstimee.notoriete - oublierNotoriete(marqueEstimee.notoriete, 1, coefficients));
+  // La part gagnée sur les réseaux sociaux (migration 0050) s'efface plus vite que le reste.
+  const reglesReseaux = reglesReseauxDepuisParametres(params);
+  const reserveBrute = Number(marque.notoriete_reseaux ?? 0);
+  const reserve = Math.max(0, Math.min(Number.isFinite(reserveBrute) ? reserveBrute : 0, marqueEstimee.notoriete));
+  const perteNoto = Math.round(
+    marqueEstimee.notoriete -
+      (oublierNotoriete(marqueEstimee.notoriete - reserve, 1, coefficients) +
+        effacerNotorieteReseaux(reserve, 1, reglesReseaux)),
+  );
+  // Réseaux sociaux : affichages déjà achetés ce mois-ci (saturation) et produits vendus en ligne.
+  const dejaAffichages = depenses
+    .filter((d) => d.mois === moisCourant && d.depense.action === "reseaux_sociaux")
+    .reduce((s, d) => s + affichagesAchetes(d.depense.montant, moisCourant, reglesReseaux), 0);
+  const produitsEnLigne = ((produitsEntreprise ?? []) as { prix_vente_directe_centimes: number }[]).filter(
+    (p) => Number(p.prix_vente_directe_centimes) > 0,
+  ).length;
   const perteDesi = Math.round(marqueEstimee.desirabilite * (1 - Math.exp(-coefficients.decroissanceDesirabilite)));
   const reglesImage = reglesImageDepuisParametres(params);
   const image = imageDepuisDonnees(marque.image);
@@ -272,6 +290,7 @@ export default async function PageMarketing() {
               etape={etape}
               coherenceParMessage={coherenceParMessage}
               reglesCoherence={reglesCoherence}
+              reseaux={{ regles: reglesReseaux, moisCourant, dejaAffichages, produitsEnLigne }}
             />
           </Carte>
 

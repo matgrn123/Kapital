@@ -15,10 +15,12 @@ import {
 } from "../../../fonctionnalites/stock-ventes/regles/boutique/boutique.js";
 import {
   coefficientsMarketingDepuisParametres,
+  effacerNotorieteReseaux,
   fluxImage,
   fluxMarque,
   malusIncoherence,
   reglesImageDepuisParametres,
+  reglesReseauxDepuisParametres,
 } from "../../../fonctionnalites/marketing/regles/index.js";
 import type { DepenseMarketing } from "../../../fonctionnalites/marketing/regles/types.js";
 import type { Entreprise, LigneStockFini, LigneStockMatiere } from "../types/entreprise.js";
@@ -452,12 +454,24 @@ export function avancerFlux(
     coeffsMarketing,
     ent.marque.esg ?? null,
   );
-  const jauges = fluxMarque(ent.marque, dureeFluxMois, depensesMarketingPourFlux, coeffsMarketing);
+  // Ticket « Réseaux sociaux » : la part éphémère de la notoriété (gagnée sur les réseaux) s'efface
+  // vite, à part ; le reste s'oublie au rythme normal. Chaque part suit sa solution exacte, donc un
+  // mois en bloc donne le même résultat que le même mois pas à pas.
+  const ephemere0 = Math.max(0, Math.min(ent.marque.notorieteReseaux ?? 0, ent.marque.notoriete));
+  const jauges = fluxMarque(
+    { ...ent.marque, notoriete: ent.marque.notoriete - ephemere0 },
+    dureeFluxMois,
+    depensesMarketingPourFlux,
+    coeffsMarketing,
+  );
+  const ephemere =
+    ephemere0 > 0 ? effacerNotorieteReseaux(ephemere0, dureeFluxMois, reglesReseauxDepuisParametres(params)) : 0;
   ent = {
     ...ent,
     marque: {
       ...ent.marque,
-      notoriete: jauges.notoriete,
+      notoriete: Math.min(100, jauges.notoriete + ephemere),
+      ...(ent.marque.notorieteReseaux !== undefined ? { notorieteReseaux: ephemere } : {}),
       desirabilite: Math.max(0, jauges.desirabilite - malusIncoherence(image, dureeFluxMois, reglesImage)),
       image,
     },

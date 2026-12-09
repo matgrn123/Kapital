@@ -164,6 +164,11 @@ export type EtatMarque = {
   readonly esg?: number;
   /** Ruptures du dernier mois clos : les clients s'en souviennent le mois suivant. */
   readonly disponibilite?: DisponibiliteMois;
+  /**
+   * Ticket « Réseaux sociaux » : la part de la notoriété gagnée sur les réseaux qui s'efface vite
+   * (comprise dans `notoriete`). Absente : 0.
+   */
+  readonly notorieteReseaux?: number;
 };
 
 /** À quoi sert un prêt : le plafond, la durée et la marge dépendent de l'objet (AE-4). */

@@ -17,6 +17,11 @@ import {
   realiteDepuisCatalogue,
   reglesCoherenceDepuisParametres,
   tirerScandale,
+  affichagesAchetes,
+  effetReseaux,
+  notorieteApresCampagne,
+  porteeCampagne,
+  reglesReseauxDepuisParametres,
 } from "@kapital/engine";
 import { chargerScoreEsg } from "../esg";
 import { COMPTE_MARKETING, estActionMarketing, marqueApresAction } from "../../../../apps/web/lib/marketing";
@@ -132,13 +137,42 @@ export async function POST(request: Request) {
   const desi0 = (marque?.desirabilite as number | undefined) ?? 0;
 
   // Effet calculé par le moteur (table des coefficients marketing_* des paramètres).
-  const { notoriete: nouvelleNoto, desirabilite: nouvelleDesi } = marqueApresAction(
+  let { notoriete: nouvelleNoto, desirabilite: nouvelleDesi } = marqueApresAction(
     { notoriete: noto0, desirabilite: desi0 },
     type,
     montant,
     params,
     aleaEffectif,
   );
+  // Ticket « Réseaux sociaux » : le budget achète des affichages au prix du mois (saison), les
+  // campagnes du mois s'additionnent avant l'effet (saturation), et une part de la notoriété gagnée
+  // rejoint la réserve qui s'efface vite (brand_state.notoriete_reseaux, migration 0050).
+  const reglesReseaux = reglesReseauxDepuisParametres(params);
+  let notorieteReseaux: number | null = null;
+  let portee = null as ReturnType<typeof porteeCampagne> | null;
+  if (type === "reseaux_sociaux") {
+    const { data: duMois } = await ctx.supabaseAdmin
+      .from("marketing_actions")
+      .select("montant_centimes")
+      .eq("company_id", ctx.companyId)
+      .eq("type", "reseaux_sociaux")
+      .eq("mois_jeu", ctx.moisCourant);
+    const dejaAffichages = ((duMois ?? []) as { montant_centimes: number }[]).reduce(
+      (s, a) => s + affichagesAchetes(Number(a.montant_centimes), ctx.moisCourant, reglesReseaux),
+      0,
+    );
+    portee = porteeCampagne(montant, ctx.moisCourant, reglesReseaux);
+    const effet = effetReseaux(dejaAffichages, portee.affichages, coefficients, reglesReseaux, aleaEffectif);
+    const reserve0 = Number((marque as { notoriete_reseaux?: unknown } | null)?.notoriete_reseaux ?? 0);
+    const apres = notorieteApresCampagne(
+      { notoriete: noto0, notorieteReseaux: Number.isFinite(reserve0) ? reserve0 : 0 },
+      effet.deltaNotoriete,
+      reglesReseaux,
+    );
+    nouvelleNoto = apres.notoriete;
+    notorieteReseaux = apres.notorieteReseaux;
+    nouvelleDesi = Math.max(0, Math.min(100, desi0 + effet.deltaDesirabilite));
+  }
 
   // Promotions trop fréquentes : au-delà du seuil sur la fenêtre (mois en cours compris), chaque
   // nouvelle promotion coûte des points de désirabilité en plus (ticket « Désirabilité », 8 déc.).
@@ -209,6 +243,13 @@ export async function POST(request: Request) {
     coefficients,
   );
   await ctx.supabaseAdmin.from("brand_state").update({ image: imageApres }).eq("company_id", ctx.companyId);
+  // Notoriété éphémère des réseaux (migration 0050) : même principe, non bloquant.
+  if (notorieteReseaux !== null) {
+    await ctx.supabaseAdmin
+      .from("brand_state")
+      .update({ notoriete_reseaux: notorieteReseaux })
+      .eq("company_id", ctx.companyId);
+  }
 
   // Écriture comptable : 623 (publicité, relations publiques) débit, 512 (banque) crédit,
   // pour le montant total (honoraires d'agence compris).
@@ -236,5 +277,6 @@ export async function POST(request: Request) {
     malusPromotion,
     coherence: niveauCoherence,
     multiplicateur,
+    ...(portee ? { portee } : {}),
   });
 }

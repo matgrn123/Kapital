@@ -1324,5 +1324,107 @@
     "unite": "mois",
     "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : une étude de marché reste valable 3 mois de jeu",
     "date": "2026-12-08"
+  },
+  "reseaux_cpm_coef_mois_01": {
+    "valeur": 0.8,
+    "unite": "coefficient",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 1 (prix saisonnier) ; coefficient du prix pour 1 000 affichages en janvier. Ordre de grandeur des tendances saisonnières publiées par les régies des réseaux sociaux : prix les plus élevés en novembre-décembre (Black Friday, Noël), les plus bas en janvier et en été ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_cpm_coef_mois_02": {
+    "valeur": 0.85,
+    "unite": "coefficient",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 1 (prix saisonnier) ; coefficient du prix pour 1 000 affichages en février. Ordre de grandeur des tendances saisonnières publiées par les régies des réseaux sociaux : prix les plus élevés en novembre-décembre (Black Friday, Noël), les plus bas en janvier et en été ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_cpm_coef_mois_03": {
+    "valeur": 0.95,
+    "unite": "coefficient",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 1 (prix saisonnier) ; coefficient du prix pour 1 000 affichages en mars. Ordre de grandeur des tendances saisonnières publiées par les régies des réseaux sociaux : prix les plus élevés en novembre-décembre (Black Friday, Noël), les plus bas en janvier et en été ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_cpm_coef_mois_04": {
+    "valeur": 1.0,
+    "unite": "coefficient",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 1 (prix saisonnier) ; coefficient du prix pour 1 000 affichages en avril. Ordre de grandeur des tendances saisonnières publiées par les régies des réseaux sociaux : prix les plus élevés en novembre-décembre (Black Friday, Noël), les plus bas en janvier et en été ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_cpm_coef_mois_05": {
+    "valeur": 1.0,
+    "unite": "coefficient",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 1 (prix saisonnier) ; coefficient du prix pour 1 000 affichages en mai. Ordre de grandeur des tendances saisonnières publiées par les régies des réseaux sociaux : prix les plus élevés en novembre-décembre (Black Friday, Noël), les plus bas en janvier et en été ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_cpm_coef_mois_06": {
+    "valeur": 0.95,
+    "unite": "coefficient",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 1 (prix saisonnier) ; coefficient du prix pour 1 000 affichages en juin. Ordre de grandeur des tendances saisonnières publiées par les régies des réseaux sociaux : prix les plus élevés en novembre-décembre (Black Friday, Noël), les plus bas en janvier et en été ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_cpm_coef_mois_07": {
+    "valeur": 0.85,
+    "unite": "coefficient",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 1 (prix saisonnier) ; coefficient du prix pour 1 000 affichages en juillet. Ordre de grandeur des tendances saisonnières publiées par les régies des réseaux sociaux : prix les plus élevés en novembre-décembre (Black Friday, Noël), les plus bas en janvier et en été ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_cpm_coef_mois_08": {
+    "valeur": 0.8,
+    "unite": "coefficient",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 1 (prix saisonnier) ; coefficient du prix pour 1 000 affichages en août. Ordre de grandeur des tendances saisonnières publiées par les régies des réseaux sociaux : prix les plus élevés en novembre-décembre (Black Friday, Noël), les plus bas en janvier et en été ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_cpm_coef_mois_09": {
+    "valeur": 1.0,
+    "unite": "coefficient",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 1 (prix saisonnier) ; coefficient du prix pour 1 000 affichages en septembre. Ordre de grandeur des tendances saisonnières publiées par les régies des réseaux sociaux : prix les plus élevés en novembre-décembre (Black Friday, Noël), les plus bas en janvier et en été ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_cpm_coef_mois_10": {
+    "valeur": 1.1,
+    "unite": "coefficient",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 1 (prix saisonnier) ; coefficient du prix pour 1 000 affichages en octobre. Ordre de grandeur des tendances saisonnières publiées par les régies des réseaux sociaux : prix les plus élevés en novembre-décembre (Black Friday, Noël), les plus bas en janvier et en été ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_cpm_coef_mois_11": {
+    "valeur": 1.4,
+    "unite": "coefficient",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 1 (prix saisonnier) ; coefficient du prix pour 1 000 affichages en novembre. Ordre de grandeur des tendances saisonnières publiées par les régies des réseaux sociaux : prix les plus élevés en novembre-décembre (Black Friday, Noël), les plus bas en janvier et en été ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_cpm_coef_mois_12": {
+    "valeur": 1.3,
+    "unite": "coefficient",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 1 (prix saisonnier) ; coefficient du prix pour 1 000 affichages en décembre. Ordre de grandeur des tendances saisonnières publiées par les régies des réseaux sociaux : prix les plus élevés en novembre-décembre (Black Friday, Noël), les plus bas en janvier et en été ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_repetition_moyenne": {
+    "valeur": 2.5,
+    "unite": "affichages_par_personne",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge) ; fréquence moyenne d'une campagne sur un mois, de l'ordre de 2 à 3 affichages par personne d'après les rapports des régies ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_taux_clic": {
+    "valeur": 0.01,
+    "unite": "ratio",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 2 (ventes directes) ; taux de clic moyen des publicités de mode sur les réseaux sociaux, de l'ordre de 1 % ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_taux_conversion": {
+    "valeur": 0.015,
+    "unite": "ratio",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 2 (ventes directes) ; part des visites qui finissent en achat sur un site de mode, de l'ordre de 1 à 2 % (baromètres du e-commerce) ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_part_notoriete_ephemere": {
+    "valeur": 0.7,
+    "unite": "ratio",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 3 ; part de la notoriété gagnée sur les réseaux qui s'efface vite (le reste s'oublie au rythme normal) ; choix de conception, à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_effacement_notoriete_mois": {
+    "valeur": 1.4,
+    "unite": "par_mois",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 3 ; vitesse d'effacement de la notoriété éphémère des réseaux : e^(−1,4 t), soit la moitié perdue en environ 15 jours de jeu ; choix de conception, à calibrer",
+    "date": "2026-12-09"
   }
 }

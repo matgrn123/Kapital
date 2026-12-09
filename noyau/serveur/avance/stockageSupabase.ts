@@ -318,6 +318,8 @@ export type ChargeUtilePas = {
     readonly image?: ImageMarque;
     /** Ruptures du mois (migration 0048) : seulement quand le lot clôt un mois. */
     readonly disponibilite?: DisponibiliteMois;
+    /** Notoriété éphémère des réseaux sociaux (migration 0050) : quand la marque en a une. */
+    readonly notoriete_reseaux?: number;
   };
   readonly entreprise: {
     readonly statut: string;
@@ -384,6 +386,7 @@ export function chargeUtileDepuisLot(lot: ResultatLotAEnregistrer): ChargeUtileP
       ...(lot.moisDecouvertConsecutifs !== null && e.marque.disponibilite
         ? { disponibilite: e.marque.disponibilite }
         : {}),
+      ...(e.marque.notorieteReseaux !== undefined ? { notoriete_reseaux: e.marque.notorieteReseaux } : {}),
     },
     entreprise: {
       statut: e.statut,
@@ -605,8 +608,10 @@ export class StockageSupabase implements StockageMonde {
       products: LigneProduitNomenclature | LigneProduitNomenclature[] | null;
     }>;
     const marque = verifier("brand_state", marqueR) as
-      | { notoriete: number; desirabilite: number; image?: unknown; disponibilite?: unknown }
+      | { notoriete: number; desirabilite: number; image?: unknown; disponibilite?: unknown; notoriete_reseaux?: unknown }
       | null;
+    // Ticket « Réseaux sociaux » (migration 0050) : la part éphémère, seulement quand elle existe.
+    const notorieteReseaux = Number(marque?.notoriete_reseaux);
     const image = imageDepuisDonnees(marque?.image);
     const disponibilite = disponibiliteDepuisDonnees(marque?.disponibilite);
     const esg = await esgPromesse;
@@ -680,6 +685,7 @@ export class StockageSupabase implements StockageMonde {
         ...(image ? { image } : {}),
         ...(esg ? { esg: esg.total } : {}),
         ...(disponibilite ? { disponibilite } : {}),
+        ...(Number.isFinite(notorieteReseaux) && notorieteReseaux > 0 ? { notorieteReseaux } : {}),
       },
       prets: loans.map((l) => ({
         id: idPret(l.id),
