@@ -1,6 +1,8 @@
 import type { Pret } from "../../../../noyau/regles/types/entreprise.js";
 import { centimes, moisJeu, type Centimes, type MoisJeu } from "../../../../noyau/regles/types/primitifs.js";
-import { genererEcheancier, mensualite, type EcheancePret } from "../calculs.js";
+import { mensualite, type EcheancePret } from "../calculs.js";
+import { echeancierPret } from "../offres/echeancier.js";
+import type { ModeRemboursement } from "../types.js";
 
 // Chantier B : l'échéancier « en cours » d'un prêt. Il naît à la signature et chaque opération
 // (remboursement anticipé, report, impayé) le recalcule à partir du capital restant dû.
@@ -43,9 +45,14 @@ export function baseEcheancier(p: Pret): BaseEcheancier {
 }
 
 /** Toutes les lignes de l'échéancier en cours (numéros et mois de jeu inclus). */
-export function lignesDepuisBase(base: BaseEcheancier, tauxAnnuel: number): readonly LigneEcheancier[] {
+export function lignesDepuisBase(
+  base: BaseEcheancier,
+  tauxAnnuel: number,
+  mode: ModeRemboursement = "amortissable",
+): readonly LigneEcheancier[] {
   if (base.capital <= 0 || base.dureeMois <= 0) return [];
-  return genererEcheancier(base.capital, tauxAnnuel, base.dureeMois).map((e, i) => ({
+  // Amortissable ou in fine (chantier C) : intérêts seuls chaque mois, capital à la fin.
+  return echeancierPret(base.capital, tauxAnnuel, base.dureeMois, mode).map((e, i) => ({
     ...e,
     numero: base.premierNumero + i,
     mois: moisJeu(base.moisDebut + i + 1),
@@ -53,13 +60,14 @@ export function lignesDepuisBase(base: BaseEcheancier, tauxAnnuel: number): read
 }
 
 export function lignesEcheancier(p: Pret): readonly LigneEcheancier[] {
-  return lignesDepuisBase(baseEcheancier(p), p.tauxAnnuel);
+  return lignesDepuisBase(baseEcheancier(p), p.tauxAnnuel, p.mode);
 }
 
 /** Mensualité de l'échéancier en cours (hors dernière échéance d'ajustement). */
 export function mensualiteEnCours(p: Pret): Centimes {
   const b = baseEcheancier(p);
   if (b.capital <= 0 || b.dureeMois <= 0) return centimes(0);
+  if (p.mode === "in_fine") return interetsDuMois(b.capital, p.tauxAnnuel);
   return mensualite(b.capital, p.tauxAnnuel, b.dureeMois);
 }
 
@@ -75,7 +83,11 @@ export function pretActif(p: Pret): boolean {
 export function echeancesRestantes(p: Pret, mois: number): readonly LigneEcheancier[] {
   if (!pretActif(p)) return [];
   const lignes = lignesEcheancier(p);
-  const i = lignes.findIndex((l) => l.mois >= mois && l.capitalRestantApres < p.capitalRestant);
+  // In fine : le capital ne baisse qu'à la dernière échéance, seul le mois fait foi.
+  const i =
+    p.mode === "in_fine"
+      ? lignes.findIndex((l) => l.mois >= mois)
+      : lignes.findIndex((l) => l.mois >= mois && l.capitalRestantApres < p.capitalRestant);
   return i < 0 ? [] : lignes.slice(i);
 }
 

@@ -110,6 +110,11 @@ export const PLAN_COMPTABLE_V1: readonly Compte[] = [
   // pénalités de retard et indemnité de déchéance du terme (668).
   { numero: "627", libelle: "Services bancaires et assimilés", type: "charges" },
   { numero: "668", libelle: "Autres charges financières", type: "charges" },
+  // Chantier D (banque) : appel des sûretés (caution du dirigeant, ventes forcées, décote du stock).
+  { numero: "455", libelle: "Associés - comptes courants", type: "passif" },
+  { numero: "671", libelle: "Charges exceptionnelles sur opérations de gestion", type: "charges" },
+  { numero: "675", libelle: "Valeurs comptables des éléments d'actif cédés", type: "charges" },
+  { numero: "775", libelle: "Produits des cessions d'éléments d'actif", type: "produits" },
 ];
 
 export function planComptableV1(): GrandLivre {

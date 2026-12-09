@@ -133,7 +133,8 @@ export function simulerRemboursementAnticipe(
     );
   }
 
-  const mode: ModeAnticipe = demande.mode ?? "duree";
+  // In fine : pas de mensualité de capital à garder, la durée reste et l'intérêt baisse.
+  const mode: ModeAnticipe = p.mode === "in_fine" ? "mensualite" : (demande.mode ?? "duree");
   const prochaine = restantes[0]!;
   const capitalApres = p.capitalRestant - montant;
   const dureeRestante = restantes.length;
@@ -150,7 +151,7 @@ export function simulerRemboursementAnticipe(
     dureeMois: dureeApres,
     premierNumero: prochaine.numero,
   };
-  const lignesApres: readonly LigneEcheancier[] = lignesDepuisBase(base, p.tauxAnnuel);
+  const lignesApres: readonly LigneEcheancier[] = lignesDepuisBase(base, p.tauxAnnuel, p.mode);
   const economie = centimes(Math.max(0, sommeLignes(restantes, "interets") - sommeLignes(lignesApres, "interets")));
   const versionApres = (p.version ?? 0) + 1;
 

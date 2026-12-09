@@ -1,6 +1,7 @@
 import type { ObjetPret, Pret } from "../../../../noyau/regles/types/entreprise.js";
 import { centimes, idPret, moisJeu } from "../../../../noyau/regles/types/primitifs.js";
 import type { ModificationEcheancier } from "./echeancier.js";
+import { lireCovenantsStockes, lireSuretesStockees } from "../suretes/garanties.js";
 
 // Chantier B : passage entre une ligne de la table loans (Supabase) et le type Pret du moteur,
 // et forme JSON des données de prêt enregistrées par les fonctions SQL de la migration 0047.
@@ -25,6 +26,11 @@ export type LignePret = {
   readonly reports_accordes?: number | null;
   readonly mois_jeu_decheance?: number | null;
   readonly montant_exige_centimes?: number | string | null;
+  // Migration 0048 (chantier C) et garanties (chantier D).
+  readonly preteur_id?: string | null;
+  readonly mode?: string | null;
+  readonly suretes?: unknown;
+  readonly covenants?: unknown;
 };
 
 const OBJETS: readonly ObjetPret[] = ["tresorerie", "equipement", "immobilier"];
@@ -47,6 +53,8 @@ export function pretDepuisLigne(l: LignePret): Pret {
   const incidents = nombre("incidents");
   const aLHeure = nombre("echeances_a_l_heure");
   const reports = nombre("reports_accordes");
+  const suretes = lireSuretesStockees(l.suretes);
+  const covenants = lireCovenantsStockes(l.covenants);
   return {
     id: idPret(l.id),
     objet,
@@ -62,6 +70,10 @@ export function pretDepuisLigne(l: LignePret): Pret {
     ...(l.version != null ? { version: Number(l.version) } : {}),
     ...(l.mois_jeu_decheance != null ? { dechuAuMois: moisJeu(l.mois_jeu_decheance) } : {}),
     ...(l.montant_exige_centimes != null ? { montantExige: centimes(Number(l.montant_exige_centimes)) } : {}),
+    ...(l.preteur_id ? { preteurId: l.preteur_id } : {}),
+    ...(l.mode === "in_fine" ? { mode: "in_fine" as const } : {}),
+    ...(suretes.length > 0 ? { suretes } : {}),
+    ...(covenants.length > 0 ? { covenants } : {}),
   };
 }
 

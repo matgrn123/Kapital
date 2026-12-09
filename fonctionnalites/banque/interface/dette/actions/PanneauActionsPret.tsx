@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
   evaluerReport,
+  type NoteRisque,
   simulerRemboursementAnticipe,
   montantMinAnticipe,
   type ModeAnticipe,
@@ -42,12 +43,15 @@ export function PanneauActionsPret({
   statutEntreprise,
   mois,
   regles,
+  note,
 }: {
   pret: Pret;
   tresorerie: number;
   statutEntreprise: StatutEntreprise;
   mois: number;
   regles: ReglesRemboursement;
+  /** Note de risque (chantier C) : entre dans l'accord du report. */
+  note?: NoteRisque;
 }) {
   const [volet, setVolet] = useState<Volet>(null);
   const basculer = (v: Exclude<Volet, null>) => setVolet((actuel) => (actuel === v ? null : v));
@@ -68,7 +72,7 @@ export function PanneauActionsPret({
           <VoletAnticipe pret={pret} tresorerie={tresorerie} mois={mois} regles={regles} onFermer={() => setVolet(null)} />
         )}
         {volet === "report" && (
-          <VoletReport pret={pret} statutEntreprise={statutEntreprise} mois={mois} regles={regles} onFermer={() => setVolet(null)} />
+          <VoletReport pret={pret} statutEntreprise={statutEntreprise} mois={mois} regles={regles} note={note} onFermer={() => setVolet(null)} />
         )}
       </div>
     </div>
@@ -244,19 +248,21 @@ export function VoletReport({
   statutEntreprise,
   mois,
   regles,
+  note,
   onFermer,
 }: {
   pret: Pret;
   statutEntreprise: StatutEntreprise;
   mois: number;
   regles: ReglesRemboursement;
+  note?: NoteRisque;
   onFermer: () => void;
 }) {
   const router = useRouter();
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [succes, setSucces] = useState<string | null>(null);
-  const d = useMemo(() => evaluerReport(pret, { mois, statutEntreprise }, regles), [pret, mois, statutEntreprise, regles]);
+  const d = useMemo(() => evaluerReport(pret, { mois, statutEntreprise, ...(note ? { note } : {}) }, regles), [pret, mois, statutEntreprise, regles, note]);
 
   async function confirmer() {
     if (!d.ok) return;

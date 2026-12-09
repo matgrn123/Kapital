@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { evaluerReport } from "@kapital/engine";
 import { chargerContexte, estErreurAction } from "../../../../apps/web/lib/api-helpers";
+import { chargerEmprunteur } from "../validations/emprunteur";
 import { chargerPretDuJoueur } from "./chargerPret";
 import { argumentsOperation, messageErreurOperation, operationReport } from "./operationPret";
 import { reglesRemboursementV1 } from "./reglesRemboursement";
@@ -17,9 +18,16 @@ export async function POST(request: Request) {
   const charge = await chargerPretDuJoueur(ctx, body.pretId);
   if (charge instanceof NextResponse) return charge;
 
+  // Fusion B + C : la note de risque compte dans l'accord du report.
+  const emprunteur = await chargerEmprunteur(ctx.supabaseAdmin, {
+    entrepriseId: ctx.companyId,
+    tresorerie: ctx.companyTresorerie,
+    moisDecouvertConsecutifs: ctx.companyMoisDecouvert,
+    moisCourant: ctx.moisCourant,
+  });
   const decision = evaluerReport(
     charge.pret,
-    { mois: ctx.moisCourant, statutEntreprise: charge.statutEntreprise },
+    { mois: ctx.moisCourant, statutEntreprise: charge.statutEntreprise, note: emprunteur.note },
     reglesRemboursementV1(),
   );
   if (!decision.ok) {

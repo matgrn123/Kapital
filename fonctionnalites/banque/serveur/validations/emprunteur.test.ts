@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   demandeDepuisLigne,
   historiquesDepuisPrets,
+  incidentsDepuisPrets,
   lireCorpsNegociation,
   lireCorpsSignature,
   preteursV1,
@@ -25,8 +26,21 @@ describe("lecture côté serveur des offres (chantier C)", () => {
       [{ loan_id: "p1" }, { loan_id: "p1" }, { loan_id: "p2" }, { loan_id: "ancien" }],
     );
     expect(h).toEqual([
-      { preteurId: "credit_vallee", prets: 2, echeancesPayees: 3 },
-      { preteurId: "fonds_meridien", prets: 1, echeancesPayees: 0 },
+      { preteurId: "credit_vallee", prets: 2, echeancesPayees: 3, incidents: 0 },
+      { preteurId: "fonds_meridien", prets: 1, echeancesPayees: 0, incidents: 0 },
+    ]);
+  });
+
+  it("fusion B + C : les impayés (loans.incidents) comptent pour la note et pour chaque prêteur", () => {
+    const prets = [
+      { id: "p1", capital_restant_centimes: 100, statut: "actif", preteur_id: "credit_vallee", incidents: 2 },
+      { id: "p2", capital_restant_centimes: 100, statut: "actif", preteur_id: "fonds_meridien", incidents: null },
+      { id: "ancien", capital_restant_centimes: 100, statut: "actif", incidents: 1 },
+    ];
+    expect(incidentsDepuisPrets(prets)).toBe(3);
+    expect(historiquesDepuisPrets(prets, [])).toEqual([
+      { preteurId: "credit_vallee", prets: 1, echeancesPayees: 0, incidents: 2 },
+      { preteurId: "fonds_meridien", prets: 1, echeancesPayees: 0, incidents: 0 },
     ]);
   });
 

@@ -1,5 +1,11 @@
 import { chargerParametresV1 } from "@kapital/content";
-import { reglesDetteDepuis, tableauDeBordDette, type TableauDeBordDette } from "@kapital/engine";
+import {
+  DESCRIPTION_SURETES,
+  lireSuretesStockees,
+  reglesDetteDepuis,
+  tableauDeBordDette,
+  type TableauDeBordDette,
+} from "@kapital/engine";
 import { creerClientServeur } from "../../../../apps/web/lib/supabase/server";
 import { EncadreNotion, Message } from "../../../../noyau/interface/ui";
 import { lireDonneesDette } from "../../serveur/dette/lireDette";
@@ -20,8 +26,14 @@ const MOIS_CALENDRIER = 12;
 
 export async function OngletDette({ contexte }: { contexte: ContexteBanque }) {
   let tableau: TableauDeBordDette;
+  /** Garanties données par prêt (chantier D, colonne loans.suretes de 0048), en noms lisibles. */
+  const garanties = new Map<string, string[]>();
   try {
     const supabase = await creerClientServeur();
+    const { data: lignesSuretes } = await supabase.from("loans").select("*").eq("company_id", contexte.entrepriseId);
+    for (const l of (lignesSuretes ?? []) as Array<{ id: string; suretes?: unknown }>) {
+      garanties.set(l.id, lireSuretesStockees(l.suretes).map((x) => DESCRIPTION_SURETES[x.type].nom));
+    }
     const donnees = await lireDonneesDette(supabase, contexte.entrepriseId, contexte.maintenant);
     tableau = tableauDeBordDette(
       { ...donnees, moisCourant: contexte.moisCourant, nbMoisCalendrier: MOIS_CALENDRIER },
@@ -59,7 +71,12 @@ export async function OngletDette({ contexte }: { contexte: ContexteBanque }) {
                 Mes prêts en cours ({enCours.length})
               </h2>
               {enCours.map((etat) => (
-                <CartePret key={etat.pret.id} etat={etat} maintenant={contexte.maintenant} />
+                <CartePret
+                  key={etat.pret.id}
+                  etat={etat}
+                  maintenant={contexte.maintenant}
+                  suretes={garanties.get(etat.pret.id) ?? []}
+                />
               ))}
             </section>
             <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-4">

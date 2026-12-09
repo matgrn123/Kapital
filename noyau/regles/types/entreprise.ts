@@ -154,6 +154,14 @@ export type Pret = {
   /** Mode de remboursement ; absent = amortissable. */
   readonly mode?: "amortissable" | "in_fine";
   // --- fin chantier C
+  // --- Banque, chantier D (garanties) : données à la signature (loans.suretes, loans.covenants).
+  /** Sûretés données (obligatoires et facultatives acceptées). Absent = aucune. */
+  readonly suretes?: readonly import("../../../fonctionnalites/banque/regles/types.js").SureteExigee[];
+  /** Covenants du contrat. Absent = aucun. */
+  readonly covenants?: readonly import("../../../fonctionnalites/banque/regles/types.js").Covenant[];
+  /** Mois consécutifs de manquement à un covenant. Absent = 0. */
+  readonly manquementsCovenants?: number;
+  // --- fin chantier D
 
   // --- Chantier B (banque : remboursement anticipé, report, incidents). Tous facultatifs :
   // absents, le prêt suit son échéancier d'origine (fonctionnalites/banque/decisions/B-remboursement.md).

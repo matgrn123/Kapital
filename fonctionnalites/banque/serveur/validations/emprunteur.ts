@@ -63,7 +63,19 @@ export type DonneesEmprunteur = {
   readonly situation: SituationEmprunteur;
 };
 
-type LignePret = { id: string; capital_restant_centimes: number; statut: string; preteur_id?: string | null };
+type LignePret = {
+  id: string;
+  capital_restant_centimes: number;
+  statut: string;
+  preteur_id?: string | null;
+  /** Impayés en cours (colonne de la migration 0047, chantier B). */
+  incidents?: number | null;
+};
+
+/** Impayés en cours, tous prêts confondus (un prêt en défaut compte pour ses impayés). */
+export function incidentsDepuisPrets(prets: readonly LignePret[]): number {
+  return prets.reduce((s, p) => s + Math.max(0, Number(p.incidents ?? 0)), 0);
+}
 
 /** Historique par prêteur : prêts signés et échéances payées (prêts sans prêteur ignorés). */
 export function historiquesDepuisPrets(
@@ -71,9 +83,14 @@ export function historiquesDepuisPrets(
   echeancesPayees: readonly { loan_id: string }[],
 ): HistoriquePreteur[] {
   const preteurDuPret = new Map(prets.filter((p) => p.preteur_id).map((p) => [p.id, p.preteur_id as string]));
-  const parPreteur = new Map<string, { prets: number; echeancesPayees: number }>();
-  for (const id of new Set(preteurDuPret.values())) parPreteur.set(id, { prets: 0, echeancesPayees: 0 });
-  for (const p of prets) if (p.preteur_id) parPreteur.get(p.preteur_id)!.prets++;
+  const parPreteur = new Map<string, { prets: number; echeancesPayees: number; incidents: number }>();
+  for (const id of new Set(preteurDuPret.values())) parPreteur.set(id, { prets: 0, echeancesPayees: 0, incidents: 0 });
+  for (const p of prets) {
+    if (!p.preteur_id) continue;
+    const h = parPreteur.get(p.preteur_id)!;
+    h.prets++;
+    h.incidents += Math.max(0, Number(p.incidents ?? 0));
+  }
   for (const e of echeancesPayees) {
     const preteur = preteurDuPret.get(e.loan_id);
     if (preteur) parPreteur.get(preteur)!.echeancesPayees++;
@@ -173,7 +190,7 @@ export async function chargerEmprunteur(
       resultat12Mois: compta.resultat12Mois,
       ancienneteMois: compta.ancienneteMois,
       moisDecouvertConsecutifs: a.moisDecouvertConsecutifs,
-      incidentsPaiement: a.incidents ?? 0,
+      incidentsPaiement: a.incidents ?? incidentsDepuisPrets(prets),
     },
     reglesOffresV1().note,
   );

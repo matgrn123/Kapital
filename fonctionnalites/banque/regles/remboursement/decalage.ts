@@ -35,6 +35,6 @@ export function decalerEcheance(p: Pret, ligne: LigneEcheancier): Decalage {
     capitalApres,
     base,
     lignesAvant,
-    lignesApres: lignesDepuisBase(base, p.tauxAnnuel),
+    lignesApres: lignesDepuisBase(base, p.tauxAnnuel, p.mode),
   };
 }
