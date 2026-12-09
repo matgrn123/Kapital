@@ -53,7 +53,11 @@ export function prixDuCanal(produit: ProduitEntreprise, canal: Canal): Centimes 
  * facteurs s'additionnent. 0 sans boutique ouverte : pendant les travaux, aucune demande.
  */
 export function facteurDemandeBoutique(ent: Entreprise, mois: Monde["moisCourant"]): number {
-  return pointsDeVenteOuverts(ent, mois).reduce((s, p) => s + facteurEmplacement(p), 0);
+  // Ticket « Affichage urbain » : les affiches autour d'une boutique y font venir plus de passants.
+  return pointsDeVenteOuverts(ent, mois).reduce(
+    (s, p) => s + facteurEmplacement(p) * (1 + Math.max(0, ent.bonusFrequentationBoutiques?.[p.id] ?? 0)),
+    0,
+  );
 }
 
 function entrepriseVendProduit(

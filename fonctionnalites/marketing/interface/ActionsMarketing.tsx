@@ -3,6 +3,14 @@
 import {
   affichagesAchetes,
   avertissementCoherence,
+  campagneAffichage,
+  contactsParJour,
+  effetAffichage,
+  NOMS_RESEAUX_AFFICHAGE,
+  RESEAUX_AFFICHAGE,
+  verifierCampagneAffichage,
+  type ReglesAffichage,
+  type ReseauAffichage,
   effetReseaux,
   malusPromotionExcessive,
   porteeCampagne,
@@ -71,6 +79,13 @@ export type ContexteReseaux = {
   readonly produitsEnLigne: number;
 };
 
+/** Ce que la page sait de l'affichage urbain (ticket « Affichage urbain »). */
+export type ContexteAffichage = {
+  readonly regles: ReglesAffichage;
+  /** Une boutique est ouverte : on peut afficher autour d'elle. */
+  readonly boutiqueOuverte: boolean;
+};
+
 function facteur(x: number): string {
   return `×${x.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
@@ -100,6 +115,7 @@ export function ActionsMarketing({
   coherenceParMessage,
   reglesCoherence,
   reseaux,
+  affichage,
 }: {
   tresorerie: number;
   /** Jauges estimées (milieu de la tranche que le joueur connaît), pas les valeurs exactes. */
@@ -117,6 +133,7 @@ export function ActionsMarketing({
   coherenceParMessage: Readonly<Record<MessageCampagne, number>> | null;
   reglesCoherence: ReglesCoherence;
   reseaux: ContexteReseaux;
+  affichage: ContexteAffichage;
 }) {
   const router = useRouter();
   const [action, setAction] = useState<TypeActionMarketing>("publicite");
@@ -134,7 +151,23 @@ export function ActionsMarketing({
   const [confirmePour, setConfirmePour] = useState<number | null>(null);
 
   // La saisie directe permet les centimes (12,50 €) : on arrondit au centime entier.
-  const montantCentimes = Math.round(Math.min(Math.max(euros, bornes.min), bornes.max) * 100);
+  // Affichage urbain : le joueur choisit réseau, affiches, semaines ; le prix en découle.
+  const premierReseau = RESEAUX_AFFICHAGE.find((x) => etape >= affichage.regles.reseaux[x].etapeMinimum) ?? "abribus";
+  const [reseauAff, setReseauAff] = useState<ReseauAffichage>(premierReseau);
+  const [affiches, setAffiches] = useState<number>(affichage.regles.reseaux[premierReseau].affichesMin);
+  const [semaines, setSemaines] = useState<number>(1);
+  const [reservee, setReservee] = useState<boolean>(true);
+  const [autourBoutique, setAutourBoutique] = useState<boolean>(false);
+  const choixAffichage = { reseau: reseauAff, affiches, semaines, reservee };
+  const campagne = campagneAffichage(choixAffichage, affichage.regles);
+  const regleAffichage = verifierCampagneAffichage(choixAffichage, etape, affichage.regles);
+  const montantSaisi = Math.round(Math.min(Math.max(euros, bornes.min), bornes.max) * 100);
+  const montantCentimes = action === "affichage_metro" ? campagne.prix : montantSaisi;
+  function choisirReseau(x: ReseauAffichage) {
+    setReseauAff(x);
+    const rr = affichage.regles.reseaux[x];
+    setAffiches((a) => Math.min(rr.affichesMax, Math.max(rr.affichesMin, a)));
+  }
   // Réseaux sociaux : le budget achète des affichages au prix du mois, et les campagnes du mois
   // s'additionnent avant l'effet (mêmes règles du moteur que le serveur).
   const montantReseaux = Math.max(montantCentimes, coefficients.actions.reseaux_sociaux.montantMinimum);
@@ -152,6 +185,7 @@ export function ActionsMarketing({
       ),
     [montantReseaux, reseaux, coefficients],
   );
+  const effetAffTuile = effetAffichage(campagne.contacts, reseauAff, affichage.regles);
   const effetsBruts = useMemo(
     () => effetsMarketing({ montant: montantCentimes, marque, coefficients }),
     [montantCentimes, marque, coefficients],
@@ -160,18 +194,24 @@ export function ActionsMarketing({
     const apres = { n: borner(marque.notoriete + effetRs.deltaNotoriete), d: borner(marque.desirabilite + effetRs.deltaDesirabilite) };
     return {
       ...effetsBruts,
+      affichage_metro: {
+        ...effetsBruts.affichage_metro,
+        notoriete: borner(marque.notoriete + effetAffTuile.deltaNotoriete) - marque.notoriete,
+        desirabilite: borner(marque.desirabilite + effetAffTuile.deltaDesirabilite) - marque.desirabilite,
+        sousMinimum: undefined,
+      },
       reseaux_sociaux: {
         ...effetsBruts.reseaux_sociaux,
         notoriete: apres.n - marque.notoriete,
         desirabilite: apres.d - marque.desirabilite,
       },
     };
-  }, [effetsBruts, effetRs, marque]);
+  }, [effetsBruts, effetRs, marque, effetAffTuile]);
   const apercuBrut = useMemo(
     () => apercuMarketing({ action, montant: montantCentimes, tresorerie, marque, coefficients, etape }),
     [action, montantCentimes, tresorerie, marque, coefficients, etape],
   );
-  const apercu = useMemo(() => {
+  const apercuRs = useMemo(() => {
     if (!apercuBrut.ok || action !== "reseaux_sociaux") return apercuBrut;
     const apres = {
       notoriete: borner(marque.notoriete + effetRs.deltaNotoriete),
@@ -179,6 +219,20 @@ export function ActionsMarketing({
     };
     return { ...apercuBrut, apres, apresMin: apres, apresMax: apres, affichages: null };
   }, [apercuBrut, action, marque, effetRs]);
+  const effetAff = effetAffichage(campagne.contacts, reseauAff, affichage.regles);
+  const apercuAffiche =
+    action === "affichage_metro" && apercuBrut.ok
+      ? !regleAffichage.ok
+        ? ({ ok: false as const, message: regleAffichage.message })
+        : (() => {
+            const apres = {
+              notoriete: borner(marque.notoriete + effetAff.deltaNotoriete),
+              desirabilite: borner(marque.desirabilite + effetAff.deltaDesirabilite),
+            };
+            return { ...apercuBrut, apres, apresMin: apres, apresMax: apres, affichages: null };
+          })()
+      : apercuRs;
+  const apercu = apercuAffiche;
   const libelle = ACTIONS.find((a) => a.type === action)?.libelle ?? "";
   const avertissement = confirmationDepense(montantCentimes, tresorerie);
   const attendConfirmation = avertissement !== null && confirmePour !== montantCentimes;
@@ -208,7 +262,12 @@ export function ActionsMarketing({
       const reponse = await fetch("/api/actions/action-marketing", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ type: action, montantCentimes, message }),
+        body: JSON.stringify({
+          type: action,
+          montantCentimes,
+          message,
+          ...(action === "affichage_metro" ? { affichage: { ...choixAffichage, autourBoutique } } : {}),
+        }),
       });
       const data = (await reponse.json().catch(() => ({}))) as {
         error?: string;
@@ -310,6 +369,24 @@ export function ActionsMarketing({
         )}
       </section>
 
+      {action === "affichage_metro" ? (
+        <PanneauAffichage
+          regles={affichage.regles}
+          etape={etape}
+          reseau={reseauAff}
+          choisirReseau={choisirReseau}
+          affiches={affiches}
+          setAffiches={setAffiches}
+          semaines={semaines}
+          setSemaines={setSemaines}
+          reservee={reservee}
+          setReservee={setReservee}
+          boutiqueOuverte={affichage.boutiqueOuverte}
+          autourBoutique={autourBoutique}
+          setAutourBoutique={setAutourBoutique}
+          campagne={campagne}
+        />
+      ) : (
       <Curseur
         libelle="Budget"
         valeur={montantCentimes}
@@ -320,6 +397,7 @@ export function ActionsMarketing({
         saisie="euros"
         aide={`Trésorerie disponible : ${formaterEuros(tresorerie)} €. L'effet de chaque action au budget choisi s'affiche sur sa tuile.`}
       />
+      )}
 
       {apercu.ok ? (
         <div className="flex flex-col gap-3">
@@ -455,5 +533,109 @@ function PorteeReseaux({ portee, reseaux }: { portee: ReturnType<typeof porteeCa
         en quelques semaines
       </Ligne>
     </>
+  );
+}
+
+/** Choix d'une campagne d'affichage : réseau, affiches, semaines, réservation, boutique. */
+function PanneauAffichage(p: {
+  regles: ReglesAffichage;
+  etape: number;
+  reseau: ReseauAffichage;
+  choisirReseau: (r: ReseauAffichage) => void;
+  affiches: number;
+  setAffiches: (n: number) => void;
+  semaines: number;
+  setSemaines: (n: number) => void;
+  reservee: boolean;
+  setReservee: (b: boolean) => void;
+  boutiqueOuverte: boolean;
+  autourBoutique: boolean;
+  setAutourBoutique: (b: boolean) => void;
+  campagne: ReturnType<typeof campagneAffichage>;
+}) {
+  const rr = p.regles.reseaux[p.reseau];
+  const semainesPossibles = Array.from({ length: p.regles.semainesMax }, (_, i) => i + 1);
+  return (
+    <section className="flex flex-col gap-3">
+      <SurTitre>Ta campagne d&apos;affichage</SurTitre>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {RESEAUX_AFFICHAGE.map((x) => {
+          const r = p.regles.reseaux[x];
+          const verrou = p.etape < r.etapeMinimum;
+          return (
+            <Choix
+              key={x}
+              actif={x === p.reseau}
+              onClick={() => p.choisirReseau(x)}
+              desactive={verrou}
+              titre={NOMS_RESEAUX_AFFICHAGE[x]}
+              prix={
+                verrou
+                  ? `se débloque à l'étape ${r.etapeMinimum}`
+                  : `${formaterEuros(r.prixAfficheSemaine)} € l'affiche par semaine`
+              }
+            >
+              environ {r.contactsAfficheSemaine.toLocaleString("fr-FR")} passants par affiche et par semaine
+            </Choix>
+          );
+        })}
+      </div>
+      <Curseur
+        libelle="Nombre d'affiches"
+        valeur={p.affiches}
+        min={rr.affichesMin}
+        max={rr.affichesMax}
+        pas={1}
+        onChange={(n) => p.setAffiches(Math.round(n))}
+        saisie="nombre"
+        unite="affiches"
+      />
+      <div className="flex flex-col gap-1">
+        <span className="text-[0.85rem] font-semibold">Durée</span>
+        <div className="grid grid-cols-4 gap-2">
+          {semainesPossibles.map((n) => (
+            <Choix key={n} actif={n === p.semaines} onClick={() => p.setSemaines(n)} titre={`${n} semaine${n > 1 ? "s" : ""}`} />
+          ))}
+        </div>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Choix
+          actif={p.reservee}
+          onClick={() => p.setReservee(true)}
+          titre="Réserver pour le mois prochain"
+          prix="les meilleurs emplacements"
+        >
+          Tu paies maintenant, la campagne démarre au début du mois prochain.
+        </Choix>
+        <Choix
+          actif={!p.reservee}
+          onClick={() => p.setReservee(false)}
+          titre="Tout de suite"
+          prix={`${Math.round(p.regles.malusDerniereMinute * 100)} % de passants en moins`}
+        >
+          Il ne reste que les emplacements dont personne n&apos;a voulu.
+        </Choix>
+      </div>
+      {p.boutiqueOuverte && (
+        <Choix
+          actif={p.autourBoutique}
+          onClick={() => p.setAutourBoutique(!p.autourBoutique)}
+          titre="Afficher autour de ma boutique"
+          prix={`jusqu'à +${Math.round(p.regles.bonusBoutiquePlafond * 100)} % de passants dans ta boutique`}
+        >
+          Les affiches sont posées dans le quartier : plus de monde passe la porte pendant le mois de la campagne.
+        </Choix>
+      )}
+      <div>
+        <Ligne libelle="Prix de la campagne">{formaterEuros(p.campagne.prix)} €</Ligne>
+        <Ligne libelle="Passants qui verront tes affiches">
+          environ {p.campagne.contacts.toLocaleString("fr-FR")} (≈ {contactsParJour(p.campagne.contacts, p.semaines).toLocaleString("fr-FR")} par jour)
+        </Ligne>
+        <Ligne libelle="Coût pour 1 000 passants">
+          {(p.campagne.coutPourMilleContacts / 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} €
+        </Ligne>
+        <Ligne libelle="Quand l'effet arrive">{p.reservee ? "au début du mois prochain" : "tout de suite"}</Ligne>
+      </div>
+    </section>
   );
 }

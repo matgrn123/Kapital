@@ -43,7 +43,7 @@ export const NOMS_ACTIONS_MARKETING: Readonly<Record<ActionMarketing, string>> =
   influenceur_nano: "un petit influenceur",
   influenceur_micro: "un influenceur moyen",
   influenceur_macro: "un gros influenceur",
-  affichage_metro: "l'affichage dans le métro",
+  affichage_metro: "l'affichage urbain",
   agence_publicite: "une agence de publicité",
 };
 

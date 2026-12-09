@@ -49,6 +49,10 @@ import {
 } from "./port.js";
 import { chargerScoreEsg } from "../../../fonctionnalites/marketing/serveur/esg.js";
 import { chargerClientsRecuperes } from "../../../fonctionnalites/marketing/serveur/disponibilite.js";
+import {
+  chargerBonusAffichageBoutiques,
+  chargerCampagnesReservees,
+} from "../../../fonctionnalites/marketing/serveur/affichage.js";
 import { enregistrerEvenementsSupabase } from "../../../fonctionnalites/autres/actualites/serveur/supabase.js";
 import type { EvenementJournal } from "../../../fonctionnalites/autres/actualites/serveur/types.js";
 
@@ -638,6 +642,8 @@ export class StockageSupabase implements StockageMonde {
       chargerBatimentsV1(),
       debutReelMs,
     );
+    // Ticket « Affichage urbain » : affiches autour d'une boutique ce mois-ci (migration 0051).
+    const bonusBoutiques = await chargerBonusAffichageBoutiques(this.supabase, companyId, moisEnCours, pointsDeVente);
 
     const entreprise: Entreprise = {
       id: idEntreprise(company.id),
@@ -710,6 +716,7 @@ export class StockageSupabase implements StockageMonde {
       })),
       ...(pointsDeVente.length > 0 ? { pointsDeVente } : {}),
       ...(Object.keys(recuperes).length > 0 ? { clientsRecuperes: recuperes } : {}),
+      ...(Object.keys(bonusBoutiques).length > 0 ? { bonusFrequentationBoutiques: bonusBoutiques } : {}),
     };
     return { entreprise, cumul: etat?.cumul ?? null };
   }
@@ -932,6 +939,8 @@ export class StockageSupabase implements StockageMonde {
             message: l.message as ScandaleRevele["message"],
             montantCampagne: centimes(Number(l.montant_centimes)),
           }));
+    // Ticket « Affichage urbain » : campagnes réservées qui démarrent le mois suivant (0051).
+    const campagnesReservees = await chargerCampagnesReservees(this.supabase, companyId, moisEnCours);
     return {
       tvaAPayerCeMois: centimes(
         tvaRestantDue(lignesTva.map((l) => ({ sens: l.sens, montant: Number(l.montant_centimes) }))),
@@ -948,6 +957,7 @@ export class StockageSupabase implements StockageMonde {
           }
         : {}),
       ...(scandales.length > 0 ? { scandales } : {}),
+      ...(campagnesReservees.length > 0 ? { campagnesReservees } : {}),
     };
   }
 

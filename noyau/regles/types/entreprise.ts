@@ -252,4 +252,9 @@ export type Entreprise = {
    * pièces par mois et par produit (vente en ligne). Recalculé au chargement, jamais enregistré.
    */
   readonly clientsRecuperes?: Readonly<Record<string, number>>;
+  /**
+   * Ticket « Affichage urbain » : hausse de fréquentation de chaque boutique (clé : identifiant du
+   * point de vente) grâce aux affiches autour, ce mois-ci. 0,2 = 20 % de passants en plus.
+   */
+  readonly bonusFrequentationBoutiques?: Readonly<Record<string, number>>;
 };

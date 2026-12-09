@@ -8,3 +8,4 @@ export * from "./disponibilite.js";
 export * from "./effetVentes.js";
 export * from "./coherence.js";
 export * from "./reseauxSociaux.js";
+export * from "./affichage.js";

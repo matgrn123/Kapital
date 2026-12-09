@@ -477,6 +477,33 @@ export function cloturerMois(
     },
   };
 
+  // Ticket « Affichage urbain » : les campagnes réservées pour le mois suivant démarrent ; leur
+  // effet, calculé à la réservation, s'ajoute à la marque (bornée de 0 à 100).
+  for (const c of donnees.campagnesReservees ?? []) {
+    const borne = (x: number) => Math.max(0, Math.min(100, x));
+    const image = c.image
+      ? {
+          luxe: borne((ent.marque.image?.luxe ?? 0) + c.image.luxe),
+          tendance: borne((ent.marque.image?.tendance ?? 0) + c.image.tendance),
+          ethique: borne((ent.marque.image?.ethique ?? 0) + c.image.ethique),
+          prixBas: borne((ent.marque.image?.prixBas ?? 0) + c.image.prixBas),
+        }
+      : ent.marque.image;
+    ent = {
+      ...ent,
+      marque: {
+        ...ent.marque,
+        notoriete: borne(ent.marque.notoriete + c.deltaNotoriete),
+        desirabilite: borne(ent.marque.desirabilite + c.deltaDesirabilite),
+        ...(image ? { image } : {}),
+      },
+    };
+    explications.push({
+      cle: `affichage_reserve_${c.id}`,
+      message: `Ta campagne d'affichage réservée commence : notoriété +${Math.round(c.deltaNotoriete * 10) / 10}, désirabilité +${Math.round(c.deltaDesirabilite * 10) / 10}`,
+    });
+  }
+
   // Mise à jour de l'état de l'entreprise
   ent = incrementerAnciennete(ent);
   ent = { ...ent, tresorerie: tresorerieFin, statut: nouveauStatut };

@@ -22,6 +22,14 @@ import {
   notorieteApresCampagne,
   porteeCampagne,
   reglesReseauxDepuisParametres,
+  campagneAffichage,
+  effetAffichage,
+  effetImage,
+  estReseauAffichage,
+  montantEquivalentAffichage,
+  reglesAffichageDepuisParametres,
+  verifierCampagneAffichage,
+  type ChoixAffichage,
 } from "@kapital/engine";
 import { chargerScoreEsg } from "../esg";
 import { COMPTE_MARKETING, estActionMarketing, marqueApresAction } from "../../../../apps/web/lib/marketing";
@@ -47,6 +55,8 @@ export async function POST(request: Request) {
     type?: string;
     montantCentimes?: number;
     message?: string;
+    /** Ticket « Affichage urbain » : la campagne choisie (le prix en découle). */
+    affichage?: { reseau?: string; affiches?: number; semaines?: number; reservee?: boolean; autourBoutique?: boolean };
   };
   // Ticket « Cohérence » : message choisi en un clic ; sans message (ancien écran), « tendance ».
   const message = body.message === undefined ? "tendance" : body.message;
@@ -54,9 +64,45 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Message de campagne inconnu." }, { status: 400 });
   }
   const type = body.type ?? "";
-  const montant = body.montantCentimes ?? 0;
+  let montant = body.montantCentimes ?? 0;
   if (!estActionMarketing(type)) {
     return NextResponse.json({ error: "Type d'action inconnu." }, { status: 400 });
+  }
+  // Ticket « Affichage urbain » : réseau, affiches, semaines ; le prix est calculé par le moteur.
+  const reglesAffichage = reglesAffichageDepuisParametres(chargerParametresV1());
+  let choixAffichage: ChoixAffichage | null = null;
+  let boutiqueVisee: string | null = null;
+  if (type === "affichage_metro") {
+    const a = body.affichage ?? {};
+    if (!estReseauAffichage(a.reseau)) {
+      return NextResponse.json({ error: "Choisis un réseau d'affichage." }, { status: 400 });
+    }
+    choixAffichage = {
+      reseau: a.reseau,
+      affiches: Number(a.affiches),
+      semaines: Number(a.semaines),
+      reservee: a.reservee === true,
+    };
+    const regle = verifierCampagneAffichage(choixAffichage, ctx.companyEtape, reglesAffichage);
+    if (!regle.ok) {
+      return NextResponse.json(
+        { error: regle.message, code: regle.code },
+        { status: regle.code === "etape_insuffisante" ? 403 : 400 },
+      );
+    }
+    montant = campagneAffichage(choixAffichage, reglesAffichage).prix;
+    if (a.autourBoutique === true) {
+      const { data: pdv } = await ctx.supabaseAdmin
+        .from("points_de_vente")
+        .select("id")
+        .eq("company_id", ctx.companyId)
+        .eq("statut", "actif")
+        .maybeSingle();
+      if (!pdv) {
+        return NextResponse.json({ error: "Tu n'as pas de boutique ouverte autour de laquelle afficher." }, { status: 400 });
+      }
+      boutiqueVisee = (pdv as { id: string }).id;
+    }
   }
   if (!Number.isInteger(montant) || montant <= 0) {
     return NextResponse.json({ error: "Montant invalide." }, { status: 400 });
@@ -173,6 +219,33 @@ export async function POST(request: Request) {
     notorieteReseaux = apres.notorieteReseaux;
     nouvelleDesi = Math.max(0, Math.min(100, desi0 + effet.deltaDesirabilite));
   }
+  // Affichage : l'effet suit les contacts. Réservée, la campagne démarre le mois suivant : la marque
+  // ne bouge pas maintenant, l'effet est enregistré et appliqué à la clôture de ce mois.
+  const campagne = choixAffichage ? campagneAffichage(choixAffichage, reglesAffichage) : null;
+  let effetReserve: { notoriete: number; desirabilite: number; image: unknown } | null = null;
+  if (choixAffichage && campagne) {
+    const effet = effetAffichage(campagne.contacts, choixAffichage.reseau, reglesAffichage, aleaEffectif);
+    if (choixAffichage.reservee) {
+      nouvelleNoto = noto0;
+      nouvelleDesi = desi0;
+      effetReserve = {
+        notoriete: effet.deltaNotoriete,
+        desirabilite: effet.deltaDesirabilite,
+        image: effetImage(
+          {
+            action: "affichage_metro",
+            montant: montantEquivalentAffichage(campagne.contacts, reglesAffichage),
+            alea: aleaEffectif,
+          },
+          reglesImageDepuisParametres(params),
+          coefficients,
+        ),
+      };
+    } else {
+      nouvelleNoto = Math.max(0, Math.min(100, noto0 + effet.deltaNotoriete));
+      nouvelleDesi = Math.max(0, Math.min(100, desi0 + effet.deltaDesirabilite));
+    }
+  }
 
   // Promotions trop fréquentes : au-delà du seuil sur la fenêtre (mois en cours compris), chaque
   // nouvelle promotion coûte des points de désirabilité en plus (ticket « Désirabilité », 8 déc.).
@@ -214,6 +287,17 @@ export async function POST(request: Request) {
     .from("marketing_actions")
     .update({ message, coherence: niveauCoherence, mois_jeu: ctx.moisCourant, mois_scandale: moisScandale })
     .eq("id", (actionCreee as { id: string }).id);
+  // Affichage (migration 0051) : détail, mois où la campagne agit, effet réservé. Non bloquant.
+  if (choixAffichage && campagne) {
+    await ctx.supabaseAdmin
+      .from("marketing_actions")
+      .update({
+        details: { ...choixAffichage, contacts: campagne.contacts, ...(boutiqueVisee ? { boutique: boutiqueVisee } : {}) },
+        mois_effet: choixAffichage.reservee ? ctx.moisCourant + 1 : ctx.moisCourant,
+        ...(effetReserve ? { effet_reserve: effetReserve } : {}),
+      })
+      .eq("id", (actionCreee as { id: string }).id);
+  }
 
   // Mise à jour de la marque
   const { error: errBrand } = await ctx.supabaseAdmin
@@ -237,7 +321,16 @@ export async function POST(request: Request) {
   const imageApres = fluxImage(
     imageAvant,
     0,
-    [{ action: type, montant: centimes(montant), alea: aleaEffectif }],
+    // Affichage : l'image suit les contacts (montant équivalent) ; réservée, elle attend la clôture.
+    effetReserve
+      ? []
+      : [
+          {
+            action: type,
+            montant: campagne ? montantEquivalentAffichage(campagne.contacts, reglesAffichage) : centimes(montant),
+            alea: aleaEffectif,
+          },
+        ],
     null,
     reglesImageDepuisParametres(params),
     coefficients,
@@ -278,5 +371,6 @@ export async function POST(request: Request) {
     coherence: niveauCoherence,
     multiplicateur,
     ...(portee ? { portee } : {}),
+    ...(campagne ? { campagne, reservee: choixAffichage?.reservee === true } : {}),
   });
 }

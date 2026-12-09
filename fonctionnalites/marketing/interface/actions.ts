@@ -40,8 +40,8 @@ export const ACTIONS: ReadonlyArray<{ type: TypeActionMarketing; libelle: string
   },
   {
     type: "affichage_metro",
-    libelle: "Affichage dans le métro",
-    desc: "100 affiches pendant une semaine : énormément de monde voit ta marque.",
+    libelle: "Affichage urbain",
+    desc: "Abribus, métro ou grands panneaux : tu choisis le nombre d'affiches et de semaines. Réserve à l'avance pour les bons emplacements.",
     famille: "grands_medias",
   },
   {

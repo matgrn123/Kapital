@@ -28,6 +28,7 @@ import {
   affichagesAchetes,
   effacerNotorieteReseaux,
   reglesReseauxDepuisParametres,
+  reglesAffichageDepuisParametres,
 } from "@kapital/engine";
 import { Carte, EncadreNotion, EnTete, FilRouge, Tableau, Vide } from "../../../noyau/interface/ui";
 import { COMPTE_MARKETING, estActionMarketing } from "../../../apps/web/lib/marketing";
@@ -92,6 +93,13 @@ export default async function PageMarketing() {
       .eq("company_id", entreprise.id),
     supabase.from("products").select("id, nom"),
   ]);
+  // Affichage urbain : une boutique ouverte permet d'afficher autour d'elle.
+  const { data: boutiqueActive } = await supabase
+    .from("points_de_vente")
+    .select("id")
+    .eq("company_id", entreprise.id)
+    .eq("statut", "actif")
+    .maybeSingle();
   const { data: stocks } = await supabase
     .from("product_stock")
     .select("product_id, quantite_pieces")
@@ -291,6 +299,7 @@ export default async function PageMarketing() {
               coherenceParMessage={coherenceParMessage}
               reglesCoherence={reglesCoherence}
               reseaux={{ regles: reglesReseaux, moisCourant, dejaAffichages, produitsEnLigne }}
+              affichage={{ regles: reglesAffichageDepuisParametres(params), boutiqueOuverte: Boolean(boutiqueActive) }}
             />
           </Carte>
 

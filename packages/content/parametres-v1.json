@@ -318,16 +318,16 @@
     "date": "2026-11-25"
   },
   "marketing_montant_min_affichage_metro": {
-    "valeur": 1300000,
+    "valeur": 250000,
     "unite": "centimes",
-    "source": "Environ 13 000 € pour 100 affiches pendant 7 jours dans le métro parisien (source non officielle : la grille de Mediatransports, régie du métro, n'est pas publique), hypothèse de jeu, à valider",
-    "date": "2026-11-25"
+    "source": "Environ 13 000 € pour 100 affiches pendant 7 jours dans le métro parisien (source non officielle : la grille de Mediatransports, régie du métro, n'est pas publique), hypothèse de jeu, à valider ; abaissé à 2 500 € le 2026-12-09 (ticket « Affichage urbain » : plus petite campagne possible, 10 abribus pendant une semaine)",
+    "date": "2026-12-09"
   },
   "marketing_etape_min_affichage_metro": {
-    "valeur": 2,
+    "valeur": 1,
     "unite": "etape",
-    "source": "hypothèse de jeu, à valider : l'affichage dans le métro demande un budget d'entreprise installée, proposé à partir de l'étape 2 (docs/plan-architecture-entreprise.md section 1 pour les étapes)",
-    "date": "2026-11-25"
+    "source": "hypothèse de jeu, à valider : l'affichage dans le métro demande un budget d'entreprise installée, proposé à partir de l'étape 2 (docs/plan-architecture-entreprise.md section 1 pour les étapes) ; abaissé à 1 le 2026-12-09 (ticket « Affichage urbain » : l'action devient l'affichage urbain, les abribus se débloquent à l'étape 1 ; chaque réseau a sa propre étape, affichage_*_etape_min)",
+    "date": "2026-12-09"
   },
   "marketing_k_notoriete_agence_publicite": {
     "valeur": 2,
@@ -1425,6 +1425,144 @@
     "valeur": 1.4,
     "unite": "par_mois",
     "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 3 ; vitesse d'effacement de la notoriété éphémère des réseaux : e^(−1,4 t), soit la moitié perdue en environ 15 jours de jeu ; choix de conception, à calibrer",
+    "date": "2026-12-09"
+  },
+  "affichage_abribus_prix_affiche_semaine": {
+    "valeur": 25000,
+    "unite": "centimes",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; prix d'une affiche pendant une semaine, faces d'abribus (mobilier urbain 2 m²), ordre de grandeur des tarifs publics des régies : 200 à 300 € la face par semaine ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "affichage_abribus_contacts_affiche_semaine": {
+    "valeur": 60000,
+    "unite": "contacts",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; passants qui voient une affiche en une semaine sur un bon emplacement (abribus), soit un coût pour 1 000 contacts de l'ordre de 3 à 5 €, comme les mesures d'audience de l'affichage ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "affichage_abribus_etape_min": {
+    "valeur": 1,
+    "unite": "etape",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; réponse de Mathieu : abribus dès l'étape 1, métro et grands panneaux à l'étape 2",
+    "date": "2026-12-09"
+  },
+  "affichage_abribus_affiches_min": {
+    "valeur": 10,
+    "unite": "affiches",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; plus petite campagne vendue par la régie (abribus) ; choix de conception",
+    "date": "2026-12-09"
+  },
+  "affichage_abribus_affiches_max": {
+    "valeur": 500,
+    "unite": "affiches",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; plus grande campagne possible (abribus) ; choix de conception",
+    "date": "2026-12-09"
+  },
+  "affichage_metro_prix_affiche_semaine": {
+    "valeur": 13000,
+    "unite": "centimes",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; prix d'une affiche pendant une semaine, affiches de couloir du métro (2 m²), même prix que l'ancienne action : 100 affiches pendant une semaine pour 13 000 € ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "affichage_metro_contacts_affiche_semaine": {
+    "valeur": 35000,
+    "unite": "contacts",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; passants qui voient une affiche en une semaine sur un bon emplacement (le métro), soit un coût pour 1 000 contacts de l'ordre de 3 à 5 €, comme les mesures d'audience de l'affichage ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "affichage_metro_etape_min": {
+    "valeur": 2,
+    "unite": "etape",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; réponse de Mathieu : abribus dès l'étape 1, métro et grands panneaux à l'étape 2",
+    "date": "2026-12-09"
+  },
+  "affichage_metro_affiches_min": {
+    "valeur": 50,
+    "unite": "affiches",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; plus petite campagne vendue par la régie (le métro) ; choix de conception",
+    "date": "2026-12-09"
+  },
+  "affichage_metro_affiches_max": {
+    "valeur": 1000,
+    "unite": "affiches",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; plus grande campagne possible (le métro) ; choix de conception",
+    "date": "2026-12-09"
+  },
+  "affichage_grands_panneaux_prix_affiche_semaine": {
+    "valeur": 40000,
+    "unite": "centimes",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; prix d'une affiche pendant une semaine, panneaux 4 × 3 m en bord de route, ordre de grandeur des tarifs publics : 300 à 500 € le panneau par semaine ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "affichage_grands_panneaux_contacts_affiche_semaine": {
+    "valeur": 80000,
+    "unite": "contacts",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; passants qui voient une affiche en une semaine sur un bon emplacement (les grands panneaux), soit un coût pour 1 000 contacts de l'ordre de 3 à 5 €, comme les mesures d'audience de l'affichage ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "affichage_grands_panneaux_etape_min": {
+    "valeur": 2,
+    "unite": "etape",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; réponse de Mathieu : abribus dès l'étape 1, métro et grands panneaux à l'étape 2",
+    "date": "2026-12-09"
+  },
+  "affichage_grands_panneaux_affiches_min": {
+    "valeur": 10,
+    "unite": "affiches",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; plus petite campagne vendue par la régie (les grands panneaux) ; choix de conception",
+    "date": "2026-12-09"
+  },
+  "affichage_grands_panneaux_affiches_max": {
+    "valeur": 300,
+    "unite": "affiches",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; plus grande campagne possible (les grands panneaux) ; choix de conception",
+    "date": "2026-12-09"
+  },
+  "affichage_abribus_k_notoriete": {
+    "valeur": 2.4,
+    "unite": "coefficient",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; effet des abribus sur la notoriété, un peu moins que le métro (2,6) ; à calibrer",
+    "date": "2026-12-09"
+  },
+  "affichage_abribus_k_desirabilite": {
+    "valeur": 0.5,
+    "unite": "coefficient",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; effet des abribus sur la désirabilité ; à calibrer",
+    "date": "2026-12-09"
+  },
+  "affichage_grands_panneaux_k_notoriete": {
+    "valeur": 2.8,
+    "unite": "coefficient",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; effet des grands panneaux sur la notoriété (grand format, vu de loin) ; à calibrer",
+    "date": "2026-12-09"
+  },
+  "affichage_grands_panneaux_k_desirabilite": {
+    "valeur": 0.4,
+    "unite": "coefficient",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; effet des grands panneaux sur la désirabilité (moins soigné que le métro) ; à calibrer",
+    "date": "2026-12-09"
+  },
+  "affichage_cpm_reference": {
+    "valeur": 400,
+    "unite": "centimes",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; valeur de 1 000 contacts pour calculer l'effet d'une campagne (4 €, coût moyen de l'affichage pour 1 000 contacts) ; à calibrer",
+    "date": "2026-12-09"
+  },
+  "affichage_semaines_max": {
+    "valeur": 4,
+    "unite": "semaines",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; une campagne dure de 1 à 4 semaines (les régies vendent à la semaine) ; choix de conception",
+    "date": "2026-12-09"
+  },
+  "affichage_malus_derniere_minute": {
+    "valeur": 0.3,
+    "unite": "ratio",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 2 (réservation à l'avance) ; sans réservation, il ne reste que les moins bons emplacements : 30 % de contacts en moins ; choix de conception, à calibrer",
+    "date": "2026-12-09"
+  },
+  "affichage_bonus_boutique_plafond": {
+    "valeur": 0.5,
+    "unite": "ratio",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 1 (affichage près de la boutique) ; hausse maximale de la fréquentation d'une boutique grâce aux affiches autour (+50 %) ; choix de conception, à calibrer",
     "date": "2026-12-09"
   }
 }
