@@ -11,6 +11,7 @@ import {
   pasTerminesDepuis,
   positionDuPasAbsolu,
   simulerPas,
+  type BilanGarantiesMois,
   type BilanPretsMois,
   type ConfigTemps,
   type CumulMois,
@@ -287,7 +288,7 @@ async function traiterLot(
   let entreprise: Entreprise = etat.entreprise;
   const ecritures: EcritureComptable[] = [];
   let moisDecouvertConsecutifs: number | null = null;
-  let bilanPrets: BilanPretsMois | undefined;
+  let bilanPrets: (BilanPretsMois & { readonly garanties?: BilanGarantiesMois }) | undefined;
   const evenements: EvenementJournal[] = [];
 
   for (let k = 0; k < nb; k++) {
@@ -343,6 +344,9 @@ async function traiterLot(
       ? { echeanciersModifies: bilanPrets.echeanciersModifies }
       : {}),
     ...(bilanPrets && bilanPrets.evenements.length > 0 ? { evenementsPrets: bilanPrets.evenements } : {}),
+    ...(bilanPrets?.garanties && garantiesAEnregistrer(bilanPrets.garanties)
+      ? { garantiesPrets: bilanPrets.garanties }
+      : {}),
     commandesMatiereLivrees: livraisons.matiere.map((l) => l.id),
     ordresFaconnierLivres: livraisons.faconniers.map((l) => l.id),
     cumul,
@@ -359,4 +363,14 @@ async function traiterLot(
       console.error(`[avance] journal ${companyId} : ${message}`);
     }
   }
+}
+
+/** Fusion B + D : le lot ne porte les garanties que s'il y a quelque chose à enregistrer. */
+function garantiesAEnregistrer(g: BilanGarantiesMois): boolean {
+  return (
+    g.constatsCovenants.length > 0 ||
+    g.appelsSuretes.length > 0 ||
+    g.changementsLocaux.length > 0 ||
+    g.changementsPointsDeVente.length > 0
+  );
 }

@@ -18,6 +18,25 @@ export type EvenementImpaye = {
   readonly penalite: number;
 };
 
+/** Fusion B + D : déchéance enregistrée (evenements_prets, type « decheance »). */
+export type EvenementDecheance = {
+  readonly pretId: string;
+  readonly motif: "impayes" | "covenants";
+  /** Prélevé sur le compte, jamais sous zéro. */
+  readonly preleve: number;
+  /** Créance du prêteur après le prélèvement, avant les garanties. */
+  readonly resteDu: number;
+};
+
+/** Fusion B + D : sûretés appelées (evenements_prets, type « suretes_appelees »). */
+export type EvenementAppel = {
+  readonly pretId: string;
+  /** Somme récupérée par le prêteur sur tes garanties (ventes forcées, caution). */
+  readonly impute: number;
+  /** Versé à la banque par le garant public (ta dette ne baisse pas). */
+  readonly garantPublic: number;
+};
+
 export type PretAffiche = {
   readonly pret: Pret;
   /** Libellé court du prêt, ex. « prêt équipement ». */
@@ -47,6 +66,8 @@ const euros = (c: number) => `${formaterEuros(c)} €`;
 export function etatBandeau(e: {
   readonly prets: readonly PretAffiche[];
   readonly impayes: readonly EvenementImpaye[];
+  readonly decheances?: readonly EvenementDecheance[];
+  readonly appels?: readonly EvenementAppel[];
   readonly tresorerie: number;
   readonly mois: number;
   readonly regles: ReglesRemboursement;
@@ -57,18 +78,54 @@ export function etatBandeau(e: {
 
   for (const { pret, libelle, statut } of e.prets) {
     const id = pret.id as string;
+    const decheance = e.decheances?.find((d) => d.pretId === id);
+    const appel = e.appels?.find((a) => a.pretId === id);
+    // Fusion B + D : une déchéance couverte par les garanties solde le prêt ; on le dit un mois.
+    if (statut === "solde") {
+      if (pret.dechuAuMois !== undefined && e.mois - pret.dechuAuMois <= 1) {
+        alertes.push({
+          pretId: id,
+          niveau: "a_surveiller",
+          titre: "Prêt soldé par tes garanties",
+          constat: `Le prêteur a exigé tout ton ${libelle} (${libelleMois(pret.dechuAuMois)}) et s'est payé sur tes garanties${appel ? ` (${euros(appel.impute)})` : ""}.`,
+          consequence: "Ta dette envers lui est éteinte, mais tu as perdu ce que tu avais donné en garantie.",
+          conseil: "Regarde l'onglet « Garanties » pour voir ce qui a été vendu ou payé, et ce que tu dois maintenant à ton dirigeant.",
+        });
+      }
+      continue;
+    }
     if (statut === "defaut" || pret.dechuAuMois !== undefined) {
+      const cause =
+        decheance?.motif === "covenants"
+          ? "Un engagement de ton contrat (covenant) n'a pas été respecté deux mois de suite : le prêteur"
+          : `Après ${r.nombreAvantDecheance} échéances impayées, le prêteur`;
+      const morceaux = [
+        decheance ? `il a pris ${euros(decheance.preleve)} sur ton compte (jamais plus que ce qu'il y avait)` : null,
+        appel && appel.impute > 0 ? `tes garanties lui ont rapporté ${euros(appel.impute)}` : null,
+        `il te réclame encore ${euros(pret.capitalRestant)}`,
+      ].filter((x): x is string => x !== null);
       alertes.push({
         pretId: id,
         niveau: "dangereux",
         titre: "Déchéance du terme",
-        constat: `Après ${r.nombreAvantDecheance} échéances impayées, le prêteur a exigé tout ce qui restait dû sur ton ${libelle}${pret.dechuAuMois !== undefined ? ` (${libelleMois(pret.dechuAuMois)})` : ""}.`,
-        consequence: `${pret.montantExige !== undefined ? `${euros(pret.montantExige)} ont été prélevés sur ton compte : ` : ""}ton découvert coûte des agios chaque mois et ton entreprise est « en difficulté ».`,
-        conseil: "Fais rentrer de l'argent au plus vite (vends ton stock, réduis tes dépenses) pour sortir du découvert.",
+        constat: `${cause} a exigé tout ce qui restait dû sur ton ${libelle}${pret.montantExige !== undefined ? `, soit ${euros(pret.montantExige)}` : ""}${pret.dechuAuMois !== undefined ? ` (${libelleMois(pret.dechuAuMois)})` : ""}.`,
+        consequence: `${morceaux.join(" ; ")}. Ton entreprise est « en difficulté ».`.replace(/^./, (c) => c.toUpperCase()),
+        conseil: "Fais rentrer de l'argent au plus vite (vends ton stock, réduis tes dépenses) pour rembourser ce reste.",
       });
       continue;
     }
     if (!pretActif(pret)) continue;
+    // Fusion B + D : covenant manqué ce mois-ci, avertissement avant l'exigibilité.
+    if ((pret.manquementsCovenants ?? 0) > 0) {
+      alertes.push({
+        pretId: id,
+        niveau: "a_surveiller",
+        titre: "Engagement du contrat non respecté",
+        constat: `Ton ${libelle} contient des engagements financiers (covenants) : l'un d'eux n'a pas été tenu à la dernière fin de mois.`,
+        consequence: "Si c'est encore le cas à la fin du mois prochain, le prêteur peut exiger tout le prêt d'un coup.",
+        conseil: "Regarde l'onglet « Garanties » : la jauge de chaque covenant montre ce qu'il faut redresser.",
+      });
+    }
     const incidents = pret.incidents ?? 0;
     if (incidents > 0) {
       const dernier = [...e.impayes].filter((i) => i.pretId === id).sort((a, b) => b.mois - a.mois)[0];

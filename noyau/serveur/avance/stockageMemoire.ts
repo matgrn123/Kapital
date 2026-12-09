@@ -1,3 +1,4 @@
+import { chargerParametresV1 } from "@kapital/content";
 import {
   type CreanceAEncaisser,
   type CumulMois,
@@ -5,7 +6,9 @@ import {
   type DonneesFinMois,
   type EcritureComptable,
   type Entreprise,
+  baseCovenantsDepuisLignes,
   centimes,
+  reglesCovenantsDepuis,
 } from "@kapital/engine";
 import {
   ErreurPasDejaTraite,
@@ -163,10 +166,23 @@ export class StockageMemoire implements StockageMonde {
     );
   }
 
-  async chargerFinDeMois(companyId: string): Promise<DonneesFinMois> {
+  async chargerFinDeMois(companyId: string, moisEnCours = 0): Promise<DonneesFinMois> {
+    const e = this.enregistrement(companyId);
+    // Fusion B + D : base des covenants lue dans le grand livre gardé en mémoire, comme en base.
+    const avecCovenants = e.entreprise.prets.some((p) => (p.covenants?.length ?? 0) > 0 && p.dechuAuMois === undefined);
+    const baseCovenants = avecCovenants
+      ? baseCovenantsDepuisLignes(
+          this.ecrituresDe(companyId).flatMap((ec) =>
+            ec.lignes.map((l) => ({ compte: l.compte, sens: l.sens, montant: l.montant, mois: ec.mois })),
+          ),
+          moisEnCours,
+          reglesCovenantsDepuis(chargerParametresV1()).moisEbe,
+        )
+      : null;
     return {
       tvaAPayerCeMois: centimes(0),
-      moisDecouvertConsecutifs: this.enregistrement(companyId).moisDecouvertConsecutifs,
+      moisDecouvertConsecutifs: e.moisDecouvertConsecutifs,
+      ...(baseCovenants ? { baseCovenants } : {}),
     };
   }
 

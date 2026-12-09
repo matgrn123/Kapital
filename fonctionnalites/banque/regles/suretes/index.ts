@@ -5,3 +5,4 @@ export * from "./textes.js";
 export * from "./covenants.js";
 export * from "./appel.js";
 export * from "./garanties.js";
+export * from "./finDeMois.js";

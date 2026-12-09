@@ -119,3 +119,43 @@ Partie double testée (`enEquilibre` après chaque scénario). Comptes nouveaux 
 - Remboursement du compte courant 455 au dirigeant (une action « me rembourser »).
 - TVA sur les ventes forcées de stock (non collectée dans le jeu).
 - Mainlevée des sûretés au remboursement total (implicite : un prêt soldé n'est plus affiché).
+
+## Fusion B + D : la déchéance et les garanties à la fin du mois (9 décembre 2026)
+
+Règle décidée par l'orchestrateur avec l'accord de Mathieu ; code : `prononcerDecheance`
+(`regles/remboursement/finDeMois.ts`), `traiterGarantiesFinDeMois` (`regles/suretes/finDeMois.ts`),
+branchés dans `noyau/regles/moteur/cloture.ts` juste après les échéances ; migration 0050.
+
+1. **Déchéance du terme** (3e impayé en cours, ou covenant manqué 2 mois de suite). Le prêteur exige
+   capital restant + intérêts du mois (0 pour un covenant : l'échéance du mois est déjà traitée)
+   + indemnité de déchéance (7 %).
+   - Intérêts (661) et indemnité (668) sont des charges, **ajoutées à la créance du prêteur au 164** :
+     c'est le compte de l'emprunt lui-même, déjà utilisé par le chantier B pour les intérêts
+     capitalisés d'un impayé. Un compte 168 séparé n'apporterait rien au joueur et obligerait à
+     suivre deux soldes pour une même dette exigible.
+   - Il **prélève ce qu'il y a sur le compte, sans jamais le faire passer sous zéro** (164 / 512).
+     Fini le prélèvement qui creusait un découvert géant.
+   - Le reste dû reste au 164 (`Pret.capitalRestant`), `dechuAuMois` et `montantExige` sont posés.
+2. **Appel des sûretés**, dans l'ordre du chantier D (hypothèque, gage du matériel, nantissement
+   du fonds, gage des stocks, caution du dirigeant, garantie publique), sur ce reste dû réel.
+3. **Après l'appel** : s'il reste une dette, le prêt est **en défaut** et l'entreprise **en
+   difficulté** ; sinon le prêt est **soldé** et l'entreprise garde son statut (le découvert seul
+   peut encore la mettre en difficulté, comme avant).
+4. **Covenants** : chaque mois, pour chaque prêt actif qui en a. Fonds propres et EBE = base des
+   mois clos lue dans le grand livre (`baseCovenants`, chargée seulement si un prêt actif a des
+   covenants) + le mois en cours (pas du mois et écritures de la clôture). Dette = somme des capitaux
+   restants, trésorerie = compte au moment du contrôle. Premier mois manqué : avertissement
+   (événement `covenant_avertissement`) ; deuxième : déchéance. `Pret.manquementsCovenants` suit le
+   compteur (colonne `loans.manquements_covenants`). Sans base (données absentes), rien n'est vérifié.
+   Approximation assumée : l'EBE du mois en cours prend le résultat des pas du mois (ventes, achats,
+   marketing), sans les écritures passées par une route en cours de mois.
+5. **Enregistrement** (migration 0050, `appliquer_prets_du_lot` remplacée) : statut soldé / en
+   défaut, compteur, constats (`loan_covenant_constats`), appels (`loan_suretes_appels`), sans doublon
+   si un lot est rejoué ; local vendu sur hypothèque devenu loué (`workshops` : bail, loyer, charges,
+   mois de signature), loyer du matériel vendu puis reloué (`workshops.loyer_materiel_centimes`,
+   ajouté au loyer du local à la lecture), loyer des agencements de boutique reloués. Les stocks
+   saisis passent par les stocks déjà enregistrés à chaque pas. Nouveaux événements de prêt :
+   `covenant_avertissement`, `suretes_appelees`.
+6. **Écran** : le bandeau d'incidents dit la cause (impayés ou covenant), ce qui a été prélevé, ce
+   que les garanties ont rapporté et ce qui reste dû ; il prévient d'un covenant manqué, et signale
+   un mois durant un prêt soldé par ses garanties.

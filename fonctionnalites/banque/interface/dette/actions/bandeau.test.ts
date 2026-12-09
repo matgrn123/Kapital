@@ -50,16 +50,64 @@ describe("bandeau d'incidents", () => {
     expect(e?.alertes[0]?.consequence).toContain("Encore 1 impayé");
   });
 
-  it("déchéance : dangereux, avec la somme prélevée", () => {
+  it("déchéance : dangereux, avec la somme exigée, ce qui a été prélevé et ce qui reste dû", () => {
     const e = etatBandeau({
-      prets: [affiche({ ...pret, capitalRestant: centimes(0), dechuAuMois: moisJeu(NOV - 1), montantExige: centimes(1_290_000) }, "defaut")],
+      prets: [
+        affiche(
+          { ...pret, capitalRestant: centimes(800_000), dechuAuMois: moisJeu(NOV - 1), montantExige: centimes(1_290_000) },
+          "defaut",
+        ),
+      ],
       impayes: [],
-      tresorerie: -1_000_000,
+      decheances: [{ pretId: "p", motif: "impayes", preleve: 90_000, resteDu: 1_200_000 }],
+      appels: [{ pretId: "p", impute: 400_000, garantPublic: 0 }],
+      tresorerie: 0,
       mois: NOV,
       regles,
     });
     expect(e?.niveau).toBe("dangereux");
     expect(e?.alertes[0]?.titre).toBe("Déchéance du terme");
-    expect(e?.alertes[0]?.consequence).toMatch(/12.900,00/);
+    expect(e?.alertes[0]?.constat).toMatch(/12.900,00/);
+    expect(e?.alertes[0]?.consequence).toMatch(/900,00/);
+    expect(e?.alertes[0]?.consequence).toMatch(/4.000,00/);
+    expect(e?.alertes[0]?.consequence).toMatch(/8.000,00/);
+  });
+
+  it("déchéance pour covenant : la cause est dite", () => {
+    const e = etatBandeau({
+      prets: [affiche({ ...pret, capitalRestant: centimes(500_000), dechuAuMois: moisJeu(NOV - 1), montantExige: centimes(1_290_000) }, "defaut")],
+      impayes: [],
+      decheances: [{ pretId: "p", motif: "covenants", preleve: 0, resteDu: 1_290_000 }],
+      tresorerie: 0,
+      mois: NOV,
+      regles,
+    });
+    expect(e?.alertes[0]?.constat).toMatch(/engagement/);
+  });
+
+  it("prêt soldé par ses garanties le mois dernier : à surveiller, pour que le joueur le sache", () => {
+    const e = etatBandeau({
+      prets: [affiche({ ...pret, capitalRestant: centimes(0), dechuAuMois: moisJeu(NOV - 1), montantExige: centimes(1_290_000) }, "solde")],
+      impayes: [],
+      appels: [{ pretId: "p", impute: 1_200_000, garantPublic: 0 }],
+      tresorerie: 0,
+      mois: NOV,
+      regles,
+    });
+    expect(e?.niveau).toBe("a_surveiller");
+    expect(e?.alertes[0]?.titre).toBe("Prêt soldé par tes garanties");
+  });
+
+  it("covenant non respecté : avertissement à surveiller", () => {
+    const e = etatBandeau({
+      prets: [affiche({ ...pret, covenants: [{ type: "tresorerie_min", seuil: 500_000 }], manquementsCovenants: 1 })],
+      impayes: [],
+      tresorerie: 1_000_000,
+      mois: NOV,
+      regles,
+    });
+    expect(e?.niveau).toBe("a_surveiller");
+    expect(e?.alertes[0]?.titre).toBe("Engagement du contrat non respecté");
+    expect(e?.alertes[0]?.consequence).toMatch(/mois prochain/);
   });
 });

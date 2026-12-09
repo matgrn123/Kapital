@@ -87,7 +87,9 @@ describe("avancerMondeJusquA — incidents de paiement des prêts (chantier B)",
     const e = s.entreprises.get("a")!.entreprise;
     pret = e.prets[0]!;
     expect(pret.dechuAuMois).toBe(M0 + 2);
-    expect(pret.capitalRestant).toBe(0);
+    // Trésorerie à découvert : rien n'est prélevé, toute la créance exigée reste due (prêt en défaut).
+    expect(pret.capitalRestant).toBe(pret.montantExige);
+    expect(pret.capitalRestant).toBeGreaterThan(1_000_000);
     expect(e.statut).toBe("en_difficulte");
     const ids = s.ecrituresDe("a").map((x) => x.id);
     expect(ids).toContain(`pret_impaye_${M0}_a_p1`);

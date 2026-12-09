@@ -90,6 +90,47 @@ function sensEbe(compte: string): 1 | -1 | 0 {
   return 0;
 }
 
+/** EBE porté par des écritures (produits 70 à 74 moins charges 60 à 65). */
+export function ebeDesEcritures(ecritures: readonly { readonly lignes: readonly { compte: string; sens: "debit" | "credit"; montant: number }[] }[]): number {
+  let ebe = 0;
+  for (const e of ecritures) {
+    for (const l of e.lignes) {
+      const s = sensEbe(l.compte);
+      if (s === 0) continue;
+      ebe += (s === 1 ? (l.sens === "credit" ? 1 : -1) : l.sens === "debit" ? -1 : 1) * l.montant;
+    }
+  }
+  return ebe;
+}
+
+/**
+ * Base des covenants lue en base pour la clôture (fusion) : ce qui précède le mois en cours.
+ * Le mois en cours s'y ajoute à la clôture (pas du mois et écritures de la clôture).
+ */
+export type BaseCovenants = {
+  /** Capital (101) + résultats de tous les mois déjà clos. */
+  readonly fondsPropresAvantMois: number;
+  /** EBE des derniers mois clos (au plus moisEbe − 1). */
+  readonly ebeMoisClos: number;
+  /** Nombre de mois clos comptés dans ebeMoisClos. */
+  readonly nbMoisClos: number;
+};
+
+/**
+ * Mesures de fin de mois à partir de la base et du mois en cours : `resultatMois` et `ebeMois`
+ * couvrent les pas du mois et les écritures de la clôture déjà passées. L'EBE est ramené à un an.
+ */
+export function mesuresCovenantsFinDeMois(
+  base: BaseCovenants,
+  mois: { readonly resultatMois: number; readonly ebeMois: number },
+): { readonly fondsPropres: number; readonly ebeAnnuel: number } {
+  const nb = Math.max(0, Math.trunc(base.nbMoisClos)) + 1;
+  return {
+    fondsPropres: base.fondsPropresAvantMois + mois.resultatMois,
+    ebeAnnuel: Math.round(((base.ebeMoisClos + mois.ebeMois) * 12) / nb),
+  };
+}
+
 /**
  * Mesures à partir du grand livre COMPLET de l'entreprise (toutes les écritures depuis sa
  * création, celles de la clôture du mois comprises). L'EBE est pris sur les `moisEbe` derniers
@@ -118,4 +159,30 @@ export function mesuresCovenantsDepuisGrandLivre(gl: GrandLivre, mois: number, r
     fondsPropres: solde("101") + resultat(gl),
     tresorerie: solde("512"),
   };
+}
+
+/**
+ * Base des covenants à partir des lignes du grand livre (stockage) : seules les écritures des mois
+ * déjà clos (mois < moisEnCours) comptent ; le mois en cours est ajouté par la clôture.
+ */
+export function baseCovenantsDepuisLignes(
+  lignes: readonly { readonly compte: string; readonly sens: string; readonly montant: number; readonly mois: number }[],
+  moisEnCours: number,
+  moisEbe: number,
+): BaseCovenants {
+  let fondsPropres = 0;
+  let ebe = 0;
+  const debutEbe = moisEnCours - Math.max(1, Math.trunc(moisEbe)) + 1;
+  const moisVus = new Set<number>();
+  for (const l of lignes) {
+    if (l.mois >= moisEnCours) continue;
+    const credit = l.sens === "credit" ? 1 : -1;
+    if (l.compte === "101" || l.compte.startsWith("6") || l.compte.startsWith("7")) fondsPropres += credit * l.montant;
+    if (l.mois >= debutEbe) {
+      moisVus.add(l.mois);
+      const s = sensEbe(l.compte);
+      if (s !== 0) ebe += credit * l.montant;
+    }
+  }
+  return { fondsPropresAvantMois: fondsPropres, ebeMoisClos: ebe, nbMoisClos: moisVus.size };
 }

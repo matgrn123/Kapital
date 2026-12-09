@@ -31,6 +31,8 @@ export type LignePret = {
   readonly mode?: string | null;
   readonly suretes?: unknown;
   readonly covenants?: unknown;
+  // Fusion B + D (migration 0050) : mois de manquement consécutifs à un covenant.
+  readonly manquements_covenants?: number | null;
 };
 
 const OBJETS: readonly ObjetPret[] = ["tresorerie", "equipement", "immobilier"];
@@ -74,6 +76,9 @@ export function pretDepuisLigne(l: LignePret): Pret {
     ...(l.mode === "in_fine" ? { mode: "in_fine" as const } : {}),
     ...(suretes.length > 0 ? { suretes } : {}),
     ...(covenants.length > 0 ? { covenants } : {}),
+    ...(l.manquements_covenants != null && Number(l.manquements_covenants) > 0
+      ? { manquementsCovenants: Number(l.manquements_covenants) }
+      : {}),
   };
 }
 
@@ -92,6 +97,7 @@ export type EtatPretJson = {
   readonly reports_accordes?: number;
   readonly mois_jeu_decheance?: number;
   readonly montant_exige_centimes?: number;
+  readonly manquements_covenants?: number;
 };
 
 export function etatPretJson(p: Pret): EtatPretJson {
@@ -113,6 +119,7 @@ export function etatPretJson(p: Pret): EtatPretJson {
     ...(p.reportsAccordes !== undefined ? { reports_accordes: p.reportsAccordes } : {}),
     ...(p.dechuAuMois !== undefined ? { mois_jeu_decheance: p.dechuAuMois } : {}),
     ...(p.montantExige !== undefined ? { montant_exige_centimes: p.montantExige } : {}),
+    ...(p.manquementsCovenants !== undefined ? { manquements_covenants: p.manquementsCovenants } : {}),
   };
 }
 

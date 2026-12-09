@@ -12,7 +12,15 @@ import type { ReglesRemboursement } from "./parametres.js";
 // intérêts capitalisés, échéancier décalé d'un mois, pénalité de retard. Au N-ième impayé en
 // cours, le prêteur prononce la déchéance du terme et prélève tout ce qui reste dû.
 
-export type TypeEvenementPret = "remboursement_anticipe" | "report" | "impaye" | "incident_efface" | "decheance";
+export type TypeEvenementPret =
+  | "remboursement_anticipe"
+  | "report"
+  | "impaye"
+  | "incident_efface"
+  | "decheance"
+  // Fusion B + D : covenant manqué (avertissement) et sûretés appelées après une déchéance.
+  | "covenant_avertissement"
+  | "suretes_appelees";
 
 /** Événement de la vie d'un prêt (table evenements_prets, migration 0047). */
 export type EvenementPret = {
@@ -38,18 +46,28 @@ export type IncidentPret = {
 };
 
 /**
- * Prêt déchu : tout est exigible et a été prélevé sur le compte (512). Point d'accroche de
- * l'appel des sûretés (chantier D) : les garanties de ce prêt viennent réduire le découvert.
+ * Prêt déchu : tout est exigible. Le prêteur a pris ce qu'il y avait sur le compte (512, jamais
+ * sous zéro) ; le reste dû est au 164 et l'appel des sûretés (chantier D) vient le réduire.
  */
 export type PretDechu = {
   readonly pretId: string;
   readonly objet: ObjetPret;
   readonly mois: MoisJeu;
+  /** Pourquoi : trop d'impayés (chantier B) ou covenant manqué (chantier D). */
+  readonly motif: MotifDecheance;
   readonly capitalExigible: Centimes;
   readonly interets: Centimes;
   readonly indemnite: Centimes;
   readonly totalExige: Centimes;
+  /** Prélevé sur le compte (512), sans jamais le faire passer sous zéro. */
+  readonly preleve: Centimes;
+  /** Créance du prêteur après le prélèvement (au 164), avant l'appel des sûretés. */
+  readonly resteDu: Centimes;
+  /** Ce qui reste dû après l'appel des sûretés (chantier D) ; absent tant qu'il n'a pas eu lieu. */
+  readonly resteDuApresSuretes?: Centimes;
 };
+
+export type MotifDecheance = "impayes" | "covenants";
 
 export type BilanPretsMois = {
   readonly echeancesPayees: readonly { readonly pretId: string; readonly numero: number }[];
@@ -130,33 +148,22 @@ export function traiterPretsFinDeMois(e: {
 
     const incidentsApres = (pret.incidents ?? 0) + 1;
 
-    // Déchéance du terme : tout le capital, les intérêts du mois et l'indemnité sont prélevés.
+    // Déchéance du terme (fusion B + D) : le prêteur exige tout et prend ce qu'il y a en caisse.
     if (incidentsApres >= r.nombreAvantDecheance) {
-      const interets = interetsDuMois(pret.capitalRestant, pret.tauxAnnuel);
-      const indemnite = centimes(Math.round(pret.capitalRestant * r.indemniteDecheanceTaux));
-      const total = centimes(pret.capitalRestant + interets + indemnite);
-      ecritures.push({
-        id: `pret_decheance_${mois}_${id}`,
-        mois,
-        libelle: "Déchéance du terme : capital restant, intérêts et indemnité exigés",
-        lignes: [
-          { compte: "164", sens: "debit", montant: pret.capitalRestant },
-          ...(interets > 0 ? [{ compte: "661", sens: "debit" as const, montant: interets }] : []),
-          ...(indemnite > 0 ? [{ compte: "668", sens: "debit" as const, montant: indemnite }] : []),
-          { compte: "512", sens: "credit", montant: total },
-        ],
-      });
-      tresorerie -= total;
-      const dechu: PretDechu = {
-        pretId: id,
-        objet: pret.objet,
-        mois,
-        capitalExigible: pret.capitalRestant,
-        interets,
-        indemnite,
-        totalExige: total,
-      };
-      pretsDechus.push(dechu);
+      const d = prononcerDecheance(
+        { ...pret, incidents: incidentsApres, echeancesALHeure: 0 },
+        {
+          mois,
+          tresorerie,
+          interets: interetsDuMois(pret.capitalRestant, pret.tauxAnnuel),
+          motif: "impayes",
+          numero: ligne.numero,
+        },
+        e.regles,
+      );
+      ecritures.push(...d.ecritures);
+      tresorerie = d.tresorerieApres;
+      pretsDechus.push(d.dechu);
       incidents.push({
         pretId: id,
         objet: pret.objet,
@@ -167,31 +174,9 @@ export function traiterPretsFinDeMois(e: {
         incidentsApres,
         avantDecheance: 0,
       });
-      evenements.push({
-        cle: `pret_decheance_${mois}_${id}`,
-        pretId: id,
-        type: "decheance",
-        mois,
-        detail: {
-          numero: ligne.numero,
-          capital: pret.capitalRestant,
-          interets,
-          indemnite,
-          total,
-        },
-      });
-      explications.push({
-        cle: "pret_decheance",
-        message: `Déchéance du terme : après ${incidentsApres} échéances impayées, le prêteur a exigé et prélevé ${eurosTexte(total)} (capital ${eurosTexte(pret.capitalRestant)}, intérêts ${eurosTexte(interets)}, indemnité ${eurosTexte(indemnite)}).`,
-      });
-      prets.push({
-        ...pret,
-        capitalRestant: centimes(0),
-        incidents: incidentsApres,
-        echeancesALHeure: 0,
-        dechuAuMois: mois,
-        montantExige: total,
-      });
+      evenements.push(d.evenement);
+      explications.push(d.explication);
+      prets.push(d.pret);
       continue;
     }
 
@@ -281,4 +266,107 @@ export function traiterPretsFinDeMois(e: {
 /** Impayés en cours, tous prêts confondus (pour la note de risque du chantier C). */
 export function incidentsEnCours(prets: readonly Pret[]): number {
   return prets.reduce((s, p) => s + (pretActif(p) ? (p.incidents ?? 0) : 0), 0);
+}
+
+/**
+ * Déchéance du terme (fusion B + D, decisions/B-remboursement.md « Fusion »). Le prêteur exige le
+ * capital restant, les intérêts du mois et l'indemnité de déchéance :
+ * - intérêts (661) et indemnité (668) sont des charges, ajoutées à la créance du prêteur (164) ;
+ * - il prélève ce qui est disponible sur le compte, sans le faire passer sous zéro (164 / 512) ;
+ * - le reste dû reste au 164 : l'appel des sûretés (chantier D) viendra le réduire.
+ */
+export function prononcerDecheance(
+  pret: Pret,
+  c: {
+    readonly mois: MoisJeu;
+    /** Trésorerie au moment de la déchéance (512). */
+    readonly tresorerie: number;
+    /** Intérêts du mois encore dus (0 si l'échéance du mois a déjà été traitée). */
+    readonly interets: Centimes;
+    readonly motif: MotifDecheance;
+    /** Numéro de l'échéance impayée qui déclenche la déchéance, s'il y en a une. */
+    readonly numero: number | null;
+  },
+  regles: ReglesRemboursement,
+): {
+  readonly pret: Pret;
+  readonly ecritures: readonly EcritureComptable[];
+  readonly dechu: PretDechu;
+  readonly evenement: EvenementPret;
+  readonly explication: Explication;
+  readonly tresorerieApres: number;
+} {
+  const id = pret.id as string;
+  const mois = c.mois;
+  const interets = centimes(Math.max(0, c.interets));
+  const indemnite = centimes(Math.round(pret.capitalRestant * regles.incident.indemniteDecheanceTaux));
+  const total = centimes(pret.capitalRestant + interets + indemnite);
+  const preleve = centimes(Math.min(total, Math.max(0, Math.trunc(c.tresorerie))));
+  const resteDu = centimes(total - preleve);
+  const ecritures: EcritureComptable[] = [];
+  if (interets + indemnite > 0) {
+    ecritures.push({
+      id: `pret_decheance_${mois}_${id}`,
+      mois,
+      libelle: "Déchéance du terme : intérêts du mois et indemnité exigés",
+      lignes: [
+        ...(interets > 0 ? [{ compte: "661", sens: "debit" as const, montant: interets }] : []),
+        ...(indemnite > 0 ? [{ compte: "668", sens: "debit" as const, montant: indemnite }] : []),
+        { compte: "164", sens: "credit", montant: centimes(interets + indemnite) },
+      ],
+    });
+  }
+  if (preleve > 0) {
+    ecritures.push({
+      id: `pret_prelevement_${mois}_${id}`,
+      mois,
+      libelle: "Déchéance du terme : le prêteur prélève ce qu'il y a sur le compte",
+      lignes: [
+        { compte: "164", sens: "debit", montant: preleve },
+        { compte: "512", sens: "credit", montant: preleve },
+      ],
+    });
+  }
+  const dechu: PretDechu = {
+    pretId: id,
+    objet: pret.objet,
+    mois,
+    motif: c.motif,
+    capitalExigible: pret.capitalRestant,
+    interets,
+    indemnite,
+    totalExige: total,
+    preleve,
+    resteDu,
+  };
+  const cause =
+    c.motif === "impayes"
+      ? `après ${pret.incidents ?? regles.incident.nombreAvantDecheance} échéances impayées`
+      : "après deux mois de suite sans respecter un engagement du contrat (covenant)";
+  return {
+    pret: { ...pret, capitalRestant: resteDu, dechuAuMois: mois, montantExige: total },
+    ecritures,
+    dechu,
+    evenement: {
+      cle: `pret_decheance_${mois}_${id}`,
+      pretId: id,
+      type: "decheance",
+      mois,
+      detail: {
+        motif: c.motif,
+        numero: c.numero,
+        capital: pret.capitalRestant,
+        interets,
+        indemnite,
+        total,
+        preleve,
+        resteDu,
+      },
+    },
+    explication: {
+      cle: "pret_decheance",
+      message: `Déchéance du terme ${cause} : le prêteur exige ${eurosTexte(total)} (capital ${eurosTexte(pret.capitalRestant)}, intérêts ${eurosTexte(interets)}, indemnité ${eurosTexte(indemnite)}). Il a prélevé ${eurosTexte(preleve)} sur ton compte${resteDu > 0 ? ` ; il te réclame encore ${eurosTexte(resteDu)}` : ""}.`,
+    },
+    tresorerieApres: c.tresorerie - preleve,
+  };
 }

@@ -9,7 +9,7 @@ import type {
   Pret,
 } from "../../../../noyau/regles/types/entreprise.js";
 import { eurosTexte } from "../../../../noyau/regles/types/euros.js";
-import { centimes, type MoisJeu } from "../../../../noyau/regles/types/primitifs.js";
+import { centimes, type Centimes, type MoisJeu } from "../../../../noyau/regles/types/primitifs.js";
 import type { SureteExigee, TypeSurete } from "../types.js";
 import type { ReglesSuretes } from "./regles.js";
 import { DESCRIPTION_SURETES } from "./textes.js";
@@ -81,6 +81,31 @@ export type ResultatAppelSuretes = {
   readonly resteDu: number;
   /** Somme versée à la banque par le garant public (ne réduit pas la dette de l'entreprise). */
   readonly indemniteGarantPublic: number;
+  /**
+   * Fusion : ce que l'appel a changé aux locaux et aux boutiques, pour que la base l'enregistre
+   * (local vendu devenu loué, loyer du matériel vendu puis reloué, loyer des agencements).
+   */
+  readonly changementsLocaux: readonly ChangementLocalGaranties[];
+  readonly changementsPointsDeVente: readonly ChangementPointDeVenteGaranties[];
+};
+
+/** Un local touché par l'appel des sûretés (seulement s'il a un identifiant en base). */
+export type ChangementLocalGaranties = {
+  readonly atelierId: string;
+  /** Hypothèque : le local acheté a été vendu, l'acheteur te le loue (null : toujours à toi). */
+  readonly devientLoue: {
+    readonly loyerMensuel: Centimes;
+    readonly chargesMensuelles: Centimes;
+    readonly moisSignature: MoisJeu;
+  } | null;
+  /** Loyer mensuel du matériel vendu puis reloué, à ajouter au local. */
+  readonly loyerMaterielAjoute: Centimes;
+};
+
+export type ChangementPointDeVenteGaranties = {
+  readonly pointDeVenteId: string;
+  /** Loyer mensuel des agencements vendus puis reloués, à ajouter au loyer de la boutique. */
+  readonly loyerAjoute: Centimes;
 };
 
 type Lignes = Array<{ compte: string; sens: "debit" | "credit"; montant: number }>;
@@ -108,6 +133,19 @@ export function appelerSuretes(e: EntreesAppelSuretes): ResultatAppelSuretes {
   let tresorerie: number = ent.tresorerie;
   let indemniteGarantPublic = 0;
   const base = `appel_${mois}_${pret.id}`;
+  const locaux = new Map<string, { devientLoue: ChangementLocalGaranties["devientLoue"]; loyerMaterielAjoute: number }>();
+  const changerLocal = (
+    atelierId: string | undefined,
+    c: { devientLoue?: ChangementLocalGaranties["devientLoue"]; loyerMateriel?: number },
+  ) => {
+    if (!atelierId) return;
+    const actuel = locaux.get(atelierId) ?? { devientLoue: null, loyerMaterielAjoute: 0 };
+    locaux.set(atelierId, {
+      devientLoue: c.devientLoue ?? actuel.devientLoue,
+      loyerMaterielAjoute: actuel.loyerMaterielAjoute + (c.loyerMateriel ?? 0),
+    });
+  };
+  const boutiques = new Map<string, number>();
 
   const enr = (suffixe: string, libelle: string, l: Lignes) => {
     const lignes = lignesPositives(l);
@@ -194,6 +232,9 @@ export function appelerSuretes(e: EntreesAppelSuretes): ResultatAppelSuretes {
         bail: { depotGarantie: centimes(0), chargesMensuelles: achat.chargesMensuelles, moisSignature: mois, moisFin: null },
       };
       ent = { ...ent, ateliers: ent.ateliers.map((a, i) => (i === index ? loue : a)) };
+      changerLocal(atelier.id, {
+        devientLoue: { loyerMensuel: loue.loyerMensuel, chargesMensuelles: achat.chargesMensuelles, moisSignature: mois },
+      });
       evenement(
         type,
         `Ton local a été vendu aux enchères ${eurosTexte(v.prix)} (perte de ${eurosTexte(v.perte)} sur sa valeur). ${eurosTexte(v.impute)} vont au prêteur${v.restitue > 0 ? `, ${eurosTexte(v.restitue)} te reviennent` : ""}. L'acheteur te le loue désormais ${eurosTexte(loue.loyerMensuel)} par mois.`,
@@ -222,6 +263,7 @@ export function appelerSuretes(e: EntreesAppelSuretes): ResultatAppelSuretes {
         total = ajouterTotaux(total, v);
         const loyer = Math.round(v.prix * r.loyerApresCessionMaterielRatioMensuel);
         reloyer += loyer;
+        changerLocal(a.id, { loyerMateriel: loyer });
         return {
           ...a,
           loyerMensuel: centimes(a.loyerMensuel + loyer),
@@ -247,6 +289,7 @@ export function appelerSuretes(e: EntreesAppelSuretes): ResultatAppelSuretes {
           total = ajouterTotaux(total, v);
           const loyer = Math.round(v.prix * r.loyerApresCessionMaterielRatioMensuel);
           reloyer += loyer;
+          boutiques.set(p.id, (boutiques.get(p.id) ?? 0) + loyer);
           return {
             ...p,
             loyerMensuel: centimes(p.loyerMensuel + loyer),
@@ -321,7 +364,24 @@ export function appelerSuretes(e: EntreesAppelSuretes): ResultatAppelSuretes {
 
   const prets = ent.prets.map((p) => (p.id === pret.id ? { ...p, capitalRestant: centimes(reste) } : p));
   ent = { ...ent, prets, tresorerie: centimes(tresorerie) };
-  return { entreprise: ent, grandLivre: gl, ecritures, evenements, montantExigible, resteDu: reste, indemniteGarantPublic };
+  return {
+    entreprise: ent,
+    grandLivre: gl,
+    ecritures,
+    evenements,
+    montantExigible,
+    resteDu: reste,
+    indemniteGarantPublic,
+    changementsLocaux: [...locaux].map(([atelierId, c]) => ({
+      atelierId,
+      devientLoue: c.devientLoue,
+      loyerMaterielAjoute: centimes(c.loyerMaterielAjoute),
+    })),
+    changementsPointsDeVente: [...boutiques].map(([pointDeVenteId, loyer]) => ({
+      pointDeVenteId,
+      loyerAjoute: centimes(loyer),
+    })),
+  };
 }
 
 function ajouterTotaux(

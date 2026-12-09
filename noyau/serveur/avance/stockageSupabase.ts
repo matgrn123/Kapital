@@ -1,7 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { chargerBatimentsV1, chargerModulesV1, type TypeBatiment, type TypeModule } from "@kapital/content";
+import { chargerBatimentsV1, chargerModulesV1, chargerParametresV1, type TypeBatiment, type TypeModule } from "@kapital/content";
 import {
+  baseCovenantsDepuisLignes,
   centimes,
+  lireCovenantsStockes,
+  reglesCovenantsDepuis,
+  type BaseCovenants,
+  type BilanGarantiesMois,
   type EtapeEntreprise,
   estEmplacementBoutique,
   passantsReferenceBoutiques,
@@ -118,6 +123,8 @@ export type LigneWorkshop = {
   apport_centimes: number;
   mois_achat: number | null;
   duree_amortissement_mois: number | null;
+  /** Fusion B + D (0050) : loyer du matériel vendu par un prêteur puis reloué. Absent = 0. */
+  loyer_materiel_centimes?: number | null;
 };
 
 /**
@@ -142,11 +149,13 @@ export function materielParLocal(
 
 /** Un local lu en base, pour le moteur : loué (bail) ou acheté (AE-6). */
 export function atelierDepuisLigne(w: LigneWorkshop, modules: ModulePose[], materiel: MaterielAtelier): Atelier {
+  // Fusion B + D : le matériel vendu puis reloué ajoute son loyer à celui du local (acheté ou loué).
+  const loyerMateriel = Math.max(0, Number(w.loyer_materiel_centimes ?? 0));
   if (w.mode_detention === "bail") {
     return {
       id: w.id,
       surfaceM2: w.surface_m2,
-      loyerMensuel: centimes(w.loyer_mensuel_centimes),
+      loyerMensuel: centimes(Number(w.loyer_mensuel_centimes) + loyerMateriel),
       modules,
       materiel,
       bail: {
@@ -161,7 +170,7 @@ export function atelierDepuisLigne(w: LigneWorkshop, modules: ModulePose[], mate
   return {
     id: w.id,
     surfaceM2: w.surface_m2,
-    loyerMensuel: centimes(0),
+    loyerMensuel: centimes(loyerMateriel),
     modules,
     materiel,
     achat: {
@@ -318,6 +327,42 @@ export type ChargeUtilePas = {
     readonly detail: { readonly [cle: string]: number | string | boolean | null };
   }[];
   readonly echeances_payees: readonly { readonly loan_id: string; readonly numero: number }[];
+  /** Fusion B + D (migration 0050) : constats des covenants du mois (loan_covenant_constats). */
+  readonly covenants_constats?: readonly {
+    readonly loan_id: string;
+    readonly mois_jeu: number;
+    readonly type: string;
+    readonly seuil: number;
+    readonly valeur: number | null;
+    readonly marge: number;
+    readonly statut: string;
+    readonly manquements_consecutifs: number;
+    readonly consequence: string;
+  }[];
+  /** Fusion B + D (0050) : sûretés appelées après une déchéance (loan_suretes_appels). */
+  readonly suretes_appels?: readonly {
+    readonly loan_id: string;
+    readonly mois_jeu: number;
+    readonly type: string;
+    readonly montant_realise_centimes: number;
+    readonly montant_impute_centimes: number;
+    readonly perte_centimes: number;
+    readonly restitue_centimes: number;
+    readonly reste_du_apres_centimes: number;
+    readonly message: string;
+  }[];
+  /** Fusion B + D (0050) : locaux vendus devenus loués, loyer du matériel vendu puis reloué. */
+  readonly locaux_garanties?: readonly {
+    readonly id: string;
+    readonly loyer_materiel_ajoute_centimes: number;
+    readonly devient_loue: {
+      readonly loyer_mensuel_centimes: number;
+      readonly charges_mensuelles_centimes: number;
+      readonly mois_signature: number;
+    } | null;
+  }[];
+  /** Fusion B + D (0050) : loyer des agencements vendus puis reloués, ajouté à la boutique. */
+  readonly points_de_vente_garanties?: readonly { readonly id: string; readonly loyer_ajoute_centimes: number }[];
   readonly marque: { readonly notoriete: number; readonly desirabilite: number };
   readonly entreprise: {
     readonly statut: string;
@@ -388,6 +433,7 @@ export function chargeUtileDepuisLot(lot: ResultatLotAEnregistrer): ChargeUtileP
         }
       : {}),
     echeances_payees: lot.echeancesPayees.map((p) => ({ loan_id: p.pretId, numero: p.numero })),
+    ...(lot.garantiesPrets ? garantiesJson(lot.garantiesPrets) : {}),
     marque: { notoriete: e.marque.notoriete, desirabilite: e.marque.desirabilite },
     entreprise: {
       statut: e.statut,
@@ -538,7 +584,8 @@ export class StockageSupabase implements StockageMonde {
           .eq("statut", "actif"),
         this.supabase
           .from("workshops")
-          .select("id, surface_m2, loyer_mensuel_centimes, depot_garantie_centimes, charges_mensuelles_centimes, mois_signature, mois_fin, mode_detention, prix_achat_centimes, apport_centimes, mois_achat, duree_amortissement_mois, placed_modules(module_type_id, x, y, pivote, statut)")
+          // « * » : loyer_materiel_centimes (0050, matériel vendu puis reloué) quand la colonne existe.
+          .select("*, placed_modules(module_type_id, x, y, pivote, statut)")
           .eq("company_id", companyId)
           // 3D-7 : tous les locaux de la société, du plus ancien au plus récent.
           .order("cree_le")
@@ -889,7 +936,9 @@ export class StockageSupabase implements StockageMonde {
       .eq("id", companyId)
       .maybeSingle();
     const company = verifier("companies", companyR) as { mois_decouvert_consecutifs: number } | null;
+    const baseCovenants = await this.chargerBaseCovenants(companyId, moisEnCours);
     return {
+      ...(baseCovenants ? { baseCovenants } : {}),
       tvaAPayerCeMois: centimes(
         tvaRestantDue(lignesTva.map((l) => ({ sens: l.sens, montant: Number(l.montant_centimes) }))),
       ),
@@ -905,6 +954,39 @@ export class StockageSupabase implements StockageMonde {
           }
         : {}),
     };
+  }
+
+  /**
+   * Fusion B + D : fonds propres et EBE des mois clos, seulement si un prêt actif a des covenants
+   * (loans.covenants, 0048). Sinon null : la clôture ne vérifie aucun covenant.
+   */
+  private async chargerBaseCovenants(companyId: string, moisEnCours: number): Promise<BaseCovenants | null> {
+    const { data: prets } = await this.supabase
+      .from("loans")
+      .select("*")
+      .eq("company_id", companyId)
+      .eq("statut", "actif");
+    const avecCovenants = ((prets ?? []) as Array<{ covenants?: unknown }>).some(
+      (p) => lireCovenantsStockes(p.covenants).length > 0,
+    );
+    if (!avecCovenants) return null;
+    const lignes = await this.toutesLesLignes<{ compte: string; sens: string; montant_centimes: number; mois_jeu: number }>(
+      "ledger covenants",
+      (de, a) =>
+        this.supabase
+          .from("ledger_entries")
+          .select("compte, sens, montant_centimes, mois_jeu")
+          .eq("company_id", companyId)
+          .lt("mois_jeu", moisEnCours)
+          .or("compte.eq.101,compte.like.6%,compte.like.7%")
+          .order("id")
+          .range(de, a),
+    );
+    return baseCovenantsDepuisLignes(
+      lignes.map((l) => ({ compte: l.compte, sens: l.sens, montant: Number(l.montant_centimes), mois: l.mois_jeu })),
+      moisEnCours,
+      reglesCovenantsDepuis(chargerParametresV1()).moisEbe,
+    );
   }
 
   async appliquerPas(
@@ -934,4 +1016,66 @@ export class StockageSupabase implements StockageMonde {
   async enregistrerEvenements(companyId: string, evenements: readonly EvenementJournal[]): Promise<void> {
     await enregistrerEvenementsSupabase(this.supabase, companyId, evenements);
   }
+}
+
+/** Fusion B + D : garanties du lot, au format des clés lues par appliquer_prets_du_lot (0050). */
+export function garantiesJson(g: BilanGarantiesMois): Pick<
+  ChargeUtilePas,
+  "covenants_constats" | "suretes_appels" | "locaux_garanties" | "points_de_vente_garanties"
+> {
+  return {
+    ...(g.constatsCovenants.length > 0
+      ? {
+          covenants_constats: g.constatsCovenants.map((c) => ({
+            loan_id: c.pretId,
+            mois_jeu: c.mois,
+            type: c.type,
+            seuil: c.seuil,
+            valeur: c.valeur,
+            marge: c.marge,
+            statut: c.statut,
+            manquements_consecutifs: c.manquementsConsecutifs,
+            consequence: c.consequence,
+          })),
+        }
+      : {}),
+    ...(g.appelsSuretes.length > 0
+      ? {
+          suretes_appels: g.appelsSuretes.map((a) => ({
+            loan_id: a.pretId,
+            mois_jeu: a.mois,
+            type: a.type,
+            montant_realise_centimes: a.montantRealise,
+            montant_impute_centimes: a.montantImpute,
+            perte_centimes: Math.max(0, a.perte),
+            restitue_centimes: a.restitue,
+            reste_du_apres_centimes: Math.max(0, a.resteDuApres),
+            message: a.message,
+          })),
+        }
+      : {}),
+    ...(g.changementsLocaux.length > 0
+      ? {
+          locaux_garanties: g.changementsLocaux.map((c) => ({
+            id: c.atelierId,
+            loyer_materiel_ajoute_centimes: c.loyerMaterielAjoute,
+            devient_loue: c.devientLoue
+              ? {
+                  loyer_mensuel_centimes: c.devientLoue.loyerMensuel,
+                  charges_mensuelles_centimes: c.devientLoue.chargesMensuelles,
+                  mois_signature: c.devientLoue.moisSignature,
+                }
+              : null,
+          })),
+        }
+      : {}),
+    ...(g.changementsPointsDeVente.length > 0
+      ? {
+          points_de_vente_garanties: g.changementsPointsDeVente.map((c) => ({
+            id: c.pointDeVenteId,
+            loyer_ajoute_centimes: c.loyerAjoute,
+          })),
+        }
+      : {}),
+  };
 }

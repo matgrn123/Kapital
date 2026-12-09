@@ -352,7 +352,7 @@ describe("incidents de paiement en fin de mois", () => {
     expect(evenements).toEqual(["incident_efface"]);
   });
 
-  it("trois impayés : déchéance du terme, tout est prélevé, le prêt est exposé pour l'appel des sûretés", () => {
+  it("trois impayés : déchéance du terme ; rien n'est prélevé sous zéro, tout reste dû au 164", () => {
     let p = pret();
     const ecritures: EcritureComptable[] = [];
     const tous: ReturnType<typeof traiterPretsFinDeMois>[] = [];
@@ -367,26 +367,49 @@ describe("incidents de paiement en fin de mois", () => {
     const avant = tous[1]!.prets[0]!;
     const interets = Math.round(avant.capitalRestant * 0.005);
     const indemnite = Math.round(avant.capitalRestant * 0.07);
+    const total = avant.capitalRestant + interets + indemnite;
     expect(decheance.pretsDechus).toEqual([
       {
         pretId: "p1",
         objet: "equipement",
         mois: DEBUT + 3,
+        motif: "impayes",
         capitalExigible: avant.capitalRestant,
         interets,
         indemnite,
-        totalExige: avant.capitalRestant + interets + indemnite,
+        totalExige: total,
+        preleve: 0,
+        resteDu: total,
       },
     ]);
-    expect(p.capitalRestant).toBe(0);
+    // Trésorerie déjà négative : le prêteur ne prélève rien, toute la créance reste au 164.
+    expect(p.capitalRestant).toBe(total);
     expect(p.dechuAuMois).toBe(DEBUT + 3);
-    expect(p.montantExige).toBe(avant.capitalRestant + interets + indemnite);
+    expect(p.montantExige).toBe(total);
     expect(decheance.explications[0]!.cle).toBe("pret_decheance");
+    expect(decheance.ecritures.flatMap((e) => e.lignes).filter((l) => l.compte === "512")).toEqual([]);
     // Le mois suivant, plus rien : le prêt est en défaut.
     expect(tous[3]!.ecritures).toHaveLength(0);
-    // Partie double tout du long ; le 164 est soldé, la dette est passée sur le compte.
     for (const e of ecritures) expect(equilibree(e)).toBe(true);
-    expect(soldeCompte(grandLivre(pret(), ecritures), "164")).toBe(0);
+    expect(soldeCompte(grandLivre(pret(), ecritures), "164")).toBe(total);
+  });
+
+  it("déchéance avec une trésorerie partielle : le prêteur prend ce qu'il y a, jamais plus", () => {
+    const p: Pret = { ...pret(), incidents: 2 };
+    // Sans découvert autorisé, 300 € en caisse ne paient pas l'échéance (~532 €) : 3e impayé,
+    // déchéance ; la banque ne prélève que ces 300 €.
+    const res = traiterPretsFinDeMois({ prets: [p], tresorerie: 30_000, mois: moisJeu(DEBUT + 1), regles: {
+      ...r,
+      incident: { ...r.incident, decouvertAutorise: centimes(0) },
+    } });
+    const d = res.pretsDechus[0]!;
+    expect(d.preleve).toBe(30_000);
+    expect(d.resteDu).toBe(d.totalExige - 30_000);
+    expect(res.prets[0]!.capitalRestant).toBe(d.resteDu);
+    const net512 = res.ecritures.flatMap((e) => e.lignes).filter((l) => l.compte === "512")
+      .reduce((s, l) => s + (l.sens === "debit" ? l.montant : -l.montant), 0);
+    expect(net512).toBe(-30_000);
+    for (const e of res.ecritures) expect(equilibree(e)).toBe(true);
   });
 
   it("plusieurs prêts : le second est impayé si le premier a consommé la marge", () => {

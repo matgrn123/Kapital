@@ -10,6 +10,12 @@ import {
 import { traiterPretsFinDeMois } from "../../../fonctionnalites/banque/regles/remboursement/finDeMois.js";
 import { reglesRemboursementDepuis } from "../../../fonctionnalites/banque/regles/remboursement/parametres.js";
 import {
+  ebeDesEcritures,
+  mesuresCovenantsFinDeMois,
+} from "../../../fonctionnalites/banque/regles/suretes/covenants.js";
+import { traiterGarantiesFinDeMois } from "../../../fonctionnalites/banque/regles/suretes/finDeMois.js";
+import { reglesCovenantsDepuis, reglesSuretesDepuis } from "../../../fonctionnalites/banque/regles/suretes/regles.js";
+import {
   coefficientsSalairesDepuisParametres,
   cotisationsPatronales,
   enregistrerPaieMensuelle,
@@ -274,8 +280,38 @@ export function cloturerMois(
     mois,
     regles: reglesRemboursementDepuis(params),
   });
+
   for (const ecriture of bilanPrets.ecritures) enr(ecriture);
   ent = { ...ent, prets: bilanPrets.prets };
+
+  // Fusion B + D : covenants vérifiés, puis sûretés appelées pour chaque prêt déchu ce mois-ci
+  // (decisions/D-besoin-garanties.md, « Fusion »). Les mesures ajoutent le mois en cours (pas du
+  // mois et écritures de la clôture déjà passées) à la base lue en base de données.
+  const remboursementRegles = reglesRemboursementDepuis(params);
+  const agregatsCloture = agregatsDe(ecrituresCloture, gl.comptes);
+  const mesures = donnees.baseCovenants
+    ? mesuresCovenantsFinDeMois(donnees.baseCovenants, {
+        resultatMois:
+          cumul.agregats.produits - cumul.agregats.charges + agregatsCloture.produits - agregatsCloture.charges,
+        ebeMois: cumul.agregats.produits - cumul.agregats.charges + ebeDesEcritures(ecrituresCloture),
+      })
+    : null;
+  const garanties = traiterGarantiesFinDeMois({
+    entreprise: ent,
+    grandLivre: gl,
+    pretsDechus: bilanPrets.pretsDechus,
+    mois,
+    tresorerie: entreprise.tresorerie + netMouvements512(ecrituresCloture),
+    mesures,
+    regles: {
+      remboursement: remboursementRegles,
+      suretes: reglesSuretesDepuis(params),
+      covenants: reglesCovenantsDepuis(params),
+    },
+  });
+  gl = garanties.grandLivre;
+  ecrituresCloture.push(...garanties.ecritures);
+  ent = garanties.entreprise;
 
   // Déclaration TVA du mois (toute la TVA collectée pendant le mois)
   const tvaCollecteeCeMois = cumul.agregats.tvaCollectee + sommeTvaCollectee(ecrituresCloture);
@@ -321,10 +357,11 @@ export function cloturerMois(
   }
 
   let nouveauStatut = ent.statut;
-  // Chantier B : une déchéance du terme met aussitôt l'entreprise en difficulté.
+  // Chantier B + D : une déchéance du terme qui laisse une dette après l'appel des sûretés met
+  // aussitôt l'entreprise en difficulté (prêt en défaut) ; toute couverte, le prêt est soldé.
   if (
     moisDecouvertConsecutifsApres >= lireParametre(params, "decouvert_mois_avant_difficulte") ||
-    bilanPrets.pretsDechus.length > 0
+    garanties.pretsDechus.some((d) => (d.resteDuApresSuretes ?? d.resteDu) > 0)
   ) {
     nouveauStatut = "en_difficulte";
   }
@@ -388,8 +425,8 @@ export function cloturerMois(
     });
   }
 
-  // Chantier B : échéance impayée, déchéance du terme.
-  explications.push(...bilanPrets.explications);
+  // Chantier B : échéance impayée, déchéance du terme ; chantier D : covenants, sûretés appelées.
+  explications.push(...bilanPrets.explications, ...garanties.explications);
 
   if (cumul.chiffreAffairesHt > 0) {
     explications.push({
@@ -436,9 +473,15 @@ export function cloturerMois(
     prets: {
       echeancesPayees: bilanPrets.echeancesPayees,
       incidents: bilanPrets.incidents,
-      pretsDechus: bilanPrets.pretsDechus,
+      pretsDechus: garanties.pretsDechus,
       echeanciersModifies: bilanPrets.echeanciersModifies,
-      evenements: bilanPrets.evenements,
+      evenements: [...bilanPrets.evenements, ...garanties.evenements],
+      garanties: {
+        constatsCovenants: garanties.constatsCovenants,
+        appelsSuretes: garanties.appelsSuretes,
+        changementsLocaux: garanties.changementsLocaux,
+        changementsPointsDeVente: garanties.changementsPointsDeVente,
+      },
     },
   };
 }
