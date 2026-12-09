@@ -106,6 +106,10 @@ export const PLAN_COMPTABLE_V1: readonly Compte[] = [
     libelle: "Charges externes diverses (retours, logistique)",
     type: "charges",
   },
+  // Chantier B (banque) : frais de report d'échéance (627), indemnité de remboursement anticipé,
+  // pénalités de retard et indemnité de déchéance du terme (668).
+  { numero: "627", libelle: "Services bancaires et assimilés", type: "charges" },
+  { numero: "668", libelle: "Autres charges financières", type: "charges" },
 ];
 
 export function planComptableV1(): GrandLivre {

@@ -35,6 +35,9 @@ export const PLAN_COMPTABLE: readonly CompteV1[] = [
   { numero: "641", libelle: "Rémunérations du personnel", type: "charges" },
   { numero: "645", libelle: "Cotisations sociales", type: "charges" },
   { numero: "661", libelle: "Charges d'intérêts", type: "charges" },
+  // Chantier B (banque) : frais de report (627), indemnités et pénalités de prêt (668).
+  { numero: "627", libelle: "Services bancaires", type: "charges" },
+  { numero: "668", libelle: "Autres charges financières", type: "charges" },
   { numero: "695", libelle: "Impôt sur les bénéfices", type: "charges" },
   { numero: "707", libelle: "Ventes de produits finis", type: "produits" },
   { numero: "7135", libelle: "Variation des stocks de produits finis", type: "produits" },

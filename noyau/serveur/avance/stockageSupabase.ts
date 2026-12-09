@@ -15,8 +15,12 @@ import {
   tvaRestantDue,
   idEntreprise,
   idMatiere,
-  idPret,
-  estObjetPret,
+  etatPretJson,
+  echeancierJson,
+  pretDepuisLigne,
+  type EcheancierJson,
+  type EtatPretJson,
+  type LignePret,
   idProduit,
   idSalarie,
   moisJeu,
@@ -301,7 +305,18 @@ export type ChargeUtilePas = {
     readonly quantite_pieces: number;
     readonly valeur_totale_centimes: number;
   }[];
-  readonly prets: readonly { readonly id: string; readonly capital_restant_centimes: number }[];
+  // Chantier B : état complet de chaque prêt (colonnes de 0047, ignorées avant la migration).
+  readonly prets: readonly EtatPretJson[];
+  /** Chantier B : échéanciers recalculés par la clôture (impayés), migration 0047. */
+  readonly echeanciers_modifies?: readonly EcheancierJson[];
+  /** Chantier B : événements des prêts (table evenements_prets, migration 0047). */
+  readonly evenements_prets?: readonly {
+    readonly cle: string;
+    readonly loan_id: string;
+    readonly type: string;
+    readonly mois_jeu: number;
+    readonly detail: { readonly [cle: string]: number | string | boolean | null };
+  }[];
   readonly echeances_payees: readonly { readonly loan_id: string; readonly numero: number }[];
   readonly marque: { readonly notoriete: number; readonly desirabilite: number };
   readonly entreprise: {
@@ -357,10 +372,21 @@ export function chargeUtileDepuisLot(lot: ResultatLotAEnregistrer): ChargeUtileP
           ),
         }
       : {}),
-    prets: e.prets.map((p) => ({
-      id: p.id as string,
-      capital_restant_centimes: p.capitalRestant,
-    })),
+    prets: e.prets.map(etatPretJson),
+    ...(lot.echeanciersModifies && lot.echeanciersModifies.length > 0
+      ? { echeanciers_modifies: lot.echeanciersModifies.map(echeancierJson) }
+      : {}),
+    ...(lot.evenementsPrets && lot.evenementsPrets.length > 0
+      ? {
+          evenements_prets: lot.evenementsPrets.map((ev) => ({
+            cle: ev.cle,
+            loan_id: ev.pretId,
+            type: ev.type,
+            mois_jeu: ev.mois,
+            detail: ev.detail,
+          })),
+        }
+      : {}),
     echeances_payees: lot.echeancesPayees.map((p) => ({ loan_id: p.pretId, numero: p.numero })),
     marque: { notoriete: e.marque.notoriete, desirabilite: e.marque.desirabilite },
     entreprise: {
@@ -519,7 +545,9 @@ export class StockageSupabase implements StockageMonde {
           .order("id"),
         this.supabase
           .from("loans")
-          .select("id, capital_initial_centimes, capital_restant_centimes, taux_annuel, duree_mois, mois_jeu_debut, objet")
+          // « * » : les colonnes du chantier B (0047 : échéancier en cours, impayés, version) sont
+          // lues quand elles existent, sans casser avant la migration.
+          .select("*")
           .eq("company_id", companyId)
           .eq("statut", "actif"),
         this.supabase
@@ -569,10 +597,7 @@ export class StockageSupabase implements StockageMonde {
       cree_le?: string | null;
     }>;
     const workshops = (verifier("workshops", atelierR) ?? []) as LigneWorkshop[];
-    const loans = (verifier("loans", pretsR) ?? []) as Array<{
-      id: string; capital_initial_centimes: number; capital_restant_centimes: number;
-      taux_annuel: number; duree_mois: number; mois_jeu_debut: number | null; objet: string | null;
-    }>;
+    const loans = (verifier("loans", pretsR) ?? []) as LignePret[];
     const produits = (verifier("company_products", produitsR) ?? []) as Array<{
       product_id: string; qualite_visee: number; prix_vente_directe_centimes: number;
       prix_revendeur_centimes: number; production_mensuelle_cible: number;
@@ -644,15 +669,7 @@ export class StockageSupabase implements StockageMonde {
       }),
       ateliers,
       marque: { notoriete: marque?.notoriete ?? 50, desirabilite: marque?.desirabilite ?? 50 },
-      prets: loans.map((l) => ({
-        id: idPret(l.id),
-        capitalInitial: centimes(l.capital_initial_centimes),
-        capitalRestant: centimes(l.capital_restant_centimes),
-        tauxAnnuel: l.taux_annuel,
-        dureeTotaleMois: l.duree_mois,
-        objet: estObjetPret(l.objet) ? l.objet : "tresorerie",
-        moisDebut: moisJeu(l.mois_jeu_debut ?? 1),
-      })),
+      prets: loans.map(pretDepuisLigne),
       catalogue: produits.map((p) => ({
         produit: idProduit(p.product_id),
         qualiteVisee: p.qualite_visee,

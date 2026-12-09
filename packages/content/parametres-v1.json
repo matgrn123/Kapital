@@ -850,5 +850,83 @@
     "unite": "points_sur_100",
     "source": "Proposition AE-9, valeur provisoire à calibrer : notoriété sur une jauge de 0 à 100 (docs/cahier-des-charges-v1.md section 6.2) ; une campagne de 1 000 € apporte ≈ 14 points (marketing_k_notoriete_publicite) et la notoriété perd 5 % par mois : 30 points demandent quelques mois de publicité régulière, une marque déjà connue au-delà de ses premiers clients",
     "date": "2026-11-25"
+  },
+  "pret_anticipe_indemnite_taux": {
+    "valeur": 0.03,
+    "unite": "ratio_du_capital_rembourse",
+    "source": "Code de la consommation, art. R313-25 (indemnité de remboursement anticipé plafonnée à 3 % du capital restant dû pour un crédit immobilier aux particuliers) ; pour un prêt professionnel l'indemnité est contractuelle et libre : on reprend ce plafond usuel comme taux du contrat (chantier B banque)",
+    "date": "2026-12-09"
+  },
+  "pret_anticipe_indemnite_plafond_mois_interets": {
+    "valeur": 6,
+    "unite": "mois_d_interets",
+    "source": "Code de la consommation, art. R313-25 (indemnité plafonnée à six mois d'intérêts sur le capital remboursé, au taux du prêt), repris comme clause du contrat de prêt professionnel (chantier B banque)",
+    "date": "2026-12-09"
+  },
+  "pret_anticipe_part_min_capital_initial": {
+    "valeur": 0.1,
+    "unite": "ratio_du_capital_initial",
+    "source": "Code de la consommation, art. L313-47 (le contrat peut interdire un remboursement partiel inférieur à 10 % du montant initial du prêt, sauf s'il s'agit du solde), repris comme clause du contrat (chantier B banque)",
+    "date": "2026-12-09"
+  },
+  "pret_report_frais_centimes": {
+    "valeur": 5000,
+    "unite": "centimes",
+    "source": "Hypothèse de jeu (chantier B banque) : frais d'avenant pour reporter une échéance ; les barèmes bancaires publics affichent des frais de modification de prêt de l'ordre de 100 à 300 €, ramenés à l'échelle d'une jeune entreprise du jeu (capital de 20 000 €)",
+    "date": "2026-12-09"
+  },
+  "pret_report_max_par_pret": {
+    "valeur": 2,
+    "unite": "reports",
+    "source": "Hypothèse de jeu (chantier B banque) : les contrats prévoient souvent une ou deux pauses de mensualité sur la vie du prêt ; au-delà, la banque renégocie tout le prêt",
+    "date": "2026-12-09"
+  },
+  "pret_report_echeances_passees_min": {
+    "valeur": 3,
+    "unite": "echeances",
+    "source": "Hypothèse de jeu (chantier B banque) : la banque accorde un report à un emprunteur qui a déjà honoré ses premières échéances (période d'observation de quelques mois)",
+    "date": "2026-12-09"
+  },
+  "pret_report_incidents_max": {
+    "valeur": 1,
+    "unite": "impayes_en_cours",
+    "source": "Hypothèse de jeu (chantier B banque) : au-delà d'un impayé en cours (mise en demeure), le prêteur ne négocie plus de délai",
+    "date": "2026-12-09"
+  },
+  "pret_report_score_note_min": {
+    "valeur": 40,
+    "unite": "points_sur_100",
+    "source": "Hypothèse de jeu (chantier B banque) : score minimal de la note de risque (chantier C, de 0 à 100) pour obtenir un report ; ignoré tant que la note n'est pas fournie",
+    "date": "2026-12-09"
+  },
+  "pret_incident_decouvert_autorise_centimes": {
+    "valeur": 500000,
+    "unite": "centimes",
+    "source": "Hypothèse de jeu (chantier B banque) : découvert autorisé jusqu'auquel la banque paie encore les échéances ; ordre de grandeur d'une facilité de caisse, un quart du capital de départ (20 000 €)",
+    "date": "2026-12-09"
+  },
+  "pret_incident_penalite_taux": {
+    "valeur": 0.07,
+    "unite": "ratio_de_l_echeance_impayee",
+    "source": "Hypothèse de jeu (chantier B banque) : indemnité de retard sur l'échéance impayée ; repère : l'indemnité due en cas de défaillance d'un crédit aux particuliers est plafonnée à 8 % (Code de la consommation, art. D312-16)",
+    "date": "2026-12-09"
+  },
+  "pret_incident_nombre_avant_decheance": {
+    "valeur": 3,
+    "unite": "impayes",
+    "source": "Hypothèse de jeu (chantier B banque) : clause d'exigibilité anticipée ; le prêteur prononce la déchéance du terme après des impayés répétés (Code civil, art. 1305-4 et 1305-5 sur la déchéance du terme)",
+    "date": "2026-12-09"
+  },
+  "pret_incident_echeances_pour_effacer": {
+    "valeur": 6,
+    "unite": "echeances",
+    "source": "Hypothèse de jeu (chantier B banque) : six échéances payées à l'heure d'affilée effacent un impayé, pour que la régularisation se voie dans le jeu",
+    "date": "2026-12-09"
+  },
+  "pret_incident_indemnite_decheance_taux": {
+    "valeur": 0.07,
+    "unite": "ratio_du_capital_restant",
+    "source": "Hypothèse de jeu (chantier B banque) : indemnité d'exigibilité anticipée de 7 % du capital restant dû, clause courante des contrats ; repère : plafond de 8 % pour les crédits aux particuliers (Code de la consommation, art. D312-16)",
+    "date": "2026-12-09"
   }
 }

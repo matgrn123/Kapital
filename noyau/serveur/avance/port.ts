@@ -5,6 +5,8 @@ import type {
   DonneesFinMois,
   EcritureComptable,
   Entreprise,
+  EvenementPret,
+  ModificationEcheancier,
   LivraisonFaconnier,
   LivraisonMatiere,
 } from "@kapital/engine";
@@ -56,6 +58,10 @@ export type ResultatLotAEnregistrer = {
   /** Renseigné seulement si le lot a clos un mois. */
   readonly moisDecouvertConsecutifs: number | null;
   readonly echeancesPayees: readonly { readonly pretId: string; readonly numero: number }[];
+  /** Chantier B : échéanciers recalculés par la clôture (impayés), à réécrire dans loan_schedules. */
+  readonly echeanciersModifies?: readonly ModificationEcheancier[];
+  /** Chantier B : événements de la vie des prêts (impayé, déchéance…), table evenements_prets. */
+  readonly evenementsPrets?: readonly EvenementPret[];
   readonly commandesMatiereLivrees: readonly string[];
   readonly ordresFaconnierLivres: readonly string[];
   /** État du mois à conserver, ou null si le mois est clos. */
