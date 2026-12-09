@@ -203,7 +203,7 @@ export function noteMaxPreteur(preteur: Preteur, objet: ObjetPret): NoteRisque["
 function conseilNote(note: NoteRisque): string {
   const facteurs = note.facteurs as readonly Partial<FacteurNoteDetaille>[];
   const pire = facteurs.filter((f) => (f.effet ?? 0) < 0).sort((a, b) => (a.effet ?? 0) - (b.effet ?? 0))[0];
-  if (pire?.conseil) return `Ce qui pèse le plus : ${pire.libelle?.toLowerCase()} (${pire.effet} points). ${pire.conseil}`;
+  if (pire?.conseil) return `Ce qui pèse le plus : ${pire.libelle?.toLowerCase()}, soit ${String(pire.effet).replace("-", "−")} points. ${pire.conseil}`;
   return "Améliore ta note : moins de dette, des bénéfices, pas de découvert.";
 }
 
@@ -258,9 +258,6 @@ export function reponsePreteur(
   if (!preteur.objets_finances.includes(objet)) {
     return refuser(preteur, "objet_non_finance", `${preteur.nom} ne finance pas ${LIBELLE_OBJET[objet]}.`, "Choisis un autre prêteur pour cet objet.");
   }
-  if (mode === "in_fine" && !preteur.in_fine) {
-    return refuser(preteur, "in_fine_non_propose", `${preteur.nom} ne prête qu'en amortissable.`, "Choisis le remboursement amortissable pour recevoir son offre.");
-  }
   const noteMax = noteMaxPreteur(preteur, objet);
   if (!noteAuMoins(lettre, noteMax)) {
     return refuser(
@@ -269,6 +266,10 @@ export function reponsePreteur(
       `Ta note est ${lettre} ; ${preteur.nom} prête jusqu'à la note ${noteMax}${noteMax !== preteur.note_max ? ` pour ${LIBELLE_OBJET[objet]}` : ""}.`,
       conseilNote(situation.note),
     );
+  }
+  // Après la note : inutile de proposer l'amortissable à qui serait refusé de toute façon.
+  if (mode === "in_fine" && !preteur.in_fine) {
+    return refuser(preteur, "in_fine_non_propose", `${preteur.nom} ne prête qu'en amortissable.`, "Choisis le remboursement amortissable pour recevoir son offre.");
   }
   if (dureeMois > preteur.duree_max_mois) {
     return refuser(

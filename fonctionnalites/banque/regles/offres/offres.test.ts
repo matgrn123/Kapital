@@ -309,3 +309,10 @@ describe("écritures de signature", () => {
     expect(ecrituresSignature({ montant: centimes(100), fraisDossier: centimes(0), coutSuretes: centimes(0), preteurNom: "x" }, { idPret: "y", mois: 1 })).toHaveLength(1);
   });
 });
+
+describe("ordre des refus", () => {
+  it("la note passe avant le mode : on ne conseille pas l'amortissable à un dossier refusé de toute façon", () => {
+    const r = reponsePreteur({ ...demande, mode: "in_fine" }, situation({ note: note("D") }), preteur("banque_faubourg"), ctx);
+    expect(r).toMatchObject({ refus: { code: "note_insuffisante" } });
+  });
+});

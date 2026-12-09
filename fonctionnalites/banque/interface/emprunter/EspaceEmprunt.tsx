@@ -12,6 +12,8 @@ import {
   leviersPossibles,
   meilleureOffre,
   montantMaximalPreteur,
+  noteAuMoins,
+  noteMaxPreteur,
   reponsesPreteurs,
   verifierDemandeOffre,
   type LevierNegociation,
@@ -152,7 +154,14 @@ export function EspaceEmprunt({
   const meilleure = meilleureOffre(reponses);
   const delaiMin = Math.min(...offres.map((r) => r.offre.delaiReponseHeures));
   const plusRapides = offres.filter((r) => r.offre.delaiReponseHeures === delaiMin);
-  const maxPossible = Math.max(...preteurs.map((p) => montantMaximalPreteur(situation, brouillon.objet, p, reglesPret)), 0);
+  // Le plus gros prêt possible chez un prêteur qui accepte ta note (et ce mode de remboursement).
+  const maxPossible = Math.max(
+    ...preteurs
+      .filter((p) => noteAuMoins(situation.note.lettre, noteMaxPreteur(p, brouillon.objet)))
+      .filter((p) => brouillon.mode === "amortissable" || p.in_fine)
+      .map((p) => montantMaximalPreteur(situation, brouillon.objet, p, reglesPret)),
+    0,
+  );
   const curseur = curseurMontant(regleObjet.plafondMontant);
   const offreChoisie = offres.find((r) => r.preteur.id === selection)?.offre ?? null;
 
