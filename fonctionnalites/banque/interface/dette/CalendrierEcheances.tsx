@@ -56,7 +56,7 @@ export function CalendrierEcheances({
             ))}
           </ol>
           <div className="mt-2 flex items-baseline justify-between gap-2 border-t border-line pt-2 text-[0.88rem]">
-            <span className="font-bold">Total sur la période</span>
+            <span className="font-bold">Total de ces échéances</span>
             <span className="text-right">
               <b className="tabular-nums">{eurosArrondis(total)}</b>
               <span className="block text-[0.76rem] text-muted">dont {eurosArrondis(interets)} d&apos;intérêts</span>
