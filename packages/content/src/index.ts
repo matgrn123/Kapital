@@ -18,3 +18,12 @@ export type {
 
 export { chargerFilRougeLV, validerFilRouge, ECRANS_FIL_ROUGE } from "./fil-rouge.js";
 export type { EcranFilRouge, TexteFilRouge } from "./fil-rouge.js";
+
+// Banque, chantier C : catalogue des prêteurs.
+export { chargerPreteursV1, validerPreteurs } from "./preteurs.js";
+export type {
+  LettreNoteCatalogue,
+  ObjetPretCatalogue,
+  ProfilPreteurCatalogue,
+  TypePreteur,
+} from "./preteurs.js";

@@ -850,5 +850,215 @@
     "unite": "points_sur_100",
     "source": "Proposition AE-9, valeur provisoire à calibrer : notoriété sur une jauge de 0 à 100 (docs/cahier-des-charges-v1.md section 6.2) ; une campagne de 1 000 € apporte ≈ 14 points (marketing_k_notoriete_publicite) et la notoriété perd 5 % par mois : 30 points demandent quelques mois de publicité régulière, une marque déjà connue au-delà de ses premiers clients",
     "date": "2026-11-25"
+  },
+  "note_score_base": {
+    "valeur": 55,
+    "unite": "points_sur_100",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; score de départ avant les cinq facteurs : une société qui démarre sans dette obtient C (50 à 64)",
+    "date": "2026-12-09"
+  },
+  "note_points_endettement_max": {
+    "valeur": 20,
+    "unite": "points_sur_100",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; effet maximal de l'endettement (dette / fonds propres), en plus sans dette, en moins au seuil de danger",
+    "date": "2026-12-09"
+  },
+  "note_endettement_ratio_sain": {
+    "valeur": 1,
+    "unite": "ratio_dette_sur_fonds_propres",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; endettement neutre (effet nul) quand la dette égale les fonds propres, repère courant du ratio d'endettement (gearing) d'une PME",
+    "date": "2026-12-09"
+  },
+  "note_endettement_ratio_danger": {
+    "valeur": 3,
+    "unite": "ratio_dette_sur_fonds_propres",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; effet minimal (pleine pénalité) à partir de 3 fois les fonds propres",
+    "date": "2026-12-09"
+  },
+  "note_points_rentabilite_max": {
+    "valeur": 20,
+    "unite": "points_sur_100",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; effet maximal de la rentabilité (résultat / chiffre d'affaires sur 12 mois)",
+    "date": "2026-12-09"
+  },
+  "note_rentabilite_marge_pleine": {
+    "valeur": 0.1,
+    "unite": "ratio",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; effet plein à 10 % de marge nette (en plus) ou 10 % de perte (en moins), ordre de grandeur de la marge nette de l'habillement (Insee, Esane)",
+    "date": "2026-12-09"
+  },
+  "note_points_sans_chiffre_affaires": {
+    "valeur": 10,
+    "unite": "points_sur_100",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; pénalité quand l'entreprise n'a encore rien vendu sur 12 mois (pas de rentabilité mesurable)",
+    "date": "2026-12-09"
+  },
+  "note_points_anciennete_max": {
+    "valeur": 15,
+    "unite": "points_sur_100",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; de moins 15 à la création à plus 15 à l'ancienneté pleine : les jeunes entreprises sont plus risquées pour un prêteur",
+    "date": "2026-12-09"
+  },
+  "note_anciennete_mois_pleine": {
+    "valeur": 24,
+    "unite": "mois",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; deux exercices, ce que les banques demandent souvent pour juger une entreprise sur pièces",
+    "date": "2026-12-09"
+  },
+  "note_points_par_mois_decouvert": {
+    "valeur": 8,
+    "unite": "points_sur_100",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; pénalité par mois de découvert consécutif (companies.mois_decouvert_consecutifs)",
+    "date": "2026-12-09"
+  },
+  "note_points_decouvert_max": {
+    "valeur": 24,
+    "unite": "points_sur_100",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; plafond de la pénalité de découvert (3 mois)",
+    "date": "2026-12-09"
+  },
+  "note_points_par_incident": {
+    "valeur": 12,
+    "unite": "points_sur_100",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; pénalité par incident de paiement d'une échéance (compté par le chantier B)",
+    "date": "2026-12-09"
+  },
+  "note_points_incidents_max": {
+    "valeur": 36,
+    "unite": "points_sur_100",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; plafond de la pénalité d'incidents (3 incidents)",
+    "date": "2026-12-09"
+  },
+  "note_seuil_a": {
+    "valeur": 80,
+    "unite": "points_sur_100",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; score minimal de la note A",
+    "date": "2026-12-09"
+  },
+  "note_seuil_b": {
+    "valeur": 65,
+    "unite": "points_sur_100",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; score minimal de la note B",
+    "date": "2026-12-09"
+  },
+  "note_seuil_c": {
+    "valeur": 50,
+    "unite": "points_sur_100",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; score minimal de la note C",
+    "date": "2026-12-09"
+  },
+  "note_seuil_d": {
+    "valeur": 35,
+    "unite": "points_sur_100",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; score minimal de la note D (en dessous : E)",
+    "date": "2026-12-09"
+  },
+  "note_prime_a": {
+    "valeur": 0,
+    "unite": "ratio_annuel",
+    "source": "Banque de France, taux des crédits nouveaux aux entreprises par cotation (janvier 2026 : cotation élevée 2,673 %, cotation faible 3,261 %, soit environ 0,6 point d'écart), séries Webstat reprises sur https://fgeerolf.com/data/bdf/PME.html ; note A : pas de prime",
+    "date": "2026-12-09"
+  },
+  "note_prime_b": {
+    "valeur": 0.003,
+    "unite": "ratio_annuel",
+    "source": "Banque de France, taux des crédits nouveaux aux entreprises par cotation (janvier 2026 : cotation élevée 2,673 %, cotation faible 3,261 %, soit environ 0,6 point d'écart), séries Webstat reprises sur https://fgeerolf.com/data/bdf/PME.html ; note B : la moitié de l'écart entre bonnes et faibles cotations",
+    "date": "2026-12-09"
+  },
+  "note_prime_c": {
+    "valeur": 0.006,
+    "unite": "ratio_annuel",
+    "source": "Banque de France, taux des crédits nouveaux aux entreprises par cotation (janvier 2026 : cotation élevée 2,673 %, cotation faible 3,261 %, soit environ 0,6 point d'écart), séries Webstat reprises sur https://fgeerolf.com/data/bdf/PME.html ; note C : l'écart entier entre bonnes et faibles cotations",
+    "date": "2026-12-09"
+  },
+  "note_prime_d": {
+    "valeur": 0.012,
+    "unite": "ratio_annuel",
+    "source": "Banque de France, taux des crédits nouveaux aux entreprises par cotation (janvier 2026 : cotation élevée 2,673 %, cotation faible 3,261 %, soit environ 0,6 point d'écart), séries Webstat reprises sur https://fgeerolf.com/data/bdf/PME.html ; note D : le double, hypothèse de jeu (les cotations les plus faibles n'obtiennent souvent pas de crédit bancaire)",
+    "date": "2026-12-09"
+  },
+  "note_prime_e": {
+    "valeur": 0.02,
+    "unite": "ratio_annuel",
+    "source": "Banque de France, taux des crédits nouveaux aux entreprises par cotation (janvier 2026 : cotation élevée 2,673 %, cotation faible 3,261 %, soit environ 0,6 point d'écart), séries Webstat reprises sur https://fgeerolf.com/data/bdf/PME.html ; note E : hypothèse de jeu, reprend le plafond de prime AE-4 (pret_prime_risque_totale_max)",
+    "date": "2026-12-09"
+  },
+  "offre_majoration_in_fine": {
+    "valeur": 0.005,
+    "unite": "ratio_annuel",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; un prêt in fine coûte plus cher qu'un amortissable : le prêteur reste exposé sur tout le capital jusqu'au terme",
+    "date": "2026-12-09"
+  },
+  "offre_frais_part_max": {
+    "valeur": 0.1,
+    "unite": "ratio_du_montant",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu ; les frais de dossier ne dépassent jamais 10 % du montant prêté, pour qu'un petit prêt reste utile malgré le minimum de frais du prêteur",
+    "date": "2026-12-09"
+  },
+  "offre_validite_heures": {
+    "valeur": 72,
+    "unite": "heures_reelles",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; une demande déposée (et ses offres) reste valable 3 jours, comme une offre de crédit qu'il faut accepter dans un délai donné",
+    "date": "2026-12-09"
+  },
+  "offre_negociation_effet_par_lettre": {
+    "valeur": 0.1,
+    "unite": "probabilite_par_lettre",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; chaque lettre au-dessus de C ajoute 10 points de chance de réussir une négociation, chaque lettre en dessous en retire 10",
+    "date": "2026-12-09"
+  },
+  "offre_negociation_facteur_suretes": {
+    "valeur": 0.7,
+    "unite": "ratio",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; obtenir moins de garanties est plus difficile qu'obtenir un meilleur taux : chances multipliées par 0,7",
+    "date": "2026-12-09"
+  },
+  "offre_negociation_proba_min": {
+    "valeur": 0.05,
+    "unite": "probabilite",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; une négociation a toujours au moins 5 % de chances",
+    "date": "2026-12-09"
+  },
+  "offre_negociation_proba_max": {
+    "valeur": 0.9,
+    "unite": "probabilite",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; une négociation n'est jamais gagnée d'avance : au plus 90 % de chances",
+    "date": "2026-12-09"
+  },
+  "preteur_relation_bonus_par_echeance": {
+    "valeur": 0.0002,
+    "unite": "ratio_annuel_par_echeance",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; chaque échéance payée à l'heure chez un prêteur baisse ses taux suivants de 0,02 point",
+    "date": "2026-12-09"
+  },
+  "preteur_relation_bonus_max": {
+    "valeur": 0.003,
+    "unite": "ratio_annuel",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; bonus de fidélité plafonné à 0,3 point",
+    "date": "2026-12-09"
+  },
+  "preteur_relation_malus_par_incident": {
+    "valeur": 0.002,
+    "unite": "ratio_annuel_par_incident",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; chaque incident de paiement chez un prêteur augmente ses taux suivants de 0,2 point",
+    "date": "2026-12-09"
+  },
+  "preteur_relation_malus_max": {
+    "valeur": 0.01,
+    "unite": "ratio_annuel",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; malus de relation plafonné à 1 point",
+    "date": "2026-12-09"
+  },
+  "preteur_relation_echeances_fidele": {
+    "valeur": 12,
+    "unite": "echeances",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; client fidèle après 12 échéances payées sans incident (un an de remboursements)",
+    "date": "2026-12-09"
+  },
+  "preteur_relation_bonus_negociation_fidele": {
+    "valeur": 0.15,
+    "unite": "probabilite",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; un client fidèle a 15 points de chance en plus de réussir une négociation",
+    "date": "2026-12-09"
   }
 }
