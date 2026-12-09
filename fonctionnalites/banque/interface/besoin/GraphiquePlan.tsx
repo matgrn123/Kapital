@@ -47,9 +47,6 @@ export function GraphiquePlan({ lignes, coussin }: { lignes: readonly LignePlanB
             strokeDasharray="5 4"
             strokeWidth={1.5}
           />
-          <text x={L - 6} y={y(coussin) - 5} textAnchor="end" className="fill-thread text-[11px] font-semibold">
-            coussin {eurosCourts(coussin)}
-          </text>
           {max > 0 && (
             <text x={GAUCHE - 6} y={y(max) + 4} textAnchor="end" className="fill-muted text-[11px]">
               {eurosCourts(max)}
@@ -87,6 +84,17 @@ export function GraphiquePlan({ lignes, coussin }: { lignes: readonly LignePlanB
               </g>
             );
           })}
+          {/* Étiquette du coussin dessinée en dernier, avec un liseré, pour rester lisible sur les barres. */}
+          <text
+            x={L - 6}
+            y={y(coussin) - 5}
+            textAnchor="end"
+            className="fill-thread stroke-surface text-[11px] font-semibold"
+            strokeWidth={3}
+            paintOrder="stroke"
+          >
+            coussin {eurosCourts(coussin)}
+          </text>
         </svg>
       </div>
       <figcaption className="flex flex-wrap gap-x-4 gap-y-1 text-[0.76rem] text-muted">

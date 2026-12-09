@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { chargerEmprunteur } from "@kapital/server";
 import { EnTete, FilRouge, Kpi } from "../../../noyau/interface/ui";
-import { dateLisible } from "../../../apps/web/lib/cadre";
+import { dateLisible, estIndexCalendaire, finDuMoisLisible } from "../../../apps/web/lib/cadre";
 import { formaterEuros } from "../../../apps/web/lib/formatage";
 import { creerClientServeur } from "../../../apps/web/lib/supabase/server";
 import { PastilleNote, texteNote } from "./emprunter/PastilleNote";
@@ -54,15 +54,17 @@ export default async function PageBanque({
     pretsActifs.length > 0
       ? supabase
           .from("loan_schedules")
-          .select("mensualite_centimes, instant_prevu")
+          .select("mensualite_centimes, instant_prevu, mois_jeu")
           .in("loan_id", pretsActifs.map((p) => p.id))
           .eq("statut", "a_venir")
-          .order("instant_prevu", { ascending: true })
+          // Même date que l'onglet « Ma dette » : l'échéance tombe à la fin de son mois de jeu.
+          .order("mois_jeu", { ascending: true, nullsFirst: false })
+          .order("numero", { ascending: true })
           .limit(1)
           .maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
-  const echeance = prochaine as { mensualite_centimes: number; instant_prevu: string } | null;
+  const echeance = prochaine as { mensualite_centimes: number; instant_prevu: string; mois_jeu: number | null } | null;
 
   // Sans prêt, le joueur commence par son besoin ; avec des prêts, par sa dette.
   const demande = (await searchParams).onglet;
@@ -91,7 +93,13 @@ export default async function PageBanque({
         <Kpi
           libelle="Prochaine échéance"
           valeur={echeance ? `${formaterEuros(echeance.mensualite_centimes)} €` : "—"}
-          detail={echeance ? dateLisible(echeance.instant_prevu) : "Aucun prêt en cours"}
+          detail={
+            echeance
+              ? echeance.mois_jeu !== null && estIndexCalendaire(echeance.mois_jeu)
+                ? finDuMoisLisible(echeance.mois_jeu, contexte.maintenant)
+                : dateLisible(echeance.instant_prevu)
+              : "Aucun prêt en cours"
+          }
         />
       </div>
 
