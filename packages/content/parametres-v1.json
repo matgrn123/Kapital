@@ -850,5 +850,47 @@
     "unite": "points_sur_100",
     "source": "Proposition AE-9, valeur provisoire à calibrer : notoriété sur une jauge de 0 à 100 (docs/cahier-des-charges-v1.md section 6.2) ; une campagne de 1 000 € apporte ≈ 14 points (marketing_k_notoriete_publicite) et la notoriété perd 5 % par mois : 30 points demandent quelques mois de publicité régulière, une marque déjà connue au-delà de ses premiers clients",
     "date": "2026-11-25"
+  },
+  "dette_ratio_fonds_propres_seuil_surveiller": {
+    "valeur": 1,
+    "unite": "ratio",
+    "source": "Chantier A (banque, « Ma dette ») : repère usuel d'analyse financière, l'endettement financier ne devrait pas dépasser les fonds propres (ratio d'endettement, ou gearing, inférieur ou égal à 1). Au-delà, la dette est « à surveiller ». Hypothèse de jeu à valider par Mathieu",
+    "date": "2026-12-09"
+  },
+  "dette_ratio_fonds_propres_seuil_danger": {
+    "valeur": 2,
+    "unite": "ratio",
+    "source": "Chantier A : au-delà de 2 fois les fonds propres, les prêteurs portent l'essentiel du risque et refusent en général de prêter davantage sans garanties fortes ; la dette est « dangereuse ». Hypothèse de jeu à valider par Mathieu",
+    "date": "2026-12-09"
+  },
+  "dette_annees_remboursement_seuil_surveiller": {
+    "valeur": 3,
+    "unite": "annees",
+    "source": "Chantier A : capacité de remboursement (dette / résultat d'exploitation annuel). Repère bancaire courant : une dette remboursable en 3 ans de résultat est confortable. Le jeu prend le résultat d'exploitation, plus prudent que la capacité d'autofinancement. Hypothèse de jeu à valider par Mathieu",
+    "date": "2026-12-09"
+  },
+  "dette_annees_remboursement_seuil_danger": {
+    "valeur": 5,
+    "unite": "annees",
+    "source": "Chantier A : au-delà de 5 ans de résultat d'exploitation pour rembourser la dette, la capacité de remboursement est jugée insuffisante par la plupart des banques. Hypothèse de jeu à valider par Mathieu",
+    "date": "2026-12-09"
+  },
+  "dette_part_ca_remboursements_seuil_surveiller": {
+    "valeur": 0.1,
+    "unite": "ratio",
+    "source": "Chantier A : part du chiffre d'affaires annuel absorbée par les échéances des 12 prochains mois (capital + intérêts). Au-delà de 10 %, le remboursement pèse sur la marge d'une petite entreprise d'habillement. Hypothèse de jeu à valider par Mathieu",
+    "date": "2026-12-09"
+  },
+  "dette_part_ca_remboursements_seuil_danger": {
+    "valeur": 0.2,
+    "unite": "ratio",
+    "source": "Chantier A : au-delà de 20 % du chiffre d'affaires, les échéances dépassent la marge nette habituelle d'un commerce d'habillement ; le moindre recul des ventes met le remboursement en péril. Hypothèse de jeu à valider par Mathieu",
+    "date": "2026-12-09"
+  },
+  "dette_historique_min_mois": {
+    "valeur": 0.25,
+    "unite": "mois",
+    "source": "Chantier A : durée d'activité minimale (environ une semaine) avant d'annualiser le chiffre d'affaires et le résultat d'exploitation ; en dessous, les ratios d'activité sont affichés « pas encore calculables ». Hypothèse de jeu",
+    "date": "2026-12-09"
   }
 }
