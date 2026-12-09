@@ -148,6 +148,12 @@ export type Pret = {
   readonly tauxAnnuel: number;
   readonly dureeTotaleMois: number;
   readonly moisDebut: MoisJeu;
+  // --- Banque, chantier C (offres) : champs facultatifs, absents pour les prêts d'avant 0048.
+  /** Prêteur du catalogue (packages/content/preteurs-v1.json). */
+  readonly preteurId?: string;
+  /** Mode de remboursement ; absent = amortissable. */
+  readonly mode?: "amortissable" | "in_fine";
+  // --- fin chantier C
 };
 
 export type LigneStockMatiere = {
