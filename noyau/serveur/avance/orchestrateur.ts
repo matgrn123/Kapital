@@ -11,6 +11,7 @@ import {
   pasTerminesDepuis,
   positionDuPasAbsolu,
   simulerPas,
+  type BilanPretsMois,
   type ConfigTemps,
   type CumulMois,
   type DonneesFinMois,
@@ -286,6 +287,7 @@ async function traiterLot(
   let entreprise: Entreprise = etat.entreprise;
   const ecritures: EcritureComptable[] = [];
   let moisDecouvertConsecutifs: number | null = null;
+  let bilanPrets: BilanPretsMois | undefined;
   const evenements: EvenementJournal[] = [];
 
   for (let k = 0; k < nb; k++) {
@@ -325,21 +327,22 @@ async function traiterLot(
     cumul = r.cumul;
     ecritures.push(...r.ecrituresDuPas);
     if (r.cloture) moisDecouvertConsecutifs = r.cloture.moisDecouvertConsecutifsApres;
+    if (r.cloture?.prets) bilanPrets = r.cloture.prets;
   }
 
-  // Échéances de prêt payées pendant ce lot (écritures « echeance_<mois>_<prêt> »)
-  const echeancesPayees: { pretId: string; numero: number }[] = [];
-  for (const pret of entreprise.prets) {
-    if (ecritures.some((ec) => ec.id === `echeance_${moisFin}_${pret.id}`)) {
-      echeancesPayees.push({ pretId: pret.id as string, numero: moisFin - pret.moisDebut });
-    }
-  }
+  // Échéances de prêt payées pendant ce lot, impayés et échéanciers recalculés (chantier B) :
+  // la clôture les rend avec leur numéro dans loan_schedules (un lot clôt au plus un mois).
+  const echeancesPayees = bilanPrets?.echeancesPayees ?? [];
 
   await stockage.appliquerPas(companyId, premierPas, nb, {
     ecritures,
     entreprise,
     moisDecouvertConsecutifs,
     echeancesPayees,
+    ...(bilanPrets && bilanPrets.echeanciersModifies.length > 0
+      ? { echeanciersModifies: bilanPrets.echeanciersModifies }
+      : {}),
+    ...(bilanPrets && bilanPrets.evenements.length > 0 ? { evenementsPrets: bilanPrets.evenements } : {}),
     commandesMatiereLivrees: livraisons.matiere.map((l) => l.id),
     ordresFaconnierLivres: livraisons.faconniers.map((l) => l.id),
     cumul,

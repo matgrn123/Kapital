@@ -3,6 +3,7 @@ import { AGREGATS_VIDES, type AgregatsMois } from "./agregats.js";
 import type { Entreprise, EtapeEntreprise, FicheFabrication } from "../types/entreprise.js";
 import type { Centimes, IdMatiere, IdProduit, MoisJeu } from "../types/primitifs.js";
 import type { Explication } from "../types/resultatMois.js";
+import type { BilanPretsMois } from "../../../fonctionnalites/banque/regles/remboursement/finDeMois.js";
 
 // ---------------------------------------------------------------------------
 // Données qui entrent dans le moteur
@@ -110,6 +111,11 @@ export type ResultatClotureEntreprise = {
   readonly moisDecouvertConsecutifsApres: number;
   /** Étape constatée à la clôture (jamais inférieure à l'étape d'avant). */
   readonly etapeApres: EtapeEntreprise;
+  /**
+   * Chantier B (banque) : échéances payées, impayés, échéanciers recalculés, événements, et
+   * `pretsDechus` (déchéance du terme : point d'accroche de l'appel des sûretés, chantier D).
+   */
+  readonly prets?: BilanPretsMois;
 };
 
 // ---------------------------------------------------------------------------
