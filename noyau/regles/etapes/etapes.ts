@@ -167,16 +167,18 @@ export function conditionsManquantes(
 /**
  * Actions soumises à une étape (docs/plan-architecture-entreprise.md §1) :
  * étape 0 : fixer les prix en ligne, acheter, produire chez un façonnier ;
- * étape 1 : publicité ; étape 2 : emprunter, louer, acheter un local, produire à l'atelier,
- * embaucher, vendre aux revendeurs ; étape 3 : ouvrir une boutique (AE-11).
+ * étape 1 : publicité, emprunter, louer ou acheter un local, produire à l'atelier, embaucher
+ * (décision de Mathieu du 10 décembre 2026 : l'atelier arrive après 50 pièces vendues, et non
+ * plus après 30 000 € de chiffre d'affaires) ; étape 2 : vendre aux revendeurs ;
+ * étape 3 : ouvrir une boutique (AE-11).
  */
 export const DEBLOCAGES_PAR_ACTION = {
   action_marketing: 1,
-  demande_pret: 2,
-  louer_atelier: 2,
-  achat_local: 2,
-  production_atelier: 2,
-  embauche: 2,
+  demande_pret: 1,
+  louer_atelier: 1,
+  achat_local: 1,
+  production_atelier: 1,
+  embauche: 1,
   vente_revendeur: 2,
   ouverture_boutique: 3,
 } as const satisfies Record<string, EtapeEntreprise>;

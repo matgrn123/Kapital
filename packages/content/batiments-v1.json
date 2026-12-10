@@ -9,7 +9,7 @@
     "prix_achat_centimes": 42857000,
     "loyer_mensuel_centimes": 250000,
     "charges_mensuelles_centimes": 105000,
-    "etape_debloquee": 0,
+    "etape_debloquee": 1,
     "source_prix": "docs/referentiel-couts.md section 7 — local d'activité IDF 200 €/m²/an, Arthur Loyd / SeLoger Bureaux & Commerces ; achat estimé au taux de capitalisation 7 % sur loyer annuel",
     "grille": {
       "largeur": 10,

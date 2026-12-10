@@ -211,12 +211,12 @@ describe("batiments-v1.json (le vrai fichier)", () => {
     expect(() => validerBatiments(brut)).not.toThrow();
   });
 
-  it("contient au moins un bâtiment débloqué à l'étape 0", () => {
+  it("le petit atelier se débloque à l'étape 1 (décision du 10 décembre : on démarre en sous-traitance)", () => {
     const brut = JSON.parse(
       readFileSync(resolve(ici, "..", "batiments-v1.json"), "utf-8"),
     );
     const liste = validerBatiments(brut);
-    expect(liste.some((b) => b.etape_debloquee === 0)).toBe(true);
+    expect(liste.find((b) => b.id === "petit_atelier")?.etape_debloquee).toBe(1);
   });
 
   it("chaque bâtiment est dessiné en SVG (aucun modèle glTF chargé par le jeu)", () => {

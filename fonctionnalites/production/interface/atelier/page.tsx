@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { Carte, EncadreNotion, EnTete, FilRouge, Kpi, Puce, Tableau, Vide } from "../../../../noyau/interface/ui";
+import { lireVerrou } from "../../../../noyau/interface/partage/verrou";
+import { coutMatiereParPiece } from "./comparateur";
+import { BandeauEtape, Carte, EncadreNotion, EnTete, FilRouge, Kpi, Puce, Tableau, Vide } from "../../../../noyau/interface/ui";
 import { creerClientServeur } from "../../../../apps/web/lib/supabase/server";
 import { COLONNES_MODULES_POSES, postesPoses, postesPosesTousLocaux, type AvecModulesPoses } from "../../../../apps/web/lib/api-helpers";
 import { versQuand } from "../../../../apps/web/lib/cadre";
@@ -26,6 +28,7 @@ type Faconnier = {
   pays: string;
   delai_heures: number;
   minimum_commande: number;
+  fiabilite: number | null;
 };
 
 type LigneCatalogueFac = {
@@ -52,13 +55,21 @@ export default async function PageAtelier() {
   const entreprise = entreprises?.[0];
   if (!entreprise) return null;
 
-  const [{ data: workshops }, { data: faconniers }, { data: catalogueFac }, { data: ordres }, { data: produits }] = await Promise.all([
+  const [
+    { data: workshops },
+    { data: faconniers },
+    { data: catalogueFac },
+    { data: ordres },
+    { data: produits },
+    { data: catalogueMatieres },
+    { verrou: verrouAtelier },
+  ] = await Promise.all([
     supabase
       .from("workshops")
       .select(`id, surface_m2, loyer_mensuel_centimes, ${COLONNES_MODULES_POSES}`)
       .eq("company_id", entreprise.id)
       .order("cree_le"),
-    supabase.from("faconniers").select("id, nom, pays, delai_heures, minimum_commande").order("nom"),
+    supabase.from("faconniers").select("id, nom, pays, delai_heures, minimum_commande, fiabilite").order("nom"),
     supabase.from("faconnier_catalogue").select("faconnier_id, product_id, prix_par_piece_centimes"),
     supabase
       .from("production_orders")
@@ -67,6 +78,8 @@ export default async function PageAtelier() {
       .eq("statut", "en_cours")
       .order("instant_livraison_prevue"),
     supabase.from("products").select("id, nom, matiere_id, consommation_par_piece, fournitures_par_piece_centimes"),
+    supabase.from("supplier_catalogue").select("material_id, prix_centimes"),
+    lireVerrou(supabase, entreprise.id, "louer_atelier"),
   ]);
 
   // 3D-7 : tous les locaux de la société, du plus ancien au plus récent.
@@ -127,6 +140,26 @@ export default async function PageAtelier() {
       stock: st ? { quantite: Number(st.quantite), valeurTotale: Number(st.valeur_totale_centimes) } : null,
     };
   }
+  // Comparateur : coût de la matière d'une pièce, au prix moyen de ton stock, sinon au prix médian
+  // des fournisseurs (estimation d'affichage ; le serveur recalcule à la commande).
+  const prixCatalogue = (catalogueMatieres ?? []) as Array<{ material_id: string; prix_centimes: number }>;
+  function coutMatiereEstime(productId: string): number | null {
+    const f = fiches.get(productId);
+    if (!f || !f.matiere_id || f.consommation_par_piece == null) return null;
+    const st = stocksMatTab.find((x) => x.material_id === f.matiere_id && Number(x.quantite) > 0);
+    let prixUnite: number | null = st ? Number(st.valeur_totale_centimes) / Number(st.quantite) : null;
+    if (prixUnite === null) {
+      const prix = prixCatalogue.filter((c) => c.material_id === f.matiere_id).map((c) => Number(c.prix_centimes)).sort((a, b) => a - b);
+      prixUnite = prix.length > 0 ? prix[Math.floor(prix.length / 2)]! : null;
+    }
+    if (prixUnite === null) return null;
+    return coutMatiereParPiece({
+      prixMatiereParUnite: prixUnite,
+      consommationParPiece: Number(f.consommation_par_piece),
+      tauxChute: Number(params["taux_chute_matiere_defaut"]?.valeur ?? 0),
+      fournituresParPiece: Number(f.fournitures_par_piece_centimes ?? 0),
+    });
+  }
   const produitsCatalogue: ProduitCatalogue[] = (
     (lignesCatalogue ?? []) as { product_id: string; prix_vente_directe_centimes: number }[]
   )
@@ -137,13 +170,14 @@ export default async function PageAtelier() {
       prixVenteTtc: l.prix_vente_directe_centimes,
       stock: stockFini.get(l.product_id) ?? 0,
       fabrication: ficheEtStock(l.product_id),
+      coutMatiereEstime: coutMatiereEstime(l.product_id),
     }));
 
   return (
     <div className="flex flex-col gap-5">
       <EnTete surTitre="Fabrication" titre="Production">
-        Fabrique dans ton atelier ou confie la production à un façonnier. Les deux choix n&apos;ont ni le même coût, ni le
-        même effet sur ta trésorerie.
+        Au début, tu fais produire chez un façonnier. Avec un atelier, tu fabriques toi-même. Tu peux toujours faire les
+        deux : les pièces arrivent dans le même stock.
       </EnTete>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
@@ -151,6 +185,7 @@ export default async function PageAtelier() {
           <Carte titre="Lancer une production">
             <FormulaireProduction
               aUnAtelier={ateliers.length > 0}
+              verrouAtelier={verrouAtelier}
               faconniers={faconniersTab}
               catalogueFaconnier={catalogueFacTab}
               produits={produitsCatalogue}
@@ -245,7 +280,11 @@ export default async function PageAtelier() {
                   </Link>
                   .
                 </p>
-                <LouerAtelierBouton />
+                {verrouAtelier ? (
+                  <BandeauEtape verrou={verrouAtelier} action="La location d'un atelier" />
+                ) : (
+                  <LouerAtelierBouton />
+                )}
               </div>
             )}
           </Carte>
