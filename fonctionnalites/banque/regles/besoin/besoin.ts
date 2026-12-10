@@ -377,7 +377,7 @@ function arrondirAuDessus(montant: number, pas: number): number {
 
 /**
  * Découpe le besoin par outil : d'abord les projets longs payés avant le point bas (local, puis
- * matériel et boutique), le reste en prêt de trésorerie. Règles, pas d'IA.
+ * matériel et boutique), le reste en crédit de stock. Règles, pas d'IA.
  */
 export function conseilsFinancement(
   d: DonneesBesoin,
@@ -466,8 +466,8 @@ const TEXTES_CONSEIL: Readonly<Record<ObjetPret, { titre: string; phrase: (duree
       `Ton matériel va produire pendant des années : rembourse-le sur ${d} mois, à peu près sa durée d'usage, avec ce qu'il te rapporte.`,
   },
   tresorerie: {
-    titre: "Un prêt de trésorerie pour passer le cap",
+    titre: "Un crédit de stock pour passer le cap",
     phrase: (d) =>
-      `Ton trou de trésorerie est passager : un prêt court de ${d} mois le comble sans t'endetter pour des années.`,
+      `Ton trou de trésorerie vient de ton stock et de tes clients qui paient tard : un crédit court de ${d} mois, remboursé quand tu vends, le comble sans t'endetter pour des années.`,
   },
 };

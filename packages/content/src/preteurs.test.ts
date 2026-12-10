@@ -5,9 +5,10 @@ import { ValidationError } from "./validate.js";
 describe("catalogue des prêteurs (banque, chantier C)", () => {
   const catalogue = chargerPreteursV1();
 
-  it("contient trois banques et deux fonds, aux identifiants uniques", () => {
-    expect(catalogue.filter((p) => p.profil === "banque")).toHaveLength(3);
-    expect(catalogue.filter((p) => p.profil === "fonds")).toHaveLength(2);
+  it("contient trois banques et deux prêteurs non bancaires actifs, aux identifiants uniques", () => {
+    const actifs = catalogue.filter((p) => p.actif !== false);
+    expect(actifs.filter((p) => p.profil === "banque")).toHaveLength(3);
+    expect(actifs.filter((p) => p.profil === "fonds")).toHaveLength(2);
     expect(new Set(catalogue.map((p) => p.id)).size).toBe(catalogue.length);
   });
 
@@ -19,15 +20,26 @@ describe("catalogue des prêteurs (banque, chantier C)", () => {
     }
   });
 
-  it("les fonds répondent tout de suite et tolèrent plus d'endettement que les banques", () => {
-    for (const p of catalogue) {
-      if (p.profil === "fonds") {
-        expect(p.delai_reponse_heures).toBe(0);
-        expect(p.tolerance_endettement).toBeGreaterThan(1);
-      } else {
-        expect(p.delai_reponse_heures).toBeGreaterThan(0);
-      }
+  it("les banques exigent plus de couverture et d'apport que les prêteurs non bancaires", () => {
+    const actifs = catalogue.filter((p) => p.actif !== false);
+    const minBanque = Math.min(...actifs.filter((p) => p.profil === "banque").map((p) => p.couverture_min));
+    const maxAutres = Math.max(...actifs.filter((p) => p.profil === "fonds").map((p) => p.couverture_min));
+    expect(minBanque).toBeGreaterThan(maxAutres);
+    for (const p of actifs.filter((x) => x.profil === "banque")) {
+      expect(p.delai_reponse_heures).toBeGreaterThan(0);
+      expect(p.apport_min).toBeGreaterThanOrEqual(0.2);
     }
+  });
+
+  it("seul le dernier recours prête adossé au stock, en crédit de stock seulement", () => {
+    const adosses = catalogue.filter((p) => p.adosse_stocks);
+    expect(adosses.map((p) => p.id)).toEqual(["fonds_audace"]);
+    expect(adosses[0]!.objets_finances).toEqual(["tresorerie"]);
+    expect(adosses[0]!.couverture_min).toBe(0);
+  });
+
+  it("le fonds de dette privée est gardé au catalogue mais ne fait plus d'offres", () => {
+    expect(catalogue.find((p) => p.id === "fonds_meridien")?.actif).toBe(false);
   });
 
   it("au moins un prêteur accepte chaque note, jusqu'à E", () => {

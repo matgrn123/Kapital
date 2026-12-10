@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { chargerDemandeOuverte, chargerEmprunteur, preteursV1, reglesOffresV1, reglesPretV1 } from "@kapital/server";
+import { chargerDemandeOuverte, chargerEmprunteur, preteursV1, reglesOffresV1 } from "@kapital/server";
 import { creerClientServeur } from "../../../../apps/web/lib/supabase/server";
 import { lireVerrou } from "../../../../noyau/interface/partage/verrou";
 import type { ContexteBanque } from "../contexte";
@@ -33,7 +33,7 @@ export async function OngletEmprunter({ contexte }: { contexte: ContexteBanque }
           situation={emprunteur.situation}
           estrAnnuel={emprunteur.estrAnnuel}
           preteurs={preteurs}
-          reglesPret={reglesPretV1()}
+          reglesPret={reglesOffresV1().pret}
           regles={regles}
           demande={demande}
           moisCourant={contexte.moisCourant}

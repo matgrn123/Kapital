@@ -1,5 +1,8 @@
 # Chantier C : « Emprunter » (prêteurs, note de risque, offres, négociation)
 
+> Mis à jour le 10 décembre 2026 : la note, l'examen des demandes, la prime de risque et les
+> prêteurs suivent désormais `E-note-financements.md`, qui l'emporte sur les sections 2 à 4 et 7.
+
 Décisions du 9 décembre 2026. Le document commun (`../CONCEPTION.md`) fait foi ; ce fichier dit
 ce que le chantier C a choisi et pourquoi.
 
