@@ -7,7 +7,6 @@ import {
   lireCorpsSignature,
   preteursV1,
   reglesOffresV1,
-  reglesPretV1,
 } from "@kapital/server";
 import { chargerContexte, estErreurAction, refuserSiVerrouille } from "../../../../apps/web/lib/api-helpers";
 
@@ -61,7 +60,7 @@ export async function POST(request: Request) {
     { objet: demande.objet, montant: centimes(demande.montant), dureeMois: demande.dureeMois, mode: demande.mode },
     emprunteur.situation,
     preteur,
-    { estrAnnuel: emprunteur.estrAnnuel, reglesPret: reglesPretV1(), regles: reglesOffresV1() },
+    { estrAnnuel: emprunteur.estrAnnuel, reglesPret: reglesOffresV1().pret, regles: reglesOffresV1() },
     {
       suretesChoisies: corps.suretesChoisies,
       ...(negociation ? { negociation: { levier: negociation.levier, reussi: negociation.reussi } } : {}),

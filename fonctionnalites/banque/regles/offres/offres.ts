@@ -2,7 +2,7 @@ import { eurosTexte } from "../../../../noyau/regles/types/euros.js";
 import type { ObjetPret } from "../../../../noyau/regles/types/entreprise.js";
 import { centimes, type Centimes } from "../../../../noyau/regles/types/primitifs.js";
 import type { EcheancePret } from "../calculs.js";
-import { capaciteEmprunt, estObjetPret, type ReglesPret } from "../capacite.js";
+import { estObjetPret, type ReglesPret } from "../capacite.js";
 import { exigencesPourOffre } from "../suretes/exigences.js";
 import type {
   ContexteSuretes,
@@ -12,6 +12,7 @@ import type {
   SureteExigee,
   TypeSurete,
 } from "../types.js";
+import { primeApresSuretes, primeSansGarantie } from "../risque.js";
 import { calculerTeg, echeancierPret, interetsTotaux } from "./echeancier.js";
 import type { FacteurNoteDetaille } from "./note.js";
 import { noteAuMoins, type Preteur, type ReglesOffres } from "./regles.js";
@@ -44,6 +45,12 @@ export type SituationEmprunteur = {
   readonly valeurMateriel: Centimes;
   readonly valeurLocauxPossedes: Centimes;
   readonly historiques?: readonly HistoriquePreteur[];
+  /** CAF des mois clos ramenée à un an : ce que l'activité dégage pour rembourser. */
+  readonly cafAnnuelle: Centimes;
+  /** Échéances mensuelles des prêts en cours. */
+  readonly echeancesMensuellesEnCours: Centimes;
+  /** Note provisoire (trop peu de mois clos) : les prêteurs jugent sur l'apport, pas sur la CAF. */
+  readonly noteProvisoire: boolean;
 };
 
 export type LevierNegociation = "taux" | "suretes";
@@ -63,7 +70,10 @@ export type OptionsOffre = {
 export type DetailTaux = {
   readonly estr: number;
   readonly margeObjet: number;
+  /** Prime de risque, garanties imposées comprises (défaillance de la note × perte en cas de défaut). */
   readonly primeNote: number;
+  /** Prime de risque qu'aurait le même prêt sans aucune garantie. */
+  readonly primeSansGarantie: number;
   readonly ajustementPreteur: number;
   readonly majorationInFine: number;
   readonly remiseObjetPrefere: number;
@@ -93,8 +103,12 @@ export type OffreDetaillee = OffrePret & {
   readonly relation: RelationBancaire;
   readonly suretesChoisies: readonly TypeSurete[];
   readonly negociation?: NegociationAppliquee;
-  /** Plafond d'endettement de ce prêteur (pour la revérification sous verrou à la signature). */
+  /** Dette totale après ce prêt, revérifiée sous verrou à la signature (une autre signature entre-temps la ferait dépasser). */
   readonly plafondEndettement: Centimes;
+  /** CAF mensuelle ÷ échéances (en cours + ce prêt) ; null quand le prêteur ne la mesure pas. */
+  readonly couvertureEcheances: number | null;
+  /** Ce que l'entreprise doit apporter elle-même pour cet investissement (0 : aucun apport exigé). */
+  readonly apportExige: Centimes;
 };
 
 export type CodeRefusOffre =
@@ -103,7 +117,11 @@ export type CodeRefusOffre =
   | "note_insuffisante"
   | "duree_trop_longue"
   | "montant_trop_eleve"
-  | "endettement_excessif";
+  | "endettement_excessif"
+  | "preteur_inactif"
+  | "stock_insuffisant"
+  | "apport_insuffisant"
+  | "couverture_insuffisante";
 
 export type RefusOffre = {
   readonly preteurId: string;
@@ -127,7 +145,7 @@ export type EvaluationDemandeOffre =
   | { readonly ok: false; readonly code: "objet_invalide" | "mode_invalide" | "montant_invalide" | "duree_hors_bornes"; readonly message: string };
 
 const LIBELLE_OBJET: Readonly<Record<ObjetPret, string>> = {
-  tresorerie: "la trésorerie",
+  tresorerie: "le stock (crédit de stock)",
   equipement: "l'équipement",
   immobilier: "l'immobilier",
 };
@@ -153,7 +171,7 @@ export function verifierDemandeOffre(d: {
   readonly mode: unknown;
 }, reglesPret: ReglesPret): EvaluationDemandeOffre {
   if (!estObjetPret(d.objet)) {
-    return { ok: false, code: "objet_invalide", message: "Objet du prêt inconnu (trésorerie, équipement ou immobilier)." };
+    return { ok: false, code: "objet_invalide", message: "Objet du prêt inconnu (stock, équipement ou immobilier)." };
   }
   if (!estModeRemboursement(d.mode)) {
     return { ok: false, code: "mode_invalide", message: "Mode de remboursement inconnu (amortissable ou in fine)." };
@@ -172,27 +190,76 @@ export function verifierDemandeOffre(d: {
   return { ok: true };
 }
 
-/** Plafond d'endettement de ce prêteur : celui d'AE-4 multiplié par sa tolérance. */
-export function plafondEndettementPreteur(
-  situation: Pick<SituationEmprunteur, "tresorerie" | "detteEnCours">,
-  objet: ObjetPret,
-  preteur: Preteur,
-  reglesPret: ReglesPret,
-): Centimes {
-  const base = capaciteEmprunt(situation, objet, reglesPret).plafondEndettement;
-  return centimes(Math.round(base * preteur.tolerance_endettement));
+type ContexteOffres = { readonly estrAnnuel: number; readonly reglesPret: ReglesPret; readonly regles: ReglesOffres };
+
+/** Part d'un investissement que l'entreprise doit apporter (0 pour un crédit de stock). */
+export function partApportExigee(preteur: Preteur, objet: ObjetPret): number {
+  if (objet === "tresorerie") return 0;
+  if (objet === "immobilier") return preteur.apport_min_immobilier ?? preteur.apport_min;
+  return preteur.apport_min;
 }
 
-/** Plus gros montant que ce prêteur accepte aujourd'hui pour cet objet (0 s'il ne finance pas l'objet). */
+/**
+ * Apport exigé pour un prêt : le prêteur finance au plus (1 − part) du projet ; le reste vient de la
+ * trésorerie. Pour un prêt M, projet = M ÷ (1 − part), apport = M × part ÷ (1 − part).
+ */
+export function apportExige(montant: number, part: number): Centimes {
+  if (part <= 0) return centimes(0);
+  return centimes(Math.ceil((montant * part) / (1 - part)));
+}
+
+/** Capital qu'une échéance mensuelle donnée permet d'emprunter (amortissable : annuité ; in fine : intérêts seuls). */
+export function capitalPourEcheance(echeance: number, tauxAnnuel: number, dureeMois: number, mode: ModeRemboursement): Centimes {
+  if (echeance <= 0) return centimes(0);
+  const r = tauxAnnuel / 12;
+  if (mode === "in_fine") return centimes(r > 0 ? Math.floor(echeance / r) : Number.MAX_SAFE_INTEGER);
+  if (r <= 0) return centimes(Math.floor(echeance * dureeMois));
+  return centimes(Math.floor((echeance * (1 - (1 + r) ** -dureeMois)) / r));
+}
+
+/** CAF mensuelle ÷ échéances ; null quand il n'y a rien à couvrir. */
+export function couverture(cafAnnuelle: number, echeances: number): number | null {
+  if (echeances <= 0) return null;
+  return Math.round(((cafAnnuelle / 12) / echeances) * 100) / 100;
+}
+
+/** Ce prêteur mesure-t-il la couverture des échéances pour cette entreprise ? */
+function mesureCouverture(preteur: Preteur, situation: Pick<SituationEmprunteur, "noteProvisoire">): boolean {
+  return preteur.couverture_min > 0 && !situation.noteProvisoire;
+}
+
+/** Taux de départ de ce prêteur, avant sûretés, relation et négociation (pour estimer un montant maximal). */
+function tauxIndicatif(objet: ObjetPret, mode: ModeRemboursement, lettre: NoteRisque["lettre"], preteur: Preteur, c: ContexteOffres): number {
+  const estr = Math.max(c.estrAnnuel, 0);
+  const brut =
+    estr + c.reglesPret.parObjet[objet].margeSurEstr + primeSansGarantie(lettre, c.regles.risque) + preteur.ajustement_taux +
+    (mode === "in_fine" ? c.regles.majorationInFine : 0) - (objet === preteur.objet_prefere ? preteur.remise_objet_prefere : 0);
+  return Math.max(brut, estr + preteur.marge_plancher);
+}
+
+/**
+ * Plus gros montant que ce prêteur accepte aujourd'hui pour cette demande (0 s'il ne la finance pas) :
+ * plafonds de l'objet et du prêteur, stock pour un prêteur adossé au stock, apport, et couverture
+ * des échéances au taux indicatif.
+ */
 export function montantMaximalPreteur(
-  situation: Pick<SituationEmprunteur, "tresorerie" | "detteEnCours">,
-  objet: ObjetPret,
+  situation: SituationEmprunteur,
+  demande: Pick<DemandeOffre, "objet" | "dureeMois" | "mode">,
   preteur: Preteur,
-  reglesPret: ReglesPret,
+  contexte: ContexteOffres,
 ): Centimes {
-  if (!preteur.objets_finances.includes(objet)) return centimes(0);
-  const marge = Math.max(plafondEndettementPreteur(situation, objet, preteur, reglesPret) - situation.detteEnCours, 0);
-  return centimes(Math.min(reglesPret.parObjet[objet].plafondMontant, preteur.montant_max_centimes, marge));
+  const { objet } = demande;
+  if (preteur.actif === false || !preteur.objets_finances.includes(objet)) return centimes(0);
+  let max = Math.min(contexte.reglesPret.parObjet[objet].plafondMontant, preteur.montant_max_centimes);
+  if (preteur.adosse_stocks) max = Math.min(max, Math.floor(situation.valeurStocks * contexte.regles.ratioAdossementStocks));
+  const part = partApportExigee(preteur, objet);
+  if (part > 0) max = Math.min(max, Math.floor((Math.max(situation.tresorerie, 0) * (1 - part)) / part));
+  if (mesureCouverture(preteur, situation)) {
+    const echeanceMax = situation.cafAnnuelle / 12 / preteur.couverture_min - situation.echeancesMensuellesEnCours;
+    const taux = tauxIndicatif(objet, demande.mode, situation.note.lettre, preteur, contexte);
+    max = Math.min(max, capitalPourEcheance(echeanceMax, taux, demande.dureeMois, demande.mode));
+  }
+  return centimes(Math.max(Math.floor(max), 0));
 }
 
 /** Moins bonne note acceptée par ce prêteur pour cet objet. */
@@ -255,11 +322,17 @@ export function reponsePreteur(
   const { objet, montant, dureeMois, mode } = demande;
   const lettre = situation.note.lettre;
 
+  if (preteur.actif === false) {
+    return refuser(preteur, "preteur_inactif", `${preteur.nom} ne prête plus aux petites sociétés.`, "Choisis un autre prêteur.");
+  }
   if (!preteur.objets_finances.includes(objet)) {
     return refuser(preteur, "objet_non_finance", `${preteur.nom} ne finance pas ${LIBELLE_OBJET[objet]}.`, "Choisis un autre prêteur pour cet objet.");
   }
   const noteMax = noteMaxPreteur(preteur, objet);
-  if (!noteAuMoins(lettre, noteMax)) {
+  // Exception : une banque peut suivre une note un cran plus faible si une garantie publique couvre le prêt.
+  const garantiePubliqueImposee =
+    !noteAuMoins(lettre, noteMax) && !!preteur.note_max_garantie_publique && noteAuMoins(lettre, preteur.note_max_garantie_publique);
+  if (!noteAuMoins(lettre, noteMax) && !garantiePubliqueImposee) {
     return refuser(
       preteur,
       "note_insuffisante",
@@ -268,6 +341,14 @@ export function reponsePreteur(
     );
   }
   // Après la note : inutile de proposer l'amortissable à qui serait refusé de toute façon.
+  if (mode === "in_fine" && !regles.inFineParObjet[objet]) {
+    return refuser(
+      preteur,
+      "in_fine_non_propose",
+      `Aucun prêteur ne fait d'in fine pour ${LIBELLE_OBJET[objet]} : le bien s'use pendant le prêt.`,
+      "Choisis le remboursement amortissable.",
+    );
+  }
   if (mode === "in_fine" && !preteur.in_fine) {
     return refuser(preteur, "in_fine_non_propose", `${preteur.nom} ne prête qu'en amortissable.`, "Choisis le remboursement amortissable pour recevoir son offre.");
   }
@@ -280,27 +361,39 @@ export function reponsePreteur(
       { dureeMaxMois: preteur.duree_max_mois },
     );
   }
-  const maximum = montantMaximalPreteur(situation, objet, preteur, reglesPret);
+  const maximum = montantMaximalPreteur(situation, demande, preteur, contexte);
+  const avecMaximum = (m: Centimes) => (m > 0 ? { montantMaximal: m } : {});
   const plafondMontant = Math.min(reglesPret.parObjet[objet].plafondMontant, preteur.montant_max_centimes);
   if (montant > plafondMontant) {
     return refuser(
       preteur,
       "montant_trop_eleve",
       `${preteur.nom} prête au plus ${eurosTexte(plafondMontant)} pour ${LIBELLE_OBJET[objet]}.`,
-      maximum > 0 ? `Demande au plus ${eurosTexte(maximum)}.` : "Ton endettement actuel ne lui laisse aucune marge.",
-      maximum > 0 ? { montantMaximal: maximum } : {},
+      maximum > 0 ? `Demande au plus ${eurosTexte(maximum)}.` : "Ta situation ne lui laisse aucune marge aujourd'hui.",
+      avecMaximum(maximum),
     );
   }
-  const plafondEndettement = plafondEndettementPreteur(situation, objet, preteur, reglesPret);
-  if (situation.detteEnCours + montant > plafondEndettement) {
+  if (preteur.adosse_stocks) {
+    const gageable = Math.floor(situation.valeurStocks * regles.ratioAdossementStocks);
+    if (montant > gageable) {
+      return refuser(
+        preteur,
+        "stock_insuffisant",
+        `${preteur.nom} ne prête que sur ton stock : au plus ${eurosTexte(gageable)}, ce qu'il vaudrait vendu en urgence.`,
+        gageable > 0 ? `Demande au plus ${eurosTexte(Math.min(gageable, maximum))}.` : "Sans stock, il ne peut rien te prêter.",
+        avecMaximum(maximum),
+      );
+    }
+  }
+  const part = partApportExigee(preteur, objet);
+  const apport = apportExige(montant, part);
+  if (apport > 0 && situation.tresorerie < apport) {
     return refuser(
       preteur,
-      "endettement_excessif",
-      `Après ce prêt, ta dette (${eurosTexte(situation.detteEnCours + montant)}) dépasserait ce que ${preteur.nom} accepte : ${eurosTexte(plafondEndettement)}, calculé sur ta trésorerie.`,
-      maximum > 0
-        ? `Demande au plus ${eurosTexte(maximum)}, ou augmente ta trésorerie avant de revenir.`
-        : "Augmente ta trésorerie ou rembourse une partie de ta dette avant de revenir.",
-      maximum > 0 ? { montantMaximal: maximum } : {},
+      "apport_insuffisant",
+      `${preteur.nom} finance au plus ${Math.round((1 - part) * 100)} % d'un investissement : pour ce prêt, il te faut ${eurosTexte(apport)} d'apport en trésorerie (tu as ${eurosTexte(Math.max(situation.tresorerie, 0))}).`,
+      maximum > 0 ? `Demande au plus ${eurosTexte(maximum)}, ou renforce ta trésorerie (ventes, apport des associés).` : "Renforce ta trésorerie (ventes, apport des associés) avant de revenir.",
+      avecMaximum(maximum),
     );
   }
 
@@ -316,7 +409,19 @@ export function reponsePreteur(
     valeurLocauxPossedes: situation.valeurLocauxPossedes,
   };
   const exigences = exigencesPourOffre(contexteSuretes);
-  const suretes = suretesApresNegociation(exigences.suretes, options.negociation);
+  let suretesProposees = exigences.suretes;
+  if (garantiePubliqueImposee) {
+    if (!suretesProposees.some((x) => x.type === "garantie_publique")) {
+      return refuser(
+        preteur,
+        "note_insuffisante",
+        `Ta note est ${lettre} ; ${preteur.nom} prête jusqu'à ${noteMax}, ou ${preteur.note_max_garantie_publique} avec une garantie publique, qui ne couvre pas ${LIBELLE_OBJET[objet]}.`,
+        conseilNote(situation.note),
+      );
+    }
+    suretesProposees = suretesProposees.map((x) => (x.type === "garantie_publique" ? { ...x, obligatoire: true, baisseTaux: 0 } : x));
+  }
+  const suretes = suretesApresNegociation(suretesProposees, options.negociation);
   const choisies = new Set(options.suretesChoisies ?? []);
   const facultativesChoisies = suretes.filter((s) => !s.obligatoire && choisies.has(s.type));
   const retenues = suretes.filter((s) => s.obligatoire || choisies.has(s.type));
@@ -325,16 +430,19 @@ export function reponsePreteur(
   const relation = relationBancaire(historique, preteur, regles.relation);
 
   const estr = Math.max(contexte.estrAnnuel, 0);
+  const primeApres = primeApresSuretes(lettre, suretes.filter((x) => x.obligatoire), montant, regles.risque);
   const negoTaux = options.negociation?.levier === "taux" && options.negociation.reussi;
   const detailSansPlancher = {
     estr,
     margeObjet: reglesPret.parObjet[objet].margeSurEstr,
-    primeNote: regles.note.primes[lettre],
+    primeNote: primeApres,
+    primeSansGarantie: primeSansGarantie(lettre, regles.risque),
     ajustementPreteur: preteur.ajustement_taux,
     majorationInFine: mode === "in_fine" ? regles.majorationInFine : 0,
     remiseObjetPrefere: objet === preteur.objet_prefere ? preteur.remise_objet_prefere : 0,
     effetRelation: relation.effetTaux,
-    baisseSuretes: facultativesChoisies.reduce((s, x) => s + Math.max(x.baisseTaux, 0), 0),
+    // Une sûreté ne peut pas effacer plus que la prime de risque restante.
+    baisseSuretes: Math.min(facultativesChoisies.reduce((s, x) => s + Math.max(x.baisseTaux, 0), 0), primeApres),
     baisseNegociation: negoTaux ? preteur.baisse_negociation : 0,
   };
   const d = detailSansPlancher;
@@ -350,6 +458,24 @@ export function reponsePreteur(
   const coutSuretes = centimes(retenues.reduce((s, x) => s + x.cout, 0));
   const montantRecu = centimes(montant - frais - coutSuretes);
   const totalRembourse = centimes(echeancier.reduce((s, e) => s + e.montant, 0));
+
+  // Examen du dossier : ce prêt est-il remboursable avec ce que l'activité dégage ?
+  const echeancesApres = situation.echeancesMensuellesEnCours + echeancier[0]!.montant;
+  const couvertureMesuree = mesureCouverture(preteur, situation) ? (couverture(situation.cafAnnuelle, echeancesApres) ?? 0) : null;
+  if (couvertureMesuree !== null && couvertureMesuree < preteur.couverture_min) {
+    const cafMois = Math.round(situation.cafAnnuelle / 12);
+    return refuser(
+      preteur,
+      "couverture_insuffisante",
+      cafMois <= 0
+        ? `${preteur.nom} veut que ton activité rembourse le prêt, mais elle ne dégage rien aujourd'hui (CAF de ${eurosTexte(cafMois)} par mois).`
+        : `Avec ce prêt, tes échéances (${eurosTexte(echeancesApres)} par mois) seraient couvertes ${couvertureMesuree.toLocaleString("fr-FR")} fois par ce que dégage ton activité (${eurosTexte(cafMois)} par mois) ; ${preteur.nom} exige ${preteur.couverture_min.toLocaleString("fr-FR")} fois.`,
+      maximum > 0
+        ? `Demande au plus ${eurosTexte(maximum)}, ou allonge la durée pour alléger l'échéance.`
+        : "Améliore ta rentabilité ou rembourse une partie de tes prêts avant de revenir.",
+      avecMaximum(maximum),
+    );
+  }
 
   const offre: OffreDetaillee = {
     preteurId: preteur.id,
@@ -377,7 +503,9 @@ export function reponsePreteur(
     relation,
     suretesChoisies: facultativesChoisies.map((s) => s.type),
     ...(options.negociation ? { negociation: options.negociation } : {}),
-    plafondEndettement,
+    plafondEndettement: centimes(situation.detteEnCours + montant),
+    couvertureEcheances: couvertureMesuree,
+    apportExige: apport,
   };
   return { statut: "offre", preteur, offre };
 }
@@ -390,7 +518,7 @@ export function reponsesPreteurs(
   contexte: { readonly estrAnnuel: number; readonly reglesPret: ReglesPret; readonly regles: ReglesOffres },
   options: Readonly<Record<string, OptionsOffre>> = {},
 ): readonly ReponsePreteur[] {
-  return preteurs.map((p) => reponsePreteur(demande, situation, p, contexte, options[p.id]));
+  return preteurs.filter((p) => p.actif !== false).map((p) => reponsePreteur(demande, situation, p, contexte, options[p.id]));
 }
 
 /** La meilleure offre : coût total le plus bas, puis TEG le plus bas. Aucune si tous refusent. */

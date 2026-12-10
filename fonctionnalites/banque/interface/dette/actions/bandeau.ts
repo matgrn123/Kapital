@@ -173,5 +173,5 @@ export function etatBandeau(e: {
 }
 
 export function libellePret(objet: string): string {
-  return objet === "immobilier" ? "prêt immobilier" : objet === "equipement" ? "prêt d'équipement" : "prêt de trésorerie";
+  return objet === "immobilier" ? "prêt immobilier" : objet === "equipement" ? "prêt d'équipement" : "crédit de stock";
 }

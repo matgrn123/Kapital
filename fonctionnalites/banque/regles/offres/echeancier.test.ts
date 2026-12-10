@@ -90,9 +90,46 @@ describe("situation comptable lue dans le grand livre", () => {
     expect(s.ancienneteMois).toBe(20);
   });
 
+  it("lit le capital, et l'EBE, la CAF, le chiffre d'affaires et les charges des mois clos ramenés à un an", () => {
+    // Société créée au mois 10, on est au mois 13 : 3 mois clos (10, 11, 12) ; le mois 13 est en cours.
+    const lignes = [
+      l("512", "debit", 2_000_000, 10),
+      l("101", "credit", 2_000_000, 10),
+      l("707", "credit", 600_000, 11),
+      l("512", "debit", 600_000, 11),
+      l("601", "debit", 300_000, 11),
+      l("512", "credit", 300_000, 11),
+      l("641", "debit", 150_000, 12),
+      l("512", "credit", 150_000, 12),
+      l("661", "debit", 15_000, 12), // intérêts : dans la CAF, pas dans l'EBE
+      l("512", "credit", 15_000, 12),
+      l("681", "debit", 30_000, 12), // amortissement : ni dans l'EBE, ni dans la CAF, ni dans les charges courantes
+      l("2815", "credit", 30_000, 12),
+      l("707", "credit", 999_999, 13), // mois en cours : ignoré
+      l("512", "debit", 999_999, 13),
+    ];
+    const s = situationComptable(lignes, 13);
+    expect(s.capitalSocial).toBe(2_000_000);
+    expect(s.moisClos).toBe(3);
+    expect(s.chiffreAffairesAnnuelClos).toBe(2_400_000); // 600 000 × 12 / 3
+    expect(s.ebeAnnuelClos).toBe((600_000 - 300_000 - 150_000) * 4);
+    expect(s.cafAnnuelClos).toBe((600_000 - 300_000 - 150_000 - 15_000) * 4);
+    expect(s.chargesMensuellesCloses).toBe(Math.round((300_000 + 150_000 + 15_000) / 3));
+  });
+
+  it("au-delà de 12 mois clos, ne garde que les 12 derniers", () => {
+    const lignes = [l("101", "credit", 100, 0), l("512", "debit", 100, 0), l("707", "credit", 1_200, 5), l("512", "debit", 1_200, 5), l("707", "credit", 2_400, 30), l("512", "debit", 2_400, 30)];
+    const s = situationComptable(lignes, 31);
+    expect(s.moisClos).toBe(31);
+    expect(s.chiffreAffairesAnnuelClos).toBe(2_400);
+  });
+
   it("sans écriture : tout à zéro", () => {
     const s = situationComptable([], 7);
     expect(s.fondsPropres).toBe(0);
     expect(s.ancienneteMois).toBe(0);
+    expect(s.moisClos).toBe(0);
+    expect(s.cafAnnuelClos).toBe(0);
+    expect(s.chargesMensuellesCloses).toBe(0);
   });
 });

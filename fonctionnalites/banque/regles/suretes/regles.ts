@@ -1,5 +1,6 @@
 import type { Parametres } from "@kapital/content";
-import type { ProfilPreteur, TypeSurete } from "../types.js";
+import { reglesRisqueDepuis, type ReglesRisque } from "../risque.js";
+import type { ProfilPreteur } from "../types.js";
 
 // Chantier D : chiffres des sûretés et des covenants, lus dans les paramètres sourcés
 // (préfixes surete_ et covenant_). Aucun chiffre métier ailleurs.
@@ -12,8 +13,8 @@ export class ErreurSuretes extends Error {
 }
 
 export type ReglesSuretes = {
-  /** Baisse de taux si le joueur accepte la sûreté (pleine quand elle couvre tout le prêt). */
-  readonly baisseTaux: Readonly<Record<TypeSurete, number>>;
+  /** Défaillance par lettre et perte en cas de défaut : fixent la baisse de taux d'une sûreté (../risque.ts). */
+  readonly risque: ReglesRisque;
   readonly cautionQuotite: number;
   /** Revenus et patrimoine présumés du dirigeant : plafond de la caution (C. civ. art. 2300). */
   readonly cautionCapaciteDirigeant: number;
@@ -77,14 +78,7 @@ function entierPositif(params: Parametres, cle: string): number {
 
 export function reglesSuretesDepuis(params: Parametres): ReglesSuretes {
   return {
-    baisseTaux: {
-      caution_dirigeant: positifOuNul(params, "surete_baisse_taux_caution_dirigeant"),
-      nantissement_fonds: positifOuNul(params, "surete_baisse_taux_nantissement_fonds"),
-      nantissement_materiel: positifOuNul(params, "surete_baisse_taux_nantissement_materiel"),
-      gage_stocks: positifOuNul(params, "surete_baisse_taux_gage_stocks"),
-      hypotheque: positifOuNul(params, "surete_baisse_taux_hypotheque"),
-      garantie_publique: positifOuNul(params, "surete_baisse_taux_garantie_publique"),
-    },
+    risque: reglesRisqueDepuis(params),
     cautionQuotite: ratio(params, "surete_caution_quotite"),
     cautionCapaciteDirigeant: entierPositif(params, "surete_caution_capacite_dirigeant_centimes"),
     gageStocksRatioCouverture: ratio(params, "surete_gage_stocks_ratio_couverture"),

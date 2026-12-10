@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { chargerParametresV1, chargerPreteursV1 } from "@kapital/content";
 import {
   centimes,
+  entreesNoteDepuis,
   estLevierNegociation,
   estModeRemboursement,
   estObjetPret,
@@ -71,6 +72,21 @@ type LignePret = {
   /** Impayés en cours (colonne de la migration 0047, chantier B). */
   incidents?: number | null;
 };
+
+/** Échéances mensuelles des prêts en cours : la prochaine échéance à venir de chaque prêt actif. */
+export function echeancesMensuellesDepuis(
+  prets: readonly Pick<LignePret, "id" | "statut">[],
+  echeances: readonly { loan_id: string; numero: number; mensualite_centimes: number; statut: string }[],
+): number {
+  const actifs = new Set(prets.filter((p) => p.statut === "actif").map((p) => p.id));
+  const prochaine = new Map<string, { numero: number; montant: number }>();
+  for (const e of echeances) {
+    if (!actifs.has(e.loan_id) || e.statut !== "a_venir") continue;
+    const deja = prochaine.get(e.loan_id);
+    if (!deja || e.numero < deja.numero) prochaine.set(e.loan_id, { numero: e.numero, montant: Number(e.mensualite_centimes) });
+  }
+  return [...prochaine.values()].reduce((s, x) => s + x.montant, 0);
+}
 
 /** Impayés en cours, tous prêts confondus (un prêt en défaut compte pour ses impayés). */
 export function incidentsDepuisPrets(prets: readonly LignePret[]): number {
@@ -152,8 +168,9 @@ async function lireEstr(supabase: SupabaseClient, secours: number): Promise<numb
 }
 
 /**
- * Charge tout ce que les prêteurs regardent : trésorerie, dette, comptabilité (fonds propres,
- * rentabilité, ancienneté, biens gageables), découverts, relation avec chaque prêteur, €STR.
+ * Charge tout ce que les prêteurs regardent : trésorerie, dette et échéances en cours, comptabilité
+ * (fonds propres, capital, EBE, CAF, charges, mois clos, biens gageables), découverts, relation avec
+ * chaque prêteur, €STR.
  * `incidents` : incidents de paiement (chantier B), 0 en attendant.
  */
 export async function chargerEmprunteur(
@@ -174,24 +191,33 @@ export async function chargerEmprunteur(
   ]);
   const prets = (pretsBruts ?? []) as LignePret[];
   const avecPreteur = prets.filter((p) => p.preteur_id).map((p) => p.id);
-  const { data: payees } = avecPreteur.length
-    ? await supabase.from("loan_schedules").select("loan_id").in("loan_id", avecPreteur).eq("statut", "payee")
-    : { data: [] as { loan_id: string }[] };
+  const actifs = prets.filter((p) => p.statut === "actif").map((p) => p.id);
+  const [{ data: payees }, { data: aVenir }] = await Promise.all([
+    avecPreteur.length
+      ? supabase.from("loan_schedules").select("loan_id").in("loan_id", avecPreteur).eq("statut", "payee")
+      : Promise.resolve({ data: [] as { loan_id: string }[] }),
+    actifs.length
+      ? supabase
+          .from("loan_schedules")
+          .select("loan_id, numero, mensualite_centimes, statut")
+          .in("loan_id", actifs)
+          .eq("statut", "a_venir")
+          .order("numero", { ascending: true })
+      : Promise.resolve({ data: [] as { loan_id: string; numero: number; mensualite_centimes: number; statut: string }[] }),
+  ]);
 
   const detteEnCours = prets
     .filter((p) => p.statut === "actif")
     .reduce((s, p) => s + Number(p.capital_restant_centimes), 0);
   const compta = situationComptable(lignes, a.moisCourant);
+  const tresorerie = centimes(Math.round(a.tresorerie));
   const note = noteRisque(
-    {
+    entreesNoteDepuis(compta, {
       dette: centimes(detteEnCours),
-      fondsPropres: compta.fondsPropres,
-      chiffreAffaires12Mois: compta.chiffreAffaires12Mois,
-      resultat12Mois: compta.resultat12Mois,
-      ancienneteMois: compta.ancienneteMois,
+      tresorerie,
       moisDecouvertConsecutifs: a.moisDecouvertConsecutifs,
       incidentsPaiement: a.incidents ?? incidentsDepuisPrets(prets),
-    },
+    }),
     reglesOffresV1().note,
   );
   return {
@@ -200,9 +226,14 @@ export async function chargerEmprunteur(
     estrAnnuel,
     note,
     situation: {
-      tresorerie: centimes(Math.round(a.tresorerie)),
+      tresorerie,
       detteEnCours: centimes(detteEnCours),
       note,
+      cafAnnuelle: compta.cafAnnuelClos,
+      echeancesMensuellesEnCours: centimes(
+        echeancesMensuellesDepuis(prets, (aVenir ?? []) as { loan_id: string; numero: number; mensualite_centimes: number; statut: string }[]),
+      ),
+      noteProvisoire: note.provisoire,
       valeurStocks: compta.valeurStocks,
       valeurMateriel: compta.valeurMateriel,
       valeurLocauxPossedes: compta.valeurLocauxPossedes,

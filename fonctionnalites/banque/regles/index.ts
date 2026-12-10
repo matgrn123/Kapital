@@ -1,6 +1,7 @@
 export * from "./calculs.js";
 export * from "./capacite.js";
 export * from "./types.js";
+export * from "./risque.js";
 // Un dossier par chantier (fonctionnalites/banque/CONCEPTION.md). Ne pas modifier ces lignes :
 // chaque chantier exporte depuis son propre index.ts.
 export * from "./dette/index.js";
