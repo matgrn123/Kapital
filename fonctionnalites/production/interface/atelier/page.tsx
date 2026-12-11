@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { lireVerrou } from "../../../../noyau/interface/partage/verrou";
 import { coutMatiereParPiece } from "./comparateur";
+import { coutMoyenPondere, originesParProduit, type LigneGrandLivre } from "./origines";
 import { BandeauEtape, Carte, EncadreNotion, EnTete, FilRouge, Kpi, Puce, Tableau, Vide } from "../../../../noyau/interface/ui";
 import { creerClientServeur } from "../../../../apps/web/lib/supabase/server";
 import { COLONNES_MODULES_POSES, postesPoses, postesPosesTousLocaux, type AvecModulesPoses } from "../../../../apps/web/lib/api-helpers";
 import { versQuand } from "../../../../apps/web/lib/cadre";
 import { formaterEuros } from "../../../../apps/web/lib/formatage";
 import { chargerParametresV1 } from "@kapital/content";
-import { centimes, delaiGrossisteMinutes, prixGrossiste } from "@kapital/engine";
+import { centimes, delaiGrossisteMinutes, margeVenteDirecte, prixGrossiste } from "@kapital/engine";
 import { coutUsineParPiece, ID_GROSSISTE_LOCAL } from "@kapital/server";
 import {
   LouerAtelierBouton,
@@ -114,10 +115,18 @@ export default async function PageAtelier() {
   );
   const delaiMinutes = Math.round(delaiGrossisteMinutes(params));
 
-  const [{ data: stocksFinis }, { data: stocksMat }, { data: matieres }] = await Promise.all([
-    supabase.from("product_stock").select("product_id, quantite_pieces").eq("company_id", entreprise.id),
+  const [{ data: stocksFinis }, { data: stocksMat }, { data: matieres }, { data: entreesStock }, { data: tousOrdres }] = await Promise.all([
+    supabase.from("product_stock").select("product_id, quantite_pieces, valeur_totale_centimes").eq("company_id", entreprise.id),
     supabase.from("material_stock").select("material_id, quantite, valeur_totale_centimes").eq("company_id", entreprise.id),
     supabase.from("materials").select("id, nom"),
+    // Production mixte : chaque entrée en stock de produits finis (débit du compte 35).
+    supabase
+      .from("ledger_entries")
+      .select("ecriture_id, libelle, compte, sens, montant_centimes")
+      .eq("company_id", entreprise.id)
+      .eq("compte", "35")
+      .eq("sens", "debit"),
+    supabase.from("production_orders").select("id, faconnier_id").eq("company_id", entreprise.id),
   ]);
   const stockFini = new Map(
     ((stocksFinis ?? []) as Array<{ product_id: string; quantite_pieces: number }>).map((s) => [s.product_id, s.quantite_pieces]),
@@ -160,6 +169,46 @@ export default async function PageAtelier() {
       fournituresParPiece: Number(f.fournitures_par_piece_centimes ?? 0),
     });
   }
+  // Production mixte (ticket validé le 11 décembre) : d'où viennent les pièces, à quel coût,
+  // et la marge que chaque origine laisse au prix de vente actuel.
+  const nomsFaconniers = new Map(faconniersTab.map((f) => [f.id, f.nom]));
+  const ordresConnus = new Map(
+    ((tousOrdres ?? []) as Array<{ id: string; faconnier_id: string | null }>)
+      .filter((o) => o.faconnier_id)
+      .map((o) => [
+        o.id,
+        {
+          faconnierId: o.faconnier_id!,
+          nom: o.faconnier_id === ID_GROSSISTE_LOCAL ? "Grossiste (express)" : (nomsFaconniers.get(o.faconnier_id!) ?? "Façonnier"),
+        },
+      ]),
+  );
+  const origines = originesParProduit((entreesStock ?? []) as LigneGrandLivre[], ordresConnus);
+  const valeursStock = new Map(
+    ((stocksFinis ?? []) as Array<{ product_id: string; quantite_pieces: number; valeur_totale_centimes: number }>).map((s) => [
+      s.product_id,
+      coutMoyenPondere(Number(s.quantite_pieces), Number(s.valeur_totale_centimes)),
+    ]),
+  );
+  const prixVente = new Map(
+    ((lignesCatalogue ?? []) as { product_id: string; prix_vente_directe_centimes: number }[]).map((l) => [
+      l.product_id,
+      Number(l.prix_vente_directe_centimes),
+    ]),
+  );
+  function marge(productId: string, coutParPiece: number): number | null {
+    const prix = prixVente.get(productId);
+    if (!prix || prix <= 0) return null;
+    return margeVenteDirecte({
+      prixTtcUnitaire: centimes(prix),
+      coutRevientUnitaire: centimes(coutParPiece),
+      tauxTva: Number(params["tva_standard"]?.valeur ?? 0),
+      tauxRetour: Number(params["taux_retour_vente_en_ligne"]?.valeur ?? 0),
+      coutTraitementRetourUnitaire: centimes(Math.round(Number(params["cout_traitement_retour"]?.valeur ?? 0))),
+    });
+  }
+  const produitsAvecOrigines = [...origines.entries()].filter(([id]) => prodMap.has(id));
+
   const produitsCatalogue: ProduitCatalogue[] = (
     (lignesCatalogue ?? []) as { product_id: string; prix_vente_directe_centimes: number }[]
   )
@@ -228,6 +277,57 @@ export default async function PageAtelier() {
                   );
                 })}
               </Tableau>
+            )}
+          </Carte>
+
+          <Carte titre="D'où viennent tes pièces">
+            {produitsAvecOrigines.length === 0 ? (
+              <Vide>Aucune pièce reçue pour l&apos;instant. Tes premières livraisons apparaîtront ici, avec leur coût.</Vide>
+            ) : (
+              <div className="flex flex-col gap-4">
+                {produitsAvecOrigines.map(([productId, liste]) => {
+                  const moyen = valeursStock.get(productId) ?? null;
+                  return (
+                    <div key={productId} className="flex flex-col gap-1.5">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <span className="text-[0.92rem] font-semibold">{prodMap.get(productId)}</span>
+                        {moyen !== null && (
+                          <span className="text-[0.84rem] text-muted">
+                            Coût moyen de ton stock actuel : <span className="tabular-nums">{formaterEuros(moyen)} €</span>
+                          </span>
+                        )}
+                      </div>
+                      <Tableau
+                        entetes={[
+                          { texte: "Origine" },
+                          { texte: "Pièces reçues", droite: true },
+                          { texte: "Coût par pièce", droite: true },
+                          { texte: "Marge par pièce en ligne", droite: true },
+                        ]}
+                      >
+                        {liste.map((o) => {
+                          const m = marge(productId, o.coutParPiece);
+                          return (
+                            <tr key={o.cle}>
+                              <td>{o.nom}</td>
+                              <td className="text-right tabular-nums">{o.pieces.toLocaleString("fr-FR")}</td>
+                              <td className="text-right tabular-nums">{formaterEuros(o.coutParPiece)} €</td>
+                              <td className={`text-right tabular-nums ${m !== null && m < 0 ? "text-bad" : ""}`}>
+                                {m === null ? "—" : `${formaterEuros(m)} €`}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </Tableau>
+                    </div>
+                  );
+                })}
+                <p className="text-[0.84rem] text-muted">
+                  Toutes les pièces d&apos;un produit vont dans le même stock, quelle que soit leur origine. Leur valeur se
+                  mélange : c&apos;est le coût moyen pondéré. À l&apos;atelier, le coût affiché est celui de la matière et des
+                  fournitures ; tes salaires et ton loyer s&apos;ajoutent chaque mois.
+                </p>
+              </div>
             )}
           </Carte>
 
