@@ -55,6 +55,8 @@ export default async function PageProduits() {
       supabase
         .from("products")
         .select("id, nom, matiere_id, consommation_par_piece, fournitures_par_piece_centimes, temps_standard_minutes")
+        // Gamme V1 (11 décembre) : seuls les produits actifs (t-shirt, sweat, maillot) se proposent.
+        .eq("actif", true)
         .order("nom"),
       supabase
         .from("company_products")

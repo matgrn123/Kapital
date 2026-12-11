@@ -5,12 +5,18 @@ import type {
   Minutes,
 } from "./primitifs.js";
 
-export type TypeProduit = "t_shirt" | "chemise" | "sac_toile";
+/**
+ * Gamme V1 (décision de Mathieu du 11 décembre 2026) : t-shirt, sweat à capuche, maillot de bain.
+ * Chemise et sac en toile restent dans le type pour l'historique des parties (produits inactifs).
+ */
+export type TypeProduit = "t_shirt" | "sweat_capuche" | "maillot_bain" | "chemise" | "sac_toile";
 
 export type TypeMatiere =
   | "jersey_coton"
   | "popeline"
   | "toile_coton"
+  | "molleton"
+  | "tissu_maillot"
   | "fournitures";
 
 export type UniteMatiere = "metre" | "lot";
