@@ -52,7 +52,8 @@ describe("etapesDuJeu", () => {
     expect(e[3]!.condition).toContain(`${seuils.notorieteMinimaleEtape3} points de notoriété`);
     expect(e[1]!.condition).toContain(String(seuils.piecesEtape1));
     expect(e[1]!.debloque).toContain("la publicité");
-    expect(e[2]!.debloque).toContain("l'embauche");
+    expect(e[1]!.debloque).toContain("l'embauche");
+    expect(e[2]!.debloque).toContain("la vente aux revendeurs");
   });
 });
 

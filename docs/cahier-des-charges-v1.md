@@ -18,7 +18,7 @@ Le joueur doit apprendre trois choses : calculer un coût de revient et une marg
 **Dans la V1**
 
 - Un seul monde, un seul secteur (textile), le marché français.
-- Trois produits : t-shirt, chemise, sac en toile.
+- Trois produits : t-shirt, sweat à capuche, maillot de bain (décision du 11 décembre 2026, qui remplace chemise et sac en toile ; le stock déjà fabriqué de ces deux produits ne se vend plus).
 - Quatre matières : jersey de coton, popeline, toile de coton, fournitures (lot par produit).
 - Production en atelier propre ou chez un façonnier.
 - Deux canaux : vente en ligne en propre, revendeurs multimarques.

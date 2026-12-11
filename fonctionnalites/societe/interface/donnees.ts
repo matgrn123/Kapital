@@ -37,8 +37,8 @@ export function ecritureOuverture(lignes: readonly Ligne[]): { libelle: string; 
 
 export const INTITULES_ETAPES: Record<EtapeEntreprise, string> = {
   0: "L'idée",
-  1: "Le lancement",
-  2: "L'atelier",
+  1: "L'atelier",
+  2: "La croissance",
   3: "La boutique",
 };
 

@@ -30,6 +30,15 @@ import {
   modulesAchetes,
 } from "../../../fonctionnalites/production/regles/atelier/effetsPlan.js";
 import { constaterEtape, seuilsEtapesDepuis } from "../etapes/etapes.js";
+import {
+  consequencesScandale,
+  reglesCoherenceDepuisParametres,
+} from "../../../fonctionnalites/marketing/regles/coherence.js";
+import {
+  disponibiliteDuMois,
+  malusDesirabiliteRupture,
+  reglesDisponibiliteDepuisParametres,
+} from "../../../fonctionnalites/marketing/regles/disponibilite.js";
 import { ecrituresClotureBoutique } from "../../../fonctionnalites/stock-ventes/regles/boutique/boutique.js";
 import type { Atelier, Entreprise, Pret } from "../types/entreprise.js";
 import { centimes, type MoisJeu } from "../types/primitifs.js";
@@ -129,6 +138,23 @@ export function cloturerMois(
       lignes: [
         { compte: "44551", sens: "debit", montant: donnees.tvaAPayerCeMois },
         { compte: "512", sens: "credit", montant: donnees.tvaAPayerCeMois },
+      ],
+    });
+  }
+
+  // Ticket « Cohérence » : scandales qui éclatent ce mois-ci. Amende pour greenwashing
+  // (6712 / 512) ; la désirabilité baisse plus bas, avec la mise à jour de la marque.
+  const reglesCoherence = reglesCoherenceDepuisParametres(params);
+  const scandales = (donnees.scandales ?? []).map((s) => ({ s, c: consequencesScandale(s, reglesCoherence) }));
+  for (const { s, c } of scandales) {
+    if (c.amende <= 0) continue;
+    enr({
+      id: `amende_greenwashing_${mois}_${s.id}`,
+      mois,
+      libelle: "Amende : pratique commerciale trompeuse (greenwashing)",
+      lignes: [
+        { compte: "6712", sens: "debit", montant: c.amende },
+        { compte: "512", sens: "credit", montant: c.amende },
       ],
     });
   }
@@ -410,7 +436,71 @@ export function cloturerMois(
     );
     explications.push({
       cle: "ventes_perdues",
-      message: `Stock insuffisant : ${totalPerdues} pièces non livrées`,
+      message: `Stock insuffisant : ${totalPerdues} client${totalPerdues > 1 ? "s" : ""} parti${totalPerdues > 1 ? "s" : ""} chez la concurrence`,
+    });
+  }
+
+  // Ticket « Disponibilité » : la clôture retient les ruptures du mois (les clients s'en
+  // souviendront le mois prochain) et retire de la désirabilité si trop de clients sont repartis
+  // les mains vides.
+  const reglesDispo = reglesDisponibiliteDepuisParametres(params);
+  const disponibilite = disponibiliteDuMois(
+    cumul.demandeParLigne,
+    cumul.serviParLigne,
+    mois,
+    ent.marque.disponibilite,
+    reglesDispo,
+  );
+  const malusDispo = malusDesirabiliteRupture(disponibilite, reglesDispo);
+  const malusScandales = scandales.reduce((t, x) => t + x.c.malusDesirabilite, 0);
+  for (const { s, c } of scandales) {
+    explications.push({
+      cle: `scandale_${s.id}`,
+      message:
+        s.message === "ecolo"
+          ? `Scandale : ta campagne écolo était du greenwashing. Désirabilité −${c.malusDesirabilite}, amende ${eurosTexte(c.amende)}`
+          : `Scandale : ta campagne promettait ce que tes produits ne tiennent pas. Désirabilité −${c.malusDesirabilite}`,
+    });
+  }
+  if (malusDispo > 0) {
+    explications.push({
+      cle: "ruptures_desirabilite",
+      message: `Trop de clients repartis les mains vides : désirabilité −${malusDispo}`,
+    });
+  }
+  ent = {
+    ...ent,
+    marque: {
+      ...ent.marque,
+      desirabilite: Math.max(0, ent.marque.desirabilite - malusDispo - malusScandales),
+      disponibilite,
+    },
+  };
+
+  // Ticket « Affichage urbain » : les campagnes réservées pour le mois suivant démarrent ; leur
+  // effet, calculé à la réservation, s'ajoute à la marque (bornée de 0 à 100).
+  for (const c of donnees.campagnesReservees ?? []) {
+    const borne = (x: number) => Math.max(0, Math.min(100, x));
+    const image = c.image
+      ? {
+          luxe: borne((ent.marque.image?.luxe ?? 0) + c.image.luxe),
+          tendance: borne((ent.marque.image?.tendance ?? 0) + c.image.tendance),
+          ethique: borne((ent.marque.image?.ethique ?? 0) + c.image.ethique),
+          prixBas: borne((ent.marque.image?.prixBas ?? 0) + c.image.prixBas),
+        }
+      : ent.marque.image;
+    ent = {
+      ...ent,
+      marque: {
+        ...ent.marque,
+        notoriete: borne(ent.marque.notoriete + c.deltaNotoriete),
+        desirabilite: borne(ent.marque.desirabilite + c.deltaDesirabilite),
+        ...(image ? { image } : {}),
+      },
+    };
+    explications.push({
+      cle: `affichage_reserve_${c.id}`,
+      message: `Ta campagne d'affichage réservée commence : notoriété +${Math.round(c.deltaNotoriete * 10) / 10}, désirabilité +${Math.round(c.deltaDesirabilite * 10) / 10}`,
     });
   }
 

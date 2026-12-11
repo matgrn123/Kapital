@@ -4,6 +4,8 @@ import { centimes } from "../../../noyau/regles/types/primitifs.js";
 import { graineDepuis } from "../../../noyau/regles/moteur/rng.js";
 import {
   aleaMarketing,
+  oublierNotoriete,
+  retrouverNotoriete,
   coefficientsMarketingDepuisParametres,
   effetAction,
   fourchetteAlea,
@@ -17,10 +19,17 @@ function coeffs() {
 }
 
 describe("décroissance mensuelle", () => {
-  it("notoriété décroît selon exp(-0,05 × durée) par mois sans action", () => {
-    const c = coeffs();
+  it("notoriété décroît selon exp(-0,05 × durée) par mois sans action, sans ralentissement", () => {
+    const c = { ...coeffs(), ralentissementOubliNotoriete: 0 };
     const apres = moisDeMarque({ notoriete: 50, desirabilite: 50 }, [], c);
     expect(apres.notoriete).toBeCloseTo(50 * Math.exp(-0.05), 5);
+  });
+
+  it("avec le ralentissement des marques connues, la notoriété baisse moins vite (oubli progressif)", () => {
+    const c = coeffs();
+    const apres = moisDeMarque({ notoriete: 50, desirabilite: 50 }, [], c);
+    expect(apres.notoriete).toBeLessThan(50);
+    expect(apres.notoriete).toBeGreaterThan(50 * Math.exp(-0.05));
   });
 
   it("désirabilité décroît selon exp(-0,02 × durée) par mois sans action", () => {
@@ -371,5 +380,23 @@ describe("graineDepuis", () => {
     expect(g).toBeLessThanOrEqual(0x7fffffff);
     expect(Number.isInteger(g)).toBe(true);
     expect(graineDepuis("societe", 3, 1)).not.toBe(g);
+  });
+});
+
+describe("oubli progressif (ticket du 8 déc.)", () => {
+  const c = coefficientsMarketingDepuisParametres(chargerParametresV1());
+
+  it("une marque très connue s'oublie moins vite qu'une petite, en proportion", () => {
+    const grande = oublierNotoriete(90, 1, c) / 90;
+    const petite = oublierNotoriete(10, 1, c) / 10;
+    expect(grande).toBeGreaterThan(petite);
+    expect(oublierNotoriete(10, 1, c)).toBeLessThan(10);
+    expect(oublierNotoriete(0, 3, c)).toBe(0);
+  });
+
+  it("un mois d'un bloc = le même mois en deux moitiés, et l'inverse retrouve le départ", () => {
+    const bloc = oublierNotoriete(60, 1, c);
+    expect(oublierNotoriete(oublierNotoriete(60, 0.5, c), 0.5, c)).toBeCloseTo(bloc, 9);
+    expect(retrouverNotoriete(bloc, 1, c)).toBeCloseTo(60, 9);
   });
 });

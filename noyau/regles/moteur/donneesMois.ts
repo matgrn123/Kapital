@@ -1,3 +1,5 @@
+import type { ScandaleRevele } from "../../../fonctionnalites/marketing/regles/coherence.js";
+import type { CampagneReservee } from "../../../fonctionnalites/marketing/regles/affichage.js";
 import type { EcritureComptable } from "../comptabilite/types.js";
 import { AGREGATS_VIDES, type AgregatsMois } from "./agregats.js";
 import type { Entreprise, EtapeEntreprise, FicheFabrication } from "../types/entreprise.js";
@@ -81,6 +83,16 @@ export type DonneesFinMois = {
    * l'exercice entier. Absent = 0.
    */
   readonly resultatExerciceAvantMois?: Centimes;
+  /**
+   * Ticket « Cohérence » : campagnes dont le scandale éclate ce mois-ci (tirées à l'action,
+   * 1 à 3 mois plus tôt). Absent = aucun.
+   */
+  readonly scandales?: readonly ScandaleRevele[];
+  /**
+   * Ticket « Affichage urbain » : campagnes d'affichage réservées qui démarrent au début du mois
+   * suivant ; leur effet (calculé à la réservation) s'applique à cette clôture. Absent = aucune.
+   */
+  readonly campagnesReservees?: readonly CampagneReservee[];
 };
 
 /** Toutes les données réelles pour la clôture d'un mois pris d'un seul bloc */

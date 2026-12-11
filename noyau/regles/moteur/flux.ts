@@ -13,7 +13,15 @@ import {
   premierPasOuvert,
   sortirDesBoutiques,
 } from "../../../fonctionnalites/stock-ventes/regles/boutique/boutique.js";
-import { coefficientsMarketingDepuisParametres, fluxMarque } from "../../../fonctionnalites/marketing/regles/index.js";
+import {
+  coefficientsMarketingDepuisParametres,
+  effacerNotorieteReseaux,
+  fluxImage,
+  fluxMarque,
+  malusIncoherence,
+  reglesImageDepuisParametres,
+  reglesReseauxDepuisParametres,
+} from "../../../fonctionnalites/marketing/regles/index.js";
 import type { DepenseMarketing } from "../../../fonctionnalites/marketing/regles/types.js";
 import type { Entreprise, LigneStockFini, LigneStockMatiere } from "../types/entreprise.js";
 import type { Monde } from "../types/monde.js";
@@ -431,14 +439,42 @@ export function avancerFlux(
   const depensesMarketingPourFlux: DepenseMarketing[] = donnees.depensesMarketing
     .filter((d) => d.montant > 0)
     .map((d) => ({ action: d.action as DepenseMarketing["action"], montant: d.montant }));
+  const dureeFluxMois = (pasFin - pasDebut) / pasParMois;
+  // Image perçue (ticket du 8 déc.) : les axes évoluent avec les dépenses et la qualité moyenne
+  // du catalogue ; une image brouillée (luxe et petits prix à la fois) coûte de la désirabilité.
+  const reglesImage = reglesImageDepuisParametres(params);
+  const qualiteMoyenne =
+    ent.catalogue.length > 0 ? ent.catalogue.reduce((s, p) => s + p.qualiteVisee, 0) / ent.catalogue.length : null;
+  const image = fluxImage(
+    ent.marque.image,
+    dureeFluxMois,
+    depensesMarketingPourFlux,
+    qualiteMoyenne,
+    reglesImage,
+    coeffsMarketing,
+    ent.marque.esg ?? null,
+  );
+  // Ticket « Réseaux sociaux » : la part éphémère de la notoriété (gagnée sur les réseaux) s'efface
+  // vite, à part ; le reste s'oublie au rythme normal. Chaque part suit sa solution exacte, donc un
+  // mois en bloc donne le même résultat que le même mois pas à pas.
+  const ephemere0 = Math.max(0, Math.min(ent.marque.notorieteReseaux ?? 0, ent.marque.notoriete));
+  const jauges = fluxMarque(
+    { ...ent.marque, notoriete: ent.marque.notoriete - ephemere0 },
+    dureeFluxMois,
+    depensesMarketingPourFlux,
+    coeffsMarketing,
+  );
+  const ephemere =
+    ephemere0 > 0 ? effacerNotorieteReseaux(ephemere0, dureeFluxMois, reglesReseauxDepuisParametres(params)) : 0;
   ent = {
     ...ent,
-    marque: fluxMarque(
-      ent.marque,
-      (pasFin - pasDebut) / pasParMois,
-      depensesMarketingPourFlux,
-      coeffsMarketing,
-    ),
+    marque: {
+      ...ent.marque,
+      notoriete: Math.min(100, jauges.notoriete + ephemere),
+      ...(ent.marque.notorieteReseaux !== undefined ? { notorieteReseaux: ephemere } : {}),
+      desirabilite: Math.max(0, jauges.desirabilite - malusIncoherence(image, dureeFluxMois, reglesImage)),
+      image,
+    },
   };
   // AE-10 : chaque boutique ouverte ajoute le bonus de son emplacement (points par mois,
   // catalogue des bâtiments) à la désirabilité, au prorata de la part du mois écoulée.

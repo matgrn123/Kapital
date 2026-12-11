@@ -43,7 +43,7 @@ export const NOMS_ACTIONS_MARKETING: Readonly<Record<ActionMarketing, string>> =
   influenceur_nano: "un petit influenceur",
   influenceur_micro: "un influenceur moyen",
   influenceur_macro: "un gros influenceur",
-  affichage_metro: "l'affichage dans le métro",
+  affichage_metro: "l'affichage urbain",
   agence_publicite: "une agence de publicité",
 };
 
@@ -151,6 +151,27 @@ export function moisDeMarque(
 
 // Version continue : applique la décroissance exponentielle sur `dureeMois`
 // (peut être fractionnaire) puis les effets ponctuels des dépenses.
+/**
+ * Notoriété après une durée sans action (ticket « Oubli progressif ») : la vitesse d'oubli est
+ * d × (1 − r × x / 100), plus lente pour une marque connue. Solution exacte de
+ * dx/dt = −d·x·(1 − r·x/100) : 1/x(t) = r/100 + (1/x0 − r/100)·e^(d·t). Le résultat ne dépend
+ * donc pas du découpage de la durée (un mois en bloc = le même mois pas à pas).
+ */
+export function oublierNotoriete(x0: number, dureeMois: number, c: CoefficientsMarketing): number {
+  if (x0 <= 0) return 0;
+  const d = c.decroissanceNotoriete;
+  const a = c.ralentissementOubliNotoriete / 100;
+  return 1 / (a + (1 / x0 - a) * Math.exp(d * dureeMois));
+}
+
+/** Inverse de oublierNotoriete : la notoriété qu'il fallait avoir il y a `dureeMois` mois. */
+export function retrouverNotoriete(x: number, dureeMois: number, c: CoefficientsMarketing): number {
+  if (x <= 0) return 0;
+  const d = c.decroissanceNotoriete;
+  const a = c.ralentissementOubliNotoriete / 100;
+  return 1 / (a + (1 / x - a) * Math.exp(-d * dureeMois));
+}
+
 export function fluxMarque(
   etatPrecedent: EtatJauges,
   dureeMois: number,
@@ -160,7 +181,7 @@ export function fluxMarque(
   if (dureeMois < 0) {
     throw new Error(`dureeMois doit être >= 0, reçu ${dureeMois}.`);
   }
-  let noto = etatPrecedent.notoriete * Math.exp(-c.decroissanceNotoriete * dureeMois);
+  let noto = oublierNotoriete(etatPrecedent.notoriete, dureeMois, c);
   let desi = etatPrecedent.desirabilite * Math.exp(-c.decroissanceDesirabilite * dureeMois);
   for (const d of depenses) {
     const e = effetAction(d, c);
@@ -223,6 +244,7 @@ export function coefficientsMarketingDepuisParametres(
     kDesirabiliteRp,
     decroissanceNotoriete: lire("decroissance_notoriete_mois"),
     decroissanceDesirabilite: lire("decroissance_desirabilite_mois"),
+    ralentissementOubliNotoriete: amplitude("decroissance_notoriete_ralentissement_marque_connue"),
     actions: {
       publicite: origine(kNotorietePublicite, 0),
       image_marque: origine(0, kDesirabiliteImage),

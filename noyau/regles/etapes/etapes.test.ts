@@ -112,9 +112,11 @@ describe("déblocages par étape", () => {
 
   it("table du plan : marketing dès l'étape 1 ; prêt, local, embauche, revendeurs à l'étape 2", () => {
     expect(etapeRequisePour("action_marketing")).toBe(1);
-    expect(etapeRequisePour("demande_pret")).toBe(2);
-    expect(etapeRequisePour("louer_atelier")).toBe(2);
-    expect(etapeRequisePour("embauche")).toBe(2);
+    expect(etapeRequisePour("demande_pret")).toBe(1);
+    expect(etapeRequisePour("louer_atelier")).toBe(1);
+    expect(etapeRequisePour("achat_local")).toBe(1);
+    expect(etapeRequisePour("production_atelier")).toBe(1);
+    expect(etapeRequisePour("embauche")).toBe(1);
     expect(etapeRequisePour("vente_revendeur")).toBe(2);
   });
 
@@ -133,6 +135,14 @@ describe("déblocages par étape", () => {
   it("action débloquée : aucun verrou", () => {
     expect(verrouPour("action_marketing", etat({ etape: 1 }), SEUILS)).toBeNull();
     expect(verrouPour("embauche", etat({ etape: 2 }), SEUILS)).toBeNull();
+  });
+
+  it("décision du 10 décembre : l'atelier, l'emprunt et l'embauche arrivent à l'étape 1", () => {
+    for (const a of ["louer_atelier", "achat_local", "production_atelier", "demande_pret", "embauche"] as const) {
+      expect(verrouPour(a, etat({ etape: 0 }), SEUILS)).not.toBeNull();
+      expect(verrouPour(a, etat({ etape: 1 }), SEUILS)).toBeNull();
+    }
+    expect(verrouPour("vente_revendeur", etat({ etape: 1 }), SEUILS)).not.toBeNull();
   });
 });
 

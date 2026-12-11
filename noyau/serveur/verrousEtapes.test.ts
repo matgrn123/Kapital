@@ -92,22 +92,18 @@ describe("refus d'étape : structure et condition manquante chiffrée", () => {
     expect(r.message).toContain("12 pièces vendues");
   });
 
-  it("prêt à l'étape 1 : étape 2 requise, chiffre d'affaires et trésorerie chiffrés", () => {
+  it("prêt à l'étape 0 : étape 1 requise (décision du 10 décembre), pièces vendues chiffrées", () => {
     const e = entreprise({
-      etape: 1,
-      tresorerie: centimes(-2_000),
-      cumulsEtape: { piecesVendues: 80, chiffreAffairesHt: centimes(1_250_000) },
+      etape: 0,
+      cumulsEtape: { piecesVendues: 20, chiffreAffairesHt: centimes(60_000) },
     });
     const r = refus(validerDecision(ctx(e), PRET));
     expect(r.code).toBe(CODE_ETAPE_VERROUILLEE);
-    expect(r.etapeRequise).toBe(2);
+    expect(r.etapeRequise).toBe(1);
     expect(r.conditions).toEqual([
-      { cle: "chiffre_affaires_ht_cumule", unite: "centimes", actuel: 1_250_000, requis: 3_000_000, manque: 1_750_000 },
-      { cle: "tresorerie_positive", unite: "centimes", actuel: -2_000, requis: 1, manque: 2_001 },
+      { cle: "pieces_vendues", unite: "pieces", actuel: 20, requis: 50, manque: 30 },
     ]);
-    expect(r.message).toContain("étape 2");
-    expect(r.message).toContain("17500,00 €");
-    expect(r.message).toContain("trésorerie");
+    expect(r.message).toContain("étape 1");
   });
 
   it("production à l'atelier verrouillée à l'étape 0, mais pas chez un façonnier", () => {
@@ -130,11 +126,13 @@ describe("refus d'étape : structure et condition manquante chiffrée", () => {
     expect(validerDecision(ctx(entreprise()), direct).ok).toBe(true);
   });
 
-  it("embauche à l'étape 1 : étape 2 requise", () => {
-    const r = refus(validerDecision(ctx(entreprise({ etape: 1 })), EMBAUCHE));
+  it("embauche à l'étape 0 : étape 1 requise ; permise à l'étape 1", () => {
+    const r = refus(validerDecision(ctx(entreprise({ etape: 0 })), EMBAUCHE));
     expect(r.code).toBe(CODE_ETAPE_VERROUILLEE);
-    expect(r.etapeRequise).toBe(2);
+    expect(r.etapeRequise).toBe(1);
     expect(r.conditions?.length).toBeGreaterThan(0);
+    const r2 = validerDecision(ctx(entreprise({ etape: 1 })), EMBAUCHE);
+    if (!r2.ok) expect(r2.code).not.toBe(CODE_ETAPE_VERROUILLEE);
   });
 
   it("à l'étape 2, aucune de ces actions n'est refusée pour cause d'étape", () => {
@@ -154,15 +152,13 @@ describe("verifierDeblocage et verifierDeblocageEtape (aussi utilisée par les r
     expect(verifierDeblocage(ctx(entreprise({ etape: 1 })), "action_marketing").ok).toBe(true);
   });
 
-  it("louer_atelier : refusé à l'étape 1 avec condition chiffrée, permis à l'étape 2", () => {
-    const etat = { etape: 1 as const, tresorerie: 500_000, cumuls: { piecesVendues: 90, chiffreAffairesHt: centimes(2_000_000) } };
+  it("louer_atelier : refusé à l'étape 0 avec condition chiffrée, permis à l'étape 1", () => {
+    const etat = { etape: 0 as const, tresorerie: 500_000, cumuls: { piecesVendues: 35, chiffreAffairesHt: centimes(100_000) } };
     const r = refus(verifierDeblocageEtape("louer_atelier", etat));
     expect(r.code).toBe(CODE_ETAPE_VERROUILLEE);
-    expect(r.etapeRequise).toBe(2);
-    expect(r.conditions).toEqual([
-      { cle: "chiffre_affaires_ht_cumule", unite: "centimes", actuel: 2_000_000, requis: 3_000_000, manque: 1_000_000 },
-    ]);
-    expect(verifierDeblocageEtape("louer_atelier", { ...etat, etape: 2 }).ok).toBe(true);
+    expect(r.etapeRequise).toBe(1);
+    expect(r.conditions).toEqual([{ cle: "pieces_vendues", unite: "pieces", actuel: 35, requis: 50, manque: 15 }]);
+    expect(verifierDeblocageEtape("louer_atelier", { ...etat, etape: 1 }).ok).toBe(true);
   });
 
   it("sans cumuls fournis, compteurs à zéro", () => {

@@ -106,6 +106,9 @@ export const PLAN_COMPTABLE_V1: readonly Compte[] = [
     libelle: "Charges externes diverses (retours, logistique)",
     type: "charges",
   },
+  // Ticket « Cohérence » (8 déc. 2026) : étude de marché et amende pour greenwashing.
+  { numero: "617", libelle: "Études et recherches", type: "charges" },
+  { numero: "6712", libelle: "Pénalités, amendes fiscales et pénales", type: "charges" },
 ];
 
 export function planComptableV1(): GrandLivre {

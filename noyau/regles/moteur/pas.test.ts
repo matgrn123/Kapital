@@ -59,6 +59,9 @@ function paramsNeutres(minutesParPas = 60): Parametres {
   fixer("taille_marche_mois_milieu", 1500);
   fixer("decroissance_notoriete_mois", 0);
   fixer("decroissance_desirabilite_mois", 0);
+  fixer("image_decroissance_mois", 0);
+  fixer("image_attraction_produits_mois", 0);
+  fixer("image_attraction_esg_mois", 0);
   fixer("temps_minutes_reelles_par_pas", minutesParPas);
   fixer("taux_chute_matiere_defaut", 0);
   return p;
@@ -304,7 +307,32 @@ describe("simulerPas — un mois en bloc donne le même état que le mois pas à
       bloc.entrepriseApres.marque.desirabilite,
       9,
     );
+    for (const axe of ["luxe", "tendance", "ethique", "prixBas"] as const) {
+      expect(pas.cloture.entrepriseApres.marque.image?.[axe] ?? 0).toBeCloseTo(
+        bloc.entrepriseApres.marque.image?.[axe] ?? 0,
+        9,
+      );
+    }
     expect(pas.cloture.entrepriseApres.marque.notoriete).toBeLessThan(50);
+  });
+
+  it("la notoriété éphémère des réseaux s'efface vite, et pareil en bloc ou pas à pas", () => {
+    const params = PARAMS_REELS;
+    const gros: Parametres = {
+      ...params,
+      taille_marche_mois_milieu: { ...params["taille_marche_mois_milieu"]!, valeur: 1500 },
+      temps_minutes_reelles_par_pas: { ...params["temps_minutes_reelles_par_pas"]!, valeur: 60 },
+    };
+    const base = entrepriseDeTest({ stocksFinis: [], catalogue: [] });
+    const ent = { ...base, marque: { ...base.marque, notoriete: 50, notorieteReseaux: 20 } };
+    const sansReseaux = jouerUnMois(base, { params: gros }).cloture.entrepriseApres.marque;
+    const bloc = simulerMoisEntreprise(ent, { ...FLUX_VIDE, ...FIN_VIDE } as DonneesReellesMois, MARKET, gros, G, MOIS);
+    const pas = jouerUnMois(ent, { params: gros }).cloture.entrepriseApres.marque;
+    expect(pas.notoriete).toBeCloseTo(bloc.entrepriseApres.marque.notoriete, 9);
+    expect(pas.notorieteReseaux ?? 0).toBeCloseTo(bloc.entrepriseApres.marque.notorieteReseaux ?? 0, 9);
+    // La réserve a fondu de plus de moitié, et la marque perd plus qu'une notoriété ordinaire.
+    expect(pas.notorieteReseaux ?? 0).toBeLessThan(10);
+    expect(pas.notoriete).toBeLessThan(sansReseaux.notoriete);
   });
 });
 

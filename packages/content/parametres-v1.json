@@ -90,10 +90,10 @@
     "date": "2026-11-01"
   },
   "attraction_entree_notoriete": {
-    "valeur": 0.3,
+    "valeur": 1.0,
     "unite": "coefficient",
-    "source": "docs/cahier-des-charges-v1.md section 6.2 - a regler au banc d'essai T14",
-    "date": "2026-11-01"
+    "source": "Ticket « Effet sur les ventes » validé par Mathieu le 2026-12-08 (carte vierge) : la notoriété devient un filtre, on n'achète que ce qu'on connaît. Coefficient 1 sur ln(notoriété) = la part de clients qui connaissent la marque multiplie directement sa part de marché (modèle d'attraction pondéré par la notoriété). Remplace la valeur du cahier des charges section 6.2 (entrée 0,3, milieu 0,6, haut 1,0) ; le prestige d'une marque passe désormais par la désirabilité et l'image.",
+    "date": "2026-12-08"
   },
   "attraction_entree_desirabilite": {
     "valeur": 0.2,
@@ -120,10 +120,10 @@
     "date": "2026-11-01"
   },
   "attraction_milieu_notoriete": {
-    "valeur": 0.6,
+    "valeur": 1.0,
     "unite": "coefficient",
-    "source": "docs/cahier-des-charges-v1.md section 6.2 - a regler au banc d'essai T14",
-    "date": "2026-11-01"
+    "source": "Ticket « Effet sur les ventes » validé par Mathieu le 2026-12-08 (carte vierge) : la notoriété devient un filtre, on n'achète que ce qu'on connaît. Coefficient 1 sur ln(notoriété) = la part de clients qui connaissent la marque multiplie directement sa part de marché (modèle d'attraction pondéré par la notoriété). Remplace la valeur du cahier des charges section 6.2 (entrée 0,3, milieu 0,6, haut 1,0) ; le prestige d'une marque passe désormais par la désirabilité et l'image.",
+    "date": "2026-12-08"
   },
   "attraction_milieu_desirabilite": {
     "valeur": 0.5,
@@ -152,8 +152,8 @@
   "attraction_haut_notoriete": {
     "valeur": 1.0,
     "unite": "coefficient",
-    "source": "docs/cahier-des-charges-v1.md section 6.2 - a regler au banc d'essai T14",
-    "date": "2026-11-01"
+    "source": "Ticket « Effet sur les ventes » validé par Mathieu le 2026-12-08 (carte vierge) : la notoriété devient un filtre, on n'achète que ce qu'on connaît. Coefficient 1 sur ln(notoriété) = la part de clients qui connaissent la marque multiplie directement sa part de marché (modèle d'attraction pondéré par la notoriété). Remplace la valeur du cahier des charges section 6.2 (entrée 0,3, milieu 0,6, haut 1,0) ; le prestige d'une marque passe désormais par la désirabilité et l'image.",
+    "date": "2026-12-08"
   },
   "attraction_haut_desirabilite": {
     "valeur": 1.5,
@@ -318,16 +318,16 @@
     "date": "2026-11-25"
   },
   "marketing_montant_min_affichage_metro": {
-    "valeur": 1300000,
+    "valeur": 250000,
     "unite": "centimes",
-    "source": "Environ 13 000 € pour 100 affiches pendant 7 jours dans le métro parisien (source non officielle : la grille de Mediatransports, régie du métro, n'est pas publique), hypothèse de jeu, à valider",
-    "date": "2026-11-25"
+    "source": "Environ 13 000 € pour 100 affiches pendant 7 jours dans le métro parisien (source non officielle : la grille de Mediatransports, régie du métro, n'est pas publique), hypothèse de jeu, à valider ; abaissé à 2 500 € le 2026-12-09 (ticket « Affichage urbain » : plus petite campagne possible, 10 abribus pendant une semaine)",
+    "date": "2026-12-09"
   },
   "marketing_etape_min_affichage_metro": {
-    "valeur": 2,
+    "valeur": 1,
     "unite": "etape",
-    "source": "hypothèse de jeu, à valider : l'affichage dans le métro demande un budget d'entreprise installée, proposé à partir de l'étape 2 (docs/plan-architecture-entreprise.md section 1 pour les étapes)",
-    "date": "2026-11-25"
+    "source": "hypothèse de jeu, à valider : l'affichage dans le métro demande un budget d'entreprise installée, proposé à partir de l'étape 2 (docs/plan-architecture-entreprise.md section 1 pour les étapes) ; abaissé à 1 le 2026-12-09 (ticket « Affichage urbain » : l'action devient l'affichage urbain, les abribus se débloquent à l'étape 1 ; chaque réseau a sa propre étape, affichage_*_etape_min)",
+    "date": "2026-12-09"
   },
   "marketing_k_notoriete_agence_publicite": {
     "valeur": 2,
@@ -850,5 +850,719 @@
     "unite": "points_sur_100",
     "source": "Proposition AE-9, valeur provisoire à calibrer : notoriété sur une jauge de 0 à 100 (docs/cahier-des-charges-v1.md section 6.2) ; une campagne de 1 000 € apporte ≈ 14 points (marketing_k_notoriete_publicite) et la notoriété perd 5 % par mois : 30 points demandent quelques mois de publicité régulière, une marque déjà connue au-delà de ses premiers clients",
     "date": "2026-11-25"
+  },
+  "marketing_estimation_largeur_tranche": {
+    "valeur": 10,
+    "unite": "points_de_jauge",
+    "source": "Ticket « Notoriété » / « Désirabilité » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : sans étude de marché, le joueur ne voit ses jauges qu'à une tranche de 10 points près",
+    "date": "2026-12-08"
+  },
+  "marketing_promotions_fenetre_mois": {
+    "valeur": 3,
+    "unite": "mois_de_jeu",
+    "source": "Ticket « Notoriété » / « Désirabilité » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : fenêtre sur laquelle on compte les promotions (mois en cours compris)",
+    "date": "2026-12-08"
+  },
+  "marketing_promotions_seuil_fenetre": {
+    "valeur": 2,
+    "unite": "promotions",
+    "source": "Ticket « Notoriété » / « Désirabilité » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : au-delà de 2 promotions sur la fenêtre, la marque passe pour une marque qui solde tout le temps",
+    "date": "2026-12-08"
+  },
+  "marketing_malus_desirabilite_promotion_excessive": {
+    "valeur": 3,
+    "unite": "points_de_jauge",
+    "source": "Ticket « Notoriété » / « Désirabilité » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : perte de désirabilité en plus pour chaque promotion au-delà du seuil",
+    "date": "2026-12-08"
+  },
+  "attraction_entree_image": {
+    "valeur": 0.5,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : poids de l'image dans l'attrait de la gamme",
+    "date": "2026-12-08"
+  },
+  "attraction_entree_image_luxe": {
+    "valeur": -0.3,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : les clients d'entrée de gamme cherchent une marque accessible (axe luxe)",
+    "date": "2026-12-08"
+  },
+  "attraction_entree_image_tendance": {
+    "valeur": 0.3,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : les clients d'entrée de gamme cherchent une marque accessible (axe tendance)",
+    "date": "2026-12-08"
+  },
+  "attraction_entree_image_ethique": {
+    "valeur": 0.2,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : les clients d'entrée de gamme cherchent une marque accessible (axe ethique)",
+    "date": "2026-12-08"
+  },
+  "attraction_entree_image_prix_bas": {
+    "valeur": 1.0,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : les clients d'entrée de gamme cherchent une marque accessible (axe prix bas)",
+    "date": "2026-12-08"
+  },
+  "attraction_milieu_image": {
+    "valeur": 0.6,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : poids de l'image dans l'attrait de la gamme",
+    "date": "2026-12-08"
+  },
+  "attraction_milieu_image_luxe": {
+    "valeur": 0.3,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : les clients du milieu de gamme cherchent une marque tendance (axe luxe)",
+    "date": "2026-12-08"
+  },
+  "attraction_milieu_image_tendance": {
+    "valeur": 1.0,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : les clients du milieu de gamme cherchent une marque tendance (axe tendance)",
+    "date": "2026-12-08"
+  },
+  "attraction_milieu_image_ethique": {
+    "valeur": 0.3,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : les clients du milieu de gamme cherchent une marque tendance (axe ethique)",
+    "date": "2026-12-08"
+  },
+  "attraction_milieu_image_prix_bas": {
+    "valeur": 0.2,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : les clients du milieu de gamme cherchent une marque tendance (axe prix bas)",
+    "date": "2026-12-08"
+  },
+  "attraction_haut_image": {
+    "valeur": 0.8,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : poids de l'image dans l'attrait de la gamme",
+    "date": "2026-12-08"
+  },
+  "attraction_haut_image_luxe": {
+    "valeur": 1.0,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : les clients du haut de gamme cherchent une marque de luxe ; une image bon marché les fait fuir (axe luxe)",
+    "date": "2026-12-08"
+  },
+  "attraction_haut_image_tendance": {
+    "valeur": 0.4,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : les clients du haut de gamme cherchent une marque de luxe ; une image bon marché les fait fuir (axe tendance)",
+    "date": "2026-12-08"
+  },
+  "attraction_haut_image_ethique": {
+    "valeur": 0.4,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : les clients du haut de gamme cherchent une marque de luxe ; une image bon marché les fait fuir (axe ethique)",
+    "date": "2026-12-08"
+  },
+  "attraction_haut_image_prix_bas": {
+    "valeur": -0.8,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : les clients du haut de gamme cherchent une marque de luxe ; une image bon marché les fait fuir (axe prix bas)",
+    "date": "2026-12-08"
+  },
+  "attraction_choix": {
+    "valeur": 0.15,
+    "unite": "coefficient",
+    "source": "Ticket « Attractivité de l'offre » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : attrait en plus = coefficient × ln(nombre de produits proposés sur le canal)",
+    "date": "2026-12-08"
+  },
+  "image_k_action": {
+    "valeur": 2.0,
+    "unite": "points_par_ln_euro",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : points d'image gagnés = k × ln(1 + budget en euros) × poids de l'action sur l'axe (même forme que les jauges)",
+    "date": "2026-12-08"
+  },
+  "image_decroissance_mois": {
+    "valeur": 0.03,
+    "unite": "ratio_par_mois",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : l'image s'efface lentement sans action (plus lentement que la notoriété)",
+    "date": "2026-12-08"
+  },
+  "image_attraction_produits_mois": {
+    "valeur": 0.1,
+    "unite": "ratio_par_mois",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : chaque mois, les axes luxe et prix bas se rapprochent de ce que disent les produits (qualité moyenne du catalogue)",
+    "date": "2026-12-08"
+  },
+  "image_seuil_incoherence": {
+    "valeur": 40,
+    "unite": "points_de_jauge",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : luxe et prix bas tous deux au-dessus de ce seuil : image brouillée",
+    "date": "2026-12-08"
+  },
+  "image_malus_incoherence_mois": {
+    "valeur": 2,
+    "unite": "points_de_jauge_par_mois",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : désirabilité perdue chaque mois tant que l'image est brouillée",
+    "date": "2026-12-08"
+  },
+  "image_seuil_resume": {
+    "valeur": 25,
+    "unite": "points_de_jauge",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : un axe compte dans la phrase qui résume l'image à partir de ce niveau",
+    "date": "2026-12-08"
+  },
+  "image_poids_promotion_prix_bas": {
+    "valeur": 1.0,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : part de l'action « promotion » qui pousse l'axe prix bas (axe absent : 0)",
+    "date": "2026-12-08"
+  },
+  "image_poids_image_marque_luxe": {
+    "valeur": 0.6,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : part de l'action « image marque » qui pousse l'axe luxe (axe absent : 0)",
+    "date": "2026-12-08"
+  },
+  "image_poids_image_marque_tendance": {
+    "valeur": 0.4,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : part de l'action « image marque » qui pousse l'axe tendance (axe absent : 0)",
+    "date": "2026-12-08"
+  },
+  "image_poids_relations_presse_luxe": {
+    "valeur": 0.5,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : part de l'action « relations presse » qui pousse l'axe luxe (axe absent : 0)",
+    "date": "2026-12-08"
+  },
+  "image_poids_relations_presse_ethique": {
+    "valeur": 0.3,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : part de l'action « relations presse » qui pousse l'axe ethique (axe absent : 0)",
+    "date": "2026-12-08"
+  },
+  "image_poids_reseaux_sociaux_tendance": {
+    "valeur": 1.0,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : part de l'action « reseaux sociaux » qui pousse l'axe tendance (axe absent : 0)",
+    "date": "2026-12-08"
+  },
+  "image_poids_influenceur_nano_tendance": {
+    "valeur": 0.6,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : part de l'action « influenceur nano » qui pousse l'axe tendance (axe absent : 0)",
+    "date": "2026-12-08"
+  },
+  "image_poids_influenceur_nano_ethique": {
+    "valeur": 0.4,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : part de l'action « influenceur nano » qui pousse l'axe ethique (axe absent : 0)",
+    "date": "2026-12-08"
+  },
+  "image_poids_influenceur_micro_tendance": {
+    "valeur": 1.0,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : part de l'action « influenceur micro » qui pousse l'axe tendance (axe absent : 0)",
+    "date": "2026-12-08"
+  },
+  "image_poids_influenceur_macro_tendance": {
+    "valeur": 1.0,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : part de l'action « influenceur macro » qui pousse l'axe tendance (axe absent : 0)",
+    "date": "2026-12-08"
+  },
+  "image_poids_affichage_metro_tendance": {
+    "valeur": 0.5,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : part de l'action « affichage metro » qui pousse l'axe tendance (axe absent : 0)",
+    "date": "2026-12-08"
+  },
+  "image_poids_agence_publicite_luxe": {
+    "valeur": 0.5,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : part de l'action « agence publicite » qui pousse l'axe luxe (axe absent : 0)",
+    "date": "2026-12-08"
+  },
+  "image_poids_agence_publicite_tendance": {
+    "valeur": 0.5,
+    "unite": "coefficient",
+    "source": "Ticket « Image perçue » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : part de l'action « agence publicite » qui pousse l'axe tendance (axe absent : 0)",
+    "date": "2026-12-08"
+  },
+  "esg_pays_france_e": {
+    "valeur": 70,
+    "unite": "note_0_100",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : note environnement (France), ordre de grandeur inspiré de l'Environmental Performance Index (Yale, 2024) et de la distance de transport vers la France",
+    "date": "2026-12-08"
+  },
+  "esg_pays_france_s": {
+    "valeur": 85,
+    "unite": "note_0_100",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : note sociale (France), ordre de grandeur inspiré de l'Indice CSI des droits dans le monde (ITUC, 2024) et des salaires minimums nationaux",
+    "date": "2026-12-08"
+  },
+  "esg_pays_portugal_e": {
+    "valeur": 60,
+    "unite": "note_0_100",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : note environnement (Portugal), ordre de grandeur inspiré de l'Environmental Performance Index (Yale, 2024) et de la distance de transport vers la France",
+    "date": "2026-12-08"
+  },
+  "esg_pays_portugal_s": {
+    "valeur": 75,
+    "unite": "note_0_100",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : note sociale (Portugal), ordre de grandeur inspiré de l'Indice CSI des droits dans le monde (ITUC, 2024) et des salaires minimums nationaux",
+    "date": "2026-12-08"
+  },
+  "esg_pays_turquie_e": {
+    "valeur": 35,
+    "unite": "note_0_100",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : note environnement (Turquie), ordre de grandeur inspiré de l'Environmental Performance Index (Yale, 2024) et de la distance de transport vers la France",
+    "date": "2026-12-08"
+  },
+  "esg_pays_turquie_s": {
+    "valeur": 30,
+    "unite": "note_0_100",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : note sociale (Turquie), ordre de grandeur inspiré de l'Indice CSI des droits dans le monde (ITUC, 2024) et des salaires minimums nationaux",
+    "date": "2026-12-08"
+  },
+  "esg_pays_defaut_e": {
+    "valeur": 40,
+    "unite": "note_0_100",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : note environnement (pays non répertorié), ordre de grandeur inspiré de l'Environmental Performance Index (Yale, 2024) et de la distance de transport vers la France",
+    "date": "2026-12-08"
+  },
+  "esg_pays_defaut_s": {
+    "valeur": 40,
+    "unite": "note_0_100",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : note sociale (pays non répertorié), ordre de grandeur inspiré de l'Indice CSI des droits dans le monde (ITUC, 2024) et des salaires minimums nationaux",
+    "date": "2026-12-08"
+  },
+  "esg_poids_e": {
+    "valeur": 0.4,
+    "unite": "ratio",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : poids de l'environnement dans le score ESG",
+    "date": "2026-12-08"
+  },
+  "esg_poids_s": {
+    "valeur": 0.4,
+    "unite": "ratio",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : poids du social dans le score ESG",
+    "date": "2026-12-08"
+  },
+  "esg_poids_g": {
+    "valeur": 0.2,
+    "unite": "ratio",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : poids de la gouvernance (en V1, seulement les scandales)",
+    "date": "2026-12-08"
+  },
+  "esg_malus_scandale": {
+    "valeur": 20,
+    "unite": "points",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : points de gouvernance perdus par scandale des 12 derniers mois",
+    "date": "2026-12-08"
+  },
+  "esg_fenetre_mois": {
+    "valeur": 12,
+    "unite": "mois",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : le score porte sur les achats et fabrications des N derniers mois de jeu",
+    "date": "2026-12-08"
+  },
+  "image_attraction_esg_mois": {
+    "valeur": 0.1,
+    "unite": "ratio_par_mois",
+    "source": "Ticket « Score ESG » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : chaque mois, l'axe « engagée » de l'image se rapproche du vrai score ESG",
+    "date": "2026-12-08"
+  },
+  "decroissance_notoriete_ralentissement_marque_connue": {
+    "valeur": 0.5,
+    "unite": "ratio",
+    "source": "Ticket « Oubli progressif » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : à 100 de notoriété, la marque s'oublie deux fois moins vite (une grande marque reste en mémoire plus longtemps qu'une petite)",
+    "date": "2026-12-08"
+  },
+  "disponibilite_malus_attrait_rupture": {
+    "valeur": 1.0,
+    "unite": "coefficient",
+    "source": "Ticket « Disponibilité » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : points d'attrait (modèle d'attraction) perdus le mois suivant par un produit resté 100 % en rupture ; les clients déçus se méfient pendant un mois",
+    "date": "2026-12-08"
+  },
+  "disponibilite_seuil_rupture": {
+    "valeur": 0.1,
+    "unite": "ratio",
+    "source": "Ticket « Disponibilité » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : un produit dont plus de 10 % de la demande n'est pas servie est « en rupture » ce mois-là",
+    "date": "2026-12-08"
+  },
+  "disponibilite_seuil_malus_desirabilite": {
+    "valeur": 0.3,
+    "unite": "ratio",
+    "source": "Ticket « Disponibilité » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : au-delà de 30 % de demande non servie sur le mois, la marque perd de la désirabilité",
+    "date": "2026-12-08"
+  },
+  "disponibilite_malus_desirabilite": {
+    "valeur": 2,
+    "unite": "points_de_jauge",
+    "source": "Ticket « Disponibilité » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : points de désirabilité perdus à la clôture quand trop de clients repartent les mains vides",
+    "date": "2026-12-08"
+  },
+  "disponibilite_jours_alerte": {
+    "valeur": 7,
+    "unite": "jours",
+    "source": "Ticket « Disponibilité » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : alerte orange quand le stock couvre moins de 7 jours de demande",
+    "date": "2026-12-08"
+  },
+  "disponibilite_mois_breve": {
+    "valeur": 2,
+    "unite": "mois",
+    "source": "Ticket « Disponibilité » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : brève au journal après 2 mois de rupture d'affilée",
+    "date": "2026-12-08"
+  },
+  "disponibilite_jours_par_mois": {
+    "valeur": 30,
+    "unite": "jours",
+    "source": "Ticket « Disponibilité » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : jours d'un mois de jeu pour passer de la demande du mois à la demande par jour (approximation)",
+    "date": "2026-12-08"
+  },
+  "attraction_desirabilite_sensibilite_prix": {
+    "valeur": 0.5,
+    "unite": "coefficient",
+    "source": "Ticket « Effet sur les ventes » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : une marque désirée fait accepter un prix plus élevé ; à 100 de désirabilité, le prix fait fuir 25 % de clients en moins qu'une marque moyenne (50), à 0, 25 % de plus",
+    "date": "2026-12-08"
+  },
+  "coherence_ecolo_esg_tenu": {
+    "valeur": 75,
+    "unite": "note_0_100",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : score ESG à partir duquel un message écolo est tenu",
+    "date": "2026-12-08"
+  },
+  "coherence_ecolo_esg_dementi": {
+    "valeur": 35,
+    "unite": "note_0_100",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : score ESG sous lequel un message écolo est démenti (greenwashing)",
+    "date": "2026-12-08"
+  },
+  "coherence_luxe_qualite_tenue": {
+    "valeur": 80,
+    "unite": "note_0_100",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : qualité moyenne des produits à partir de laquelle un message luxe est tenu",
+    "date": "2026-12-08"
+  },
+  "coherence_luxe_qualite_dementie": {
+    "valeur": 40,
+    "unite": "note_0_100",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : qualité moyenne sous laquelle un message luxe est démenti",
+    "date": "2026-12-08"
+  },
+  "coherence_prix_bas_prix_relatif_tenu": {
+    "valeur": 0.8,
+    "unite": "ratio",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : prix 20 % sous le prix de référence de la gamme = message « petits prix » tenu (et, à l'inverse, 25 % au-dessus pour le luxe)",
+    "date": "2026-12-08"
+  },
+  "coherence_prix_bas_prix_relatif_dementi": {
+    "valeur": 1.2,
+    "unite": "ratio",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : prix 20 % au-dessus du prix de référence = message « petits prix » démenti",
+    "date": "2026-12-08"
+  },
+  "coherence_seuil_bonus": {
+    "valeur": 0.8,
+    "unite": "ratio",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : au-dessus de cette cohérence, l'effet de la campagne est bonifié",
+    "date": "2026-12-08"
+  },
+  "coherence_bonus_max": {
+    "valeur": 0.2,
+    "unite": "ratio",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : bonus d'effet pour un message parfaitement tenu (+20 %)",
+    "date": "2026-12-08"
+  },
+  "coherence_seuil_scandale": {
+    "valeur": 0.4,
+    "unite": "ratio",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : sous cette cohérence, la campagne risque un scandale",
+    "date": "2026-12-08"
+  },
+  "coherence_proba_scandale_max": {
+    "valeur": 0.5,
+    "unite": "ratio",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : probabilité de scandale pour un message totalement démenti",
+    "date": "2026-12-08"
+  },
+  "coherence_delai_scandale_min_mois": {
+    "valeur": 1,
+    "unite": "mois",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : le scandale éclate au plus tôt 1 mois après la campagne",
+    "date": "2026-12-08"
+  },
+  "coherence_delai_scandale_max_mois": {
+    "valeur": 3,
+    "unite": "mois",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : le scandale éclate au plus tard 3 mois après la campagne",
+    "date": "2026-12-08"
+  },
+  "coherence_malus_desirabilite_scandale": {
+    "valeur": 10,
+    "unite": "points_de_jauge",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : points de désirabilité perdus quand le scandale éclate",
+    "date": "2026-12-08"
+  },
+  "coherence_taux_amende_greenwashing": {
+    "valeur": 0.8,
+    "unite": "ratio",
+    "source": "Code de la consommation, art. L132-2 (loi Climat et résilience du 22 août 2021) : l'amende pour pratique commerciale trompeuse peut être portée à 80 % des dépenses engagées pour la publicité quand elle porte sur une allégation environnementale ; ticket « Cohérence » validé par Mathieu le 2026-12-08 (amende en V1)",
+    "date": "2026-12-08"
+  },
+  "coherence_etape_apprentissage": {
+    "valeur": 0,
+    "unite": "etape",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : pendant l'étape 0 (apprentissage), l'avertissement avant de payer est toujours montré ; ensuite, il faut une étude de marché (réponse de Mathieu)",
+    "date": "2026-12-08"
+  },
+  "etude_marche_cout": {
+    "valeur": 150000,
+    "unite": "centimes",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : prix d'une étude de marché (1 500 €), qui montre l'avertissement de cohérence et les jauges exactes",
+    "date": "2026-12-08"
+  },
+  "etude_marche_duree_mois": {
+    "valeur": 3,
+    "unite": "mois",
+    "source": "Ticket « Cohérence entre le message et le produit » validé par Mathieu le 2026-12-08 (carte vierge) ; valeur provisoire à calibrer : une étude de marché reste valable 3 mois de jeu",
+    "date": "2026-12-08"
+  },
+  "reseaux_cpm_coef_mois_01": {
+    "valeur": 0.8,
+    "unite": "coefficient",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 1 (prix saisonnier) ; coefficient du prix pour 1 000 affichages en janvier. Ordre de grandeur des tendances saisonnières publiées par les régies des réseaux sociaux : prix les plus élevés en novembre-décembre (Black Friday, Noël), les plus bas en janvier et en été ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_cpm_coef_mois_02": {
+    "valeur": 0.85,
+    "unite": "coefficient",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 1 (prix saisonnier) ; coefficient du prix pour 1 000 affichages en février. Ordre de grandeur des tendances saisonnières publiées par les régies des réseaux sociaux : prix les plus élevés en novembre-décembre (Black Friday, Noël), les plus bas en janvier et en été ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_cpm_coef_mois_03": {
+    "valeur": 0.95,
+    "unite": "coefficient",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 1 (prix saisonnier) ; coefficient du prix pour 1 000 affichages en mars. Ordre de grandeur des tendances saisonnières publiées par les régies des réseaux sociaux : prix les plus élevés en novembre-décembre (Black Friday, Noël), les plus bas en janvier et en été ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_cpm_coef_mois_04": {
+    "valeur": 1.0,
+    "unite": "coefficient",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 1 (prix saisonnier) ; coefficient du prix pour 1 000 affichages en avril. Ordre de grandeur des tendances saisonnières publiées par les régies des réseaux sociaux : prix les plus élevés en novembre-décembre (Black Friday, Noël), les plus bas en janvier et en été ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_cpm_coef_mois_05": {
+    "valeur": 1.0,
+    "unite": "coefficient",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 1 (prix saisonnier) ; coefficient du prix pour 1 000 affichages en mai. Ordre de grandeur des tendances saisonnières publiées par les régies des réseaux sociaux : prix les plus élevés en novembre-décembre (Black Friday, Noël), les plus bas en janvier et en été ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_cpm_coef_mois_06": {
+    "valeur": 0.95,
+    "unite": "coefficient",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 1 (prix saisonnier) ; coefficient du prix pour 1 000 affichages en juin. Ordre de grandeur des tendances saisonnières publiées par les régies des réseaux sociaux : prix les plus élevés en novembre-décembre (Black Friday, Noël), les plus bas en janvier et en été ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_cpm_coef_mois_07": {
+    "valeur": 0.85,
+    "unite": "coefficient",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 1 (prix saisonnier) ; coefficient du prix pour 1 000 affichages en juillet. Ordre de grandeur des tendances saisonnières publiées par les régies des réseaux sociaux : prix les plus élevés en novembre-décembre (Black Friday, Noël), les plus bas en janvier et en été ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_cpm_coef_mois_08": {
+    "valeur": 0.8,
+    "unite": "coefficient",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 1 (prix saisonnier) ; coefficient du prix pour 1 000 affichages en août. Ordre de grandeur des tendances saisonnières publiées par les régies des réseaux sociaux : prix les plus élevés en novembre-décembre (Black Friday, Noël), les plus bas en janvier et en été ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_cpm_coef_mois_09": {
+    "valeur": 1.0,
+    "unite": "coefficient",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 1 (prix saisonnier) ; coefficient du prix pour 1 000 affichages en septembre. Ordre de grandeur des tendances saisonnières publiées par les régies des réseaux sociaux : prix les plus élevés en novembre-décembre (Black Friday, Noël), les plus bas en janvier et en été ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_cpm_coef_mois_10": {
+    "valeur": 1.1,
+    "unite": "coefficient",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 1 (prix saisonnier) ; coefficient du prix pour 1 000 affichages en octobre. Ordre de grandeur des tendances saisonnières publiées par les régies des réseaux sociaux : prix les plus élevés en novembre-décembre (Black Friday, Noël), les plus bas en janvier et en été ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_cpm_coef_mois_11": {
+    "valeur": 1.4,
+    "unite": "coefficient",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 1 (prix saisonnier) ; coefficient du prix pour 1 000 affichages en novembre. Ordre de grandeur des tendances saisonnières publiées par les régies des réseaux sociaux : prix les plus élevés en novembre-décembre (Black Friday, Noël), les plus bas en janvier et en été ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_cpm_coef_mois_12": {
+    "valeur": 1.3,
+    "unite": "coefficient",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 1 (prix saisonnier) ; coefficient du prix pour 1 000 affichages en décembre. Ordre de grandeur des tendances saisonnières publiées par les régies des réseaux sociaux : prix les plus élevés en novembre-décembre (Black Friday, Noël), les plus bas en janvier et en été ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_repetition_moyenne": {
+    "valeur": 2.5,
+    "unite": "affichages_par_personne",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge) ; fréquence moyenne d'une campagne sur un mois, de l'ordre de 2 à 3 affichages par personne d'après les rapports des régies ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_taux_clic": {
+    "valeur": 0.01,
+    "unite": "ratio",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 2 (ventes directes) ; taux de clic moyen des publicités de mode sur les réseaux sociaux, de l'ordre de 1 % ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_taux_conversion": {
+    "valeur": 0.015,
+    "unite": "ratio",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 2 (ventes directes) ; part des visites qui finissent en achat sur un site de mode, de l'ordre de 1 à 2 % (baromètres du e-commerce) ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_part_notoriete_ephemere": {
+    "valeur": 0.7,
+    "unite": "ratio",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 3 ; part de la notoriété gagnée sur les réseaux qui s'efface vite (le reste s'oublie au rythme normal) ; choix de conception, à calibrer",
+    "date": "2026-12-09"
+  },
+  "reseaux_effacement_notoriete_mois": {
+    "valeur": 1.4,
+    "unite": "par_mois",
+    "source": "Ticket « Réseaux sociaux » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 3 ; vitesse d'effacement de la notoriété éphémère des réseaux : e^(−1,4 t), soit la moitié perdue en environ 15 jours de jeu ; choix de conception, à calibrer",
+    "date": "2026-12-09"
+  },
+  "affichage_abribus_prix_affiche_semaine": {
+    "valeur": 25000,
+    "unite": "centimes",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; prix d'une affiche pendant une semaine, faces d'abribus (mobilier urbain 2 m²), ordre de grandeur des tarifs publics des régies : 200 à 300 € la face par semaine ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "affichage_abribus_contacts_affiche_semaine": {
+    "valeur": 60000,
+    "unite": "contacts",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; passants qui voient une affiche en une semaine sur un bon emplacement (abribus), soit un coût pour 1 000 contacts de l'ordre de 3 à 5 €, comme les mesures d'audience de l'affichage ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "affichage_abribus_etape_min": {
+    "valeur": 1,
+    "unite": "etape",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; réponse de Mathieu : abribus dès l'étape 1, métro et grands panneaux à l'étape 2",
+    "date": "2026-12-09"
+  },
+  "affichage_abribus_affiches_min": {
+    "valeur": 10,
+    "unite": "affiches",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; plus petite campagne vendue par la régie (abribus) ; choix de conception",
+    "date": "2026-12-09"
+  },
+  "affichage_abribus_affiches_max": {
+    "valeur": 500,
+    "unite": "affiches",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; plus grande campagne possible (abribus) ; choix de conception",
+    "date": "2026-12-09"
+  },
+  "affichage_metro_prix_affiche_semaine": {
+    "valeur": 13000,
+    "unite": "centimes",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; prix d'une affiche pendant une semaine, affiches de couloir du métro (2 m²), même prix que l'ancienne action : 100 affiches pendant une semaine pour 13 000 € ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "affichage_metro_contacts_affiche_semaine": {
+    "valeur": 35000,
+    "unite": "contacts",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; passants qui voient une affiche en une semaine sur un bon emplacement (le métro), soit un coût pour 1 000 contacts de l'ordre de 3 à 5 €, comme les mesures d'audience de l'affichage ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "affichage_metro_etape_min": {
+    "valeur": 2,
+    "unite": "etape",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; réponse de Mathieu : abribus dès l'étape 1, métro et grands panneaux à l'étape 2",
+    "date": "2026-12-09"
+  },
+  "affichage_metro_affiches_min": {
+    "valeur": 50,
+    "unite": "affiches",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; plus petite campagne vendue par la régie (le métro) ; choix de conception",
+    "date": "2026-12-09"
+  },
+  "affichage_metro_affiches_max": {
+    "valeur": 1000,
+    "unite": "affiches",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; plus grande campagne possible (le métro) ; choix de conception",
+    "date": "2026-12-09"
+  },
+  "affichage_grands_panneaux_prix_affiche_semaine": {
+    "valeur": 40000,
+    "unite": "centimes",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; prix d'une affiche pendant une semaine, panneaux 4 × 3 m en bord de route, ordre de grandeur des tarifs publics : 300 à 500 € le panneau par semaine ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "affichage_grands_panneaux_contacts_affiche_semaine": {
+    "valeur": 80000,
+    "unite": "contacts",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; passants qui voient une affiche en une semaine sur un bon emplacement (les grands panneaux), soit un coût pour 1 000 contacts de l'ordre de 3 à 5 €, comme les mesures d'audience de l'affichage ; valeur provisoire à calibrer",
+    "date": "2026-12-09"
+  },
+  "affichage_grands_panneaux_etape_min": {
+    "valeur": 2,
+    "unite": "etape",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; réponse de Mathieu : abribus dès l'étape 1, métro et grands panneaux à l'étape 2",
+    "date": "2026-12-09"
+  },
+  "affichage_grands_panneaux_affiches_min": {
+    "valeur": 10,
+    "unite": "affiches",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; plus petite campagne vendue par la régie (les grands panneaux) ; choix de conception",
+    "date": "2026-12-09"
+  },
+  "affichage_grands_panneaux_affiches_max": {
+    "valeur": 300,
+    "unite": "affiches",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; plus grande campagne possible (les grands panneaux) ; choix de conception",
+    "date": "2026-12-09"
+  },
+  "affichage_abribus_k_notoriete": {
+    "valeur": 2.4,
+    "unite": "coefficient",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; effet des abribus sur la notoriété, un peu moins que le métro (2,6) ; à calibrer",
+    "date": "2026-12-09"
+  },
+  "affichage_abribus_k_desirabilite": {
+    "valeur": 0.5,
+    "unite": "coefficient",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; effet des abribus sur la désirabilité ; à calibrer",
+    "date": "2026-12-09"
+  },
+  "affichage_grands_panneaux_k_notoriete": {
+    "valeur": 2.8,
+    "unite": "coefficient",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; effet des grands panneaux sur la notoriété (grand format, vu de loin) ; à calibrer",
+    "date": "2026-12-09"
+  },
+  "affichage_grands_panneaux_k_desirabilite": {
+    "valeur": 0.4,
+    "unite": "coefficient",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; effet des grands panneaux sur la désirabilité (moins soigné que le métro) ; à calibrer",
+    "date": "2026-12-09"
+  },
+  "affichage_cpm_reference": {
+    "valeur": 400,
+    "unite": "centimes",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; valeur de 1 000 contacts pour calculer l'effet d'une campagne (4 €, coût moyen de l'affichage pour 1 000 contacts) ; à calibrer",
+    "date": "2026-12-09"
+  },
+  "affichage_semaines_max": {
+    "valeur": 4,
+    "unite": "semaines",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge) ; une campagne dure de 1 à 4 semaines (les régies vendent à la semaine) ; choix de conception",
+    "date": "2026-12-09"
+  },
+  "affichage_malus_derniere_minute": {
+    "valeur": 0.3,
+    "unite": "ratio",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 2 (réservation à l'avance) ; sans réservation, il ne reste que les moins bons emplacements : 30 % de contacts en moins ; choix de conception, à calibrer",
+    "date": "2026-12-09"
+  },
+  "affichage_bonus_boutique_plafond": {
+    "valeur": 0.5,
+    "unite": "ratio",
+    "source": "Ticket « Affichage urbain » validé par Mathieu le 2026-12-09 (carte vierge), amélioration 1 (affichage près de la boutique) ; hausse maximale de la fréquentation d'une boutique grâce aux affiches autour (+50 %) ; choix de conception, à calibrer",
+    "date": "2026-12-09"
   }
 }

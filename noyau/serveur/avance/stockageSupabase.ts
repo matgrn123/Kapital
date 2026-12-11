@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { chargerBatimentsV1, chargerModulesV1, type TypeBatiment, type TypeModule } from "@kapital/content";
+import { chargerBatimentsV1, chargerModulesV1, chargerParametresV1, type TypeBatiment, type TypeModule } from "@kapital/content";
 import {
   centimes,
   type EtapeEntreprise,
@@ -30,6 +30,12 @@ import {
   type Entreprise,
   type FicheFabrication,
   type MaterielAtelier,
+  imageDepuisDonnees,
+  disponibiliteDepuisDonnees,
+  estMessageCampagne,
+  type ScandaleRevele,
+  type DisponibiliteMois,
+  type ImageMarque,
   type ModulePose,
 } from "@kapital/engine";
 import {
@@ -41,6 +47,12 @@ import {
   type ResultatLotAEnregistrer,
   type StockageMonde,
 } from "./port.js";
+import { chargerScoreEsg } from "../../../fonctionnalites/marketing/serveur/esg.js";
+import { chargerClientsRecuperes } from "../../../fonctionnalites/marketing/serveur/disponibilite.js";
+import {
+  chargerBonusAffichageBoutiques,
+  chargerCampagnesReservees,
+} from "../../../fonctionnalites/marketing/serveur/affichage.js";
 import { enregistrerEvenementsSupabase } from "../../../fonctionnalites/autres/actualites/serveur/supabase.js";
 import type { EvenementJournal } from "../../../fonctionnalites/autres/actualites/serveur/types.js";
 
@@ -303,7 +315,16 @@ export type ChargeUtilePas = {
   }[];
   readonly prets: readonly { readonly id: string; readonly capital_restant_centimes: number }[];
   readonly echeances_payees: readonly { readonly loan_id: string; readonly numero: number }[];
-  readonly marque: { readonly notoriete: number; readonly desirabilite: number };
+  readonly marque: {
+    readonly notoriete: number;
+    readonly desirabilite: number;
+    /** Image perçue (migration 0047) : absente tant que la marque n'en a pas. */
+    readonly image?: ImageMarque;
+    /** Ruptures du mois (migration 0048) : seulement quand le lot clôt un mois. */
+    readonly disponibilite?: DisponibiliteMois;
+    /** Notoriété éphémère des réseaux sociaux (migration 0050) : quand la marque en a une. */
+    readonly notoriete_reseaux?: number;
+  };
   readonly entreprise: {
     readonly statut: string;
     readonly mois_decouvert_consecutifs?: number;
@@ -362,7 +383,15 @@ export function chargeUtileDepuisLot(lot: ResultatLotAEnregistrer): ChargeUtileP
       capital_restant_centimes: p.capitalRestant,
     })),
     echeances_payees: lot.echeancesPayees.map((p) => ({ loan_id: p.pretId, numero: p.numero })),
-    marque: { notoriete: e.marque.notoriete, desirabilite: e.marque.desirabilite },
+    marque: {
+      notoriete: e.marque.notoriete,
+      desirabilite: e.marque.desirabilite,
+      ...(e.marque.image ? { image: e.marque.image } : {}),
+      ...(lot.moisDecouvertConsecutifs !== null && e.marque.disponibilite
+        ? { disponibilite: e.marque.disponibilite }
+        : {}),
+      ...(e.marque.notorieteReseaux !== undefined ? { notoriete_reseaux: e.marque.notorieteReseaux } : {}),
+    },
     entreprise: {
       statut: e.statut,
       ...(lot.moisDecouvertConsecutifs === null
@@ -490,6 +519,8 @@ export class StockageSupabase implements StockageMonde {
   }
 
   async chargerEtat(companyId: string, moisEnCours: number, debutReelMs = 0): Promise<EtatChargeEntreprise> {
+    // Score ESG (ticket du 8 déc.) : recalculé à chaque chargement depuis les commandes récentes.
+    const esgPromesse = chargerScoreEsg(this.supabase, companyId, moisEnCours, chargerParametresV1());
     const [companyR, matR, pfR, empR, atelierR, pretsR, produitsR, marqueR, etatR, materielR, boutiquesR, amortBoutiqueR] =
       await Promise.all([
         this.supabase
@@ -529,7 +560,8 @@ export class StockageSupabase implements StockageMonde {
           .eq("company_id", companyId),
         this.supabase
           .from("brand_state")
-          .select("notoriete, desirabilite")
+          // Toutes les colonnes : l'image (migration 0047) est lue dès que la migration est passée.
+          .select("*")
           .eq("company_id", companyId)
           .maybeSingle(),
         this.supabase
@@ -579,7 +611,15 @@ export class StockageSupabase implements StockageMonde {
       prix_boutique_centimes?: number | null;
       products: LigneProduitNomenclature | LigneProduitNomenclature[] | null;
     }>;
-    const marque = verifier("brand_state", marqueR) as { notoriete: number; desirabilite: number } | null;
+    const marque = verifier("brand_state", marqueR) as
+      | { notoriete: number; desirabilite: number; image?: unknown; disponibilite?: unknown; notoriete_reseaux?: unknown }
+      | null;
+    // Ticket « Réseaux sociaux » (migration 0050) : la part éphémère, seulement quand elle existe.
+    const notorieteReseaux = Number(marque?.notoriete_reseaux);
+    const image = imageDepuisDonnees(marque?.image);
+    const disponibilite = disponibiliteDepuisDonnees(marque?.disponibilite);
+    const esg = await esgPromesse;
+    const recuperes = await chargerClientsRecuperes(this.supabase, companyId, company.gamme, moisEnCours);
     const etat = verifier("etat_mois_entreprise", etatR) as { cumul: CumulMois } | null;
     const materiels = materielParLocal(
       (verifier("ledger 2154 / 2815", materielR) ?? []) as Array<{ ecriture_id: string; compte: string; sens: string; montant_centimes: number }>,
@@ -602,6 +642,8 @@ export class StockageSupabase implements StockageMonde {
       chargerBatimentsV1(),
       debutReelMs,
     );
+    // Ticket « Affichage urbain » : affiches autour d'une boutique ce mois-ci (migration 0051).
+    const bonusBoutiques = await chargerBonusAffichageBoutiques(this.supabase, companyId, moisEnCours, pointsDeVente);
 
     const entreprise: Entreprise = {
       id: idEntreprise(company.id),
@@ -643,7 +685,14 @@ export class StockageSupabase implements StockageMonde {
         };
       }),
       ateliers,
-      marque: { notoriete: marque?.notoriete ?? 50, desirabilite: marque?.desirabilite ?? 50 },
+      marque: {
+        notoriete: marque?.notoriete ?? 50,
+        desirabilite: marque?.desirabilite ?? 50,
+        ...(image ? { image } : {}),
+        ...(esg ? { esg: esg.total } : {}),
+        ...(disponibilite ? { disponibilite } : {}),
+        ...(Number.isFinite(notorieteReseaux) && notorieteReseaux > 0 ? { notorieteReseaux } : {}),
+      },
       prets: loans.map((l) => ({
         id: idPret(l.id),
         capitalInitial: centimes(l.capital_initial_centimes),
@@ -666,6 +715,8 @@ export class StockageSupabase implements StockageMonde {
         ...(uneLigne(p.products) ? { fabrication: ficheDepuisLigne(uneLigne(p.products)!) } : {}),
       })),
       ...(pointsDeVente.length > 0 ? { pointsDeVente } : {}),
+      ...(Object.keys(recuperes).length > 0 ? { clientsRecuperes: recuperes } : {}),
+      ...(Object.keys(bonusBoutiques).length > 0 ? { bonusFrequentationBoutiques: bonusBoutiques } : {}),
     };
     return { entreprise, cumul: etat?.cumul ?? null };
   }
@@ -872,6 +923,24 @@ export class StockageSupabase implements StockageMonde {
       .eq("id", companyId)
       .maybeSingle();
     const company = verifier("companies", companyR) as { mois_decouvert_consecutifs: number } | null;
+    // Ticket « Cohérence » : campagnes dont le scandale éclate ce mois-ci (migration 0049). Avant
+    // la migration, la colonne n'existe pas : aucun scandale, on ne bloque pas la clôture.
+    const scandalesR = await this.supabase
+      .from("marketing_actions")
+      .select("id, message, montant_centimes")
+      .eq("company_id", companyId)
+      .eq("mois_scandale", moisEnCours);
+    const scandales: ScandaleRevele[] = scandalesR.error
+      ? []
+      : ((scandalesR.data ?? []) as { id: string; message: string | null; montant_centimes: number }[])
+          .filter((l) => estMessageCampagne(l.message))
+          .map((l) => ({
+            id: l.id,
+            message: l.message as ScandaleRevele["message"],
+            montantCampagne: centimes(Number(l.montant_centimes)),
+          }));
+    // Ticket « Affichage urbain » : campagnes réservées qui démarrent le mois suivant (0051).
+    const campagnesReservees = await chargerCampagnesReservees(this.supabase, companyId, moisEnCours);
     return {
       tvaAPayerCeMois: centimes(
         tvaRestantDue(lignesTva.map((l) => ({ sens: l.sens, montant: Number(l.montant_centimes) }))),
@@ -887,6 +956,8 @@ export class StockageSupabase implements StockageMonde {
             ),
           }
         : {}),
+      ...(scandales.length > 0 ? { scandales } : {}),
+      ...(campagnesReservees.length > 0 ? { campagnesReservees } : {}),
     };
   }
 

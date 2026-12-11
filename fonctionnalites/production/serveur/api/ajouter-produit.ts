@@ -16,11 +16,18 @@ export async function POST(request: Request) {
   // Produit existant ?
   const { data: produit } = await ctx.supabaseAdmin
     .from("products")
-    .select("id")
+    .select("id, actif")
     .eq("id", body.productId)
     .maybeSingle();
   if (!produit) {
     return NextResponse.json({ error: "Produit inconnu." }, { status: 404 });
+  }
+  // Gamme V1 (11 décembre) : chemise et sac ne se vendent plus.
+  if ((produit as { actif?: boolean | null }).actif === false) {
+    return NextResponse.json(
+      { error: "Ce produit ne fait plus partie de la gamme : choisis un t-shirt, un sweat ou un maillot.", code: "produit_retire" },
+      { status: 409 },
+    );
   }
 
   // Déjà au catalogue ?

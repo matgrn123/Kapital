@@ -48,6 +48,9 @@ export type ActionMarketing =
   | "affichage_metro"
   | "agence_publicite";
 
+/** Ticket « Cohérence » : ce que dit une campagne, choisi en un clic. */
+export type MessageCampagne = "tendance" | "prix_bas" | "luxe" | "ecolo";
+
 export type DecisionActionMarketing = {
   readonly type: "action_marketing";
   readonly action: ActionMarketing;

@@ -22,7 +22,7 @@
     "amortissement_mois": 60,
     "effet": {
       "type": "poste_artisan_specialise",
-      "produits_autorises": ["t_shirt", "chemise", "sac_toile"]
+      "produits_autorises": ["t_shirt", "sweat_capuche"]
     },
     "source_prix": "docs/referentiel-couts.md section 7 — machines industrielles spécialisées 800–9 000 € HT, Hellopro ; estimation basse-gamme pour surjeteuse industrielle",
     "modele_path": null,
