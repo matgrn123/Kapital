@@ -105,3 +105,30 @@ export const corpsReglages = z.object({
 
 export const corpsAnalyser = z.object({ documentId: z.string().uuid(), confirmer: z.boolean().default(false), relancer: z.boolean().default(false) });
 export const corpsLireEsef = z.object({ documentId: z.string().uuid() });
+
+const dateIso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+export const corpsNotes = z.object({
+  societeId: z.string().uuid(),
+  concurrents: z
+    .array(z.object({
+      nom: z.string().trim().min(1).max(100),
+      per: z.number().positive().max(1000).optional(),
+      veSurEbit: z.number().positive().max(1000).optional(),
+      date: dateIso,
+    }))
+    .max(30),
+  dirigeants: z
+    .array(z.object({
+      date: dateIso,
+      nom: z.string().trim().min(1).max(100),
+      sens: z.enum(["achat", "vente"]),
+      montantCentimes: z.number().int().min(0).optional(),
+      note: z.string().trim().max(300).optional(),
+    }))
+    .max(100),
+  chiffresTexte: z.object({
+    partPremierClient: z
+      .object({ valeur: z.number().min(0).max(1), page: z.number().int().min(1), exercice: z.number().int().min(1990).max(2100) })
+      .optional(),
+  }),
+});

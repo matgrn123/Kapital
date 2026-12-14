@@ -6,6 +6,7 @@ export const IDS_INDICATEURS = [
   "margeOperationnelle", "margeEbitda", "margeNette", "croissanceCa",
   "detteNetteSurEbitda", "roce", "per", "veSurEbit", "rendementFcf", "rendementDividende",
   "conversionResultat", "ecartsSurActif", "detteCourteSurBrute", "couvertureDetteCourte", "dilution",
+  "partPremierClient", "perRelatifSecteur", "veEbitRelatifSecteur",
 ] as const;
 export type IndicateurId = (typeof IDS_INDICATEURS)[number];
 
@@ -25,6 +26,9 @@ export const LIBELLES_INDICATEURS: Record<IndicateurId, string> = {
   detteCourteSurBrute: "Part de la dette à moins d'un an",
   couvertureDetteCourte: "Trésorerie / dette à moins d'un an",
   dilution: "Variation du nombre d'actions",
+  partPremierClient: "Part du premier client dans le CA",
+  perRelatifSecteur: "PER relatif à la médiane des concurrents",
+  veEbitRelatifSecteur: "VE / EBIT relatif à la médiane des concurrents",
 };
 
 /** Les ratios exprimés en multiple (x) ; les autres sont des pourcentages. */

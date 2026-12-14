@@ -12,7 +12,7 @@ export default async function PageAnalyseFinanciere() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/");
   const mois = moisDe(new Date());
-  const [soc, docs, chiffres, cours, analyses, usages, reglages] = await Promise.all([
+  const [soc, docs, chiffres, cours, analyses, usages, reglages, notes] = await Promise.all([
     supabase.from("af_societes").select("id, nom, ticker").order("nom"),
     supabase.from("af_documents").select("id, societe_id, exercice, type, nom_fichier, sha256").order("exercice", { ascending: false }),
     supabase.from("af_chiffres").select("societe_id, exercice, source, chiffres"),
@@ -20,6 +20,7 @@ export default async function PageAnalyseFinanciere() {
     supabase.from("af_analyses_texte").select("document_id, resultat"),
     supabase.from("af_usage_ia").select("cout_centimes_usd").eq("mois", mois),
     supabase.from("af_reglages").select("plafond_mensuel_centimes_usd, criteres, hypotheses_dcf").maybeSingle(),
+    supabase.from("af_notes_societe").select("societe_id, concurrents, dirigeants, chiffres_texte"),
   ]);
   const donnees: DonneesAnalyse = {
     userId: user.id,
@@ -32,6 +33,7 @@ export default async function PageAnalyseFinanciere() {
     plafond: reglages.data?.plafond_mensuel_centimes_usd ?? PARAMETRES_ANALYSE.plafondMensuelDefaut.valeur,
     criteres: reglages.data?.criteres ?? [],
     hypothesesDcf: reglages.data?.hypotheses_dcf ?? {},
+    notes: notes.data ?? [],
     mois,
   };
   return (
