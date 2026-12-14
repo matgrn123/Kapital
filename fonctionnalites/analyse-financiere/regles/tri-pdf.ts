@@ -18,6 +18,7 @@ const MOTS_CLES: ReadonlyArray<RegExp> = [
   /gouvernance|droits? de vote|actionnaire de contr[ôo]le|r[ée]mun[ée]ration des dirigeants/gi,
   /litiges?|contentieux|engagements? hors bilan|changement de contr[ôo]le/gi,
   /objectifs? (?:financiers?|202\d|2030)|perspectives/gi,
+  /[ée]ch[ée]ancier|taux variable|covenants?|maturit[ée] de la dette|lignes? de cr[ée]dit/gi,
   /r[ée]partition (?:g[ée]ographique|par zone|du chiffre d'affaires)/gi,
 ];
 

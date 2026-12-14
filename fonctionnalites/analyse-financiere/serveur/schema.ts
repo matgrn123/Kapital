@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { IDS_INDICATEURS } from "../regles/grille";
 
 // Sortie de l'IA : chaque affirmation cite sa page. Validée par zod avant tout enregistrement.
 const affirmation = z.object({
@@ -17,11 +18,12 @@ export const analyseTexteSchema = z.object({
   horsBilanLitiges: z.array(affirmation),
   objectifsDirection: z.array(affirmation),
   repartition: z.array(affirmation),
+  detteEcheances: z.array(affirmation),
 });
 export type AnalyseTexte = z.infer<typeof analyseTexteSchema>;
 
 /** Rubriques ajoutées après la première version : absentes des analyses déjà enregistrées. */
-export const RUBRIQUES_AJOUTEES = ["concentration", "prix", "gouvernance", "horsBilanLitiges", "objectifsDirection", "repartition"] as const;
+export const RUBRIQUES_AJOUTEES = ["concentration", "prix", "gouvernance", "horsBilanLitiges", "objectifsDirection", "repartition", "detteEcheances"] as const;
 
 /** Analyse telle qu'elle peut être relue dans la base (anciennes analyses sans les nouvelles rubriques). */
 export type AnalyseStockee = Pick<AnalyseTexte, "modeleEconomique" | "strategie" | "risques" | "concurrents"> & Partial<AnalyseTexte>;
@@ -46,6 +48,7 @@ export function garderPagesValides(a: AnalyseTexte, pagesEnvoyees: ReadonlyArray
       horsBilanLitiges: filtre(a.horsBilanLitiges),
       objectifsDirection: filtre(a.objectifsDirection),
       repartition: filtre(a.repartition),
+      detteEcheances: filtre(a.detteEcheances),
     },
     retirees,
   };
@@ -76,6 +79,7 @@ export const corpsChiffres = z.object({
     resultatNet: entierOpt, resultatNetPartGroupe: entierOpt, totalActif: entierOpt, passifCourant: entierOpt,
     capitauxPropres: entierOpt, detteFinanciere: entierOpt, tresorerie: entierOpt, fluxOperationnel: entierOpt,
     investissements: entierOpt, dividendesVerses: entierOpt, nombreActions: entierOpt,
+    ecartsAcquisition: entierOpt, detteCourte: entierOpt, dettesLocatives: entierOpt, effectifs: entierOpt,
   }),
 });
 
@@ -90,10 +94,7 @@ export const corpsReglages = z.object({
   criteres: z
     .array(z.object({
       id: z.string().min(1).max(40),
-      indicateur: z.enum([
-        "margeOperationnelle", "margeEbitda", "margeNette", "croissanceCa", "detteNetteSurEbitda",
-        "roce", "per", "veSurEbit", "rendementFcf", "rendementDividende",
-      ]),
+      indicateur: z.enum(IDS_INDICATEURS),
       sens: z.enum(["min", "max"]),
       seuil: z.number().finite(),
     }))
@@ -104,3 +105,30 @@ export const corpsReglages = z.object({
 
 export const corpsAnalyser = z.object({ documentId: z.string().uuid(), confirmer: z.boolean().default(false), relancer: z.boolean().default(false) });
 export const corpsLireEsef = z.object({ documentId: z.string().uuid() });
+
+const dateIso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+export const corpsNotes = z.object({
+  societeId: z.string().uuid(),
+  concurrents: z
+    .array(z.object({
+      nom: z.string().trim().min(1).max(100),
+      per: z.number().positive().max(1000).optional(),
+      veSurEbit: z.number().positive().max(1000).optional(),
+      date: dateIso,
+    }))
+    .max(30),
+  dirigeants: z
+    .array(z.object({
+      date: dateIso,
+      nom: z.string().trim().min(1).max(100),
+      sens: z.enum(["achat", "vente"]),
+      montantCentimes: z.number().int().min(0).optional(),
+      note: z.string().trim().max(300).optional(),
+    }))
+    .max(100),
+  chiffresTexte: z.object({
+    partPremierClient: z
+      .object({ valeur: z.number().min(0).max(1), page: z.number().int().min(1), exercice: z.number().int().min(1990).max(2100) })
+      .optional(),
+  }),
+});

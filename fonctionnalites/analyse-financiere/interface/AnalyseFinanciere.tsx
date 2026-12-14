@@ -4,8 +4,10 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { creerClientNavigateur } from "../../../apps/web/lib/supabase/client";
 import { evaluerGrille, LIBELLES_INDICATEURS, INDICATEURS_EN_MULTIPLE, type Critere, type IndicateurId, type Indicateurs } from "../regles/grille";
+import { ecartAuSecteur, multiplesSecteur, resumeDirigeants, type Concurrent, type OperationDirigeant } from "../regles/notes";
 import { calculerRatios } from "../regles/ratios";
-import { CLES_CHIFFRES, LIBELLES_CHIFFRES, type ChiffresExercice, type CleChiffre } from "../regles/types";
+import { historique, type FormatRatio, type Tendance } from "../regles/historique";
+import { CLES_CHIFFRES, CLES_COMPTES, LIBELLES_CHIFFRES, type ChiffresExercice, type CleChiffre } from "../regles/types";
 import { dcfFourchette, multiples, type HypothesesDcf } from "../regles/valorisation";
 import { analyseACompleter, type AnalyseStockee } from "../serveur/schema";
 
@@ -20,6 +22,7 @@ export type DonneesAnalyse = {
   plafond: number;
   criteres: Critere[];
   hypothesesDcf: Record<string, number>;
+  notes: Array<{ societe_id: string; concurrents: Concurrent[]; dirigeants: OperationDirigeant[]; chiffres_texte: { partPremierClient?: { valeur: number; page: number; exercice: number } } }>;
   mois: string;
 };
 
@@ -211,6 +214,7 @@ function ResultatTexte({ a }: { a: AnalyseStockee }) {
       {bloc("Hors bilan et litiges", a.horsBilanLitiges)}
       {bloc("Objectifs de la direction", a.objectifsDirection)}
       {bloc("Répartition géographique et par activité", a.repartition)}
+      {bloc("Dette : échéances, taux, covenants", a.detteEcheances)}
     </div>
   );
 }
@@ -230,7 +234,7 @@ function Chiffres({ d, dire, rafraichir }: Props) {
       if (!t?.trim()) continue;
       const v = decimal(t);
       if (!Number.isFinite(v)) return dire(`Nombre illisible : ${LIBELLES_CHIFFRES[cle]}`);
-      chiffres[cle] = cle === "nombreActions" ? Math.round(v) : Math.round(v * 100);
+      chiffres[cle] = CLES_COMPTES.includes(cle) ? Math.round(v) : Math.round(v * 100);
     }
     const r = await appeler("/api/analyse-financiere/chiffres-manuels", "POST", { societeId, exercice: Number(exercice), chiffres });
     dire(r.ok ? "Chiffres enregistrés." : String(r.data.error ?? "Enregistrement impossible."));
@@ -248,7 +252,7 @@ function Chiffres({ d, dire, rafraichir }: Props) {
               {CLES_CHIFFRES.map((cle) => (
                 <tr key={cle} className="border-t border-line">
                   <td className="py-1">{LIBELLES_CHIFFRES[cle]}</td>
-                  {lignes.map((l) => <td key={l.exercice} className="px-2 text-right tabular-nums">{l[cle] === undefined ? "—" : cle === "nombreActions" ? l[cle]!.toLocaleString("fr-FR") : eur(l[cle]!)}</td>)}
+                  {lignes.map((l) => <td key={l.exercice} className="px-2 text-right tabular-nums">{l[cle] === undefined ? "—" : CLES_COMPTES.includes(cle) ? l[cle]!.toLocaleString("fr-FR") : eur(l[cle]!)}</td>)}
                 </tr>
               ))}
             </tbody>
@@ -261,7 +265,7 @@ function Chiffres({ d, dire, rafraichir }: Props) {
           <input className={champ} inputMode="numeric" value={exercice} onChange={(e) => setExercice(e.target.value)} aria-label="Exercice" />
           {CLES_CHIFFRES.map((cle) => (
             <label key={cle} className="flex items-center justify-between gap-2 text-sm">
-              <span>{LIBELLES_CHIFFRES[cle]}{cle === "nombreActions" ? "" : " (€)"}</span>
+              <span>{LIBELLES_CHIFFRES[cle]}{CLES_COMPTES.includes(cle) ? "" : " (€)"}</span>
               <input className={`${champ} w-36 text-right`} inputMode="decimal" value={saisie[cle] ?? ""} onChange={(e) => setSaisie({ ...saisie, [cle]: e.target.value })} />
             </label>
           ))}
@@ -295,6 +299,39 @@ function Comparaison({ d }: { d: DonneesAnalyse }) {
         </tbody>
       </table>
       <p className="mt-2 text-xs text-muted">« — » : donnée absente ou ratio sans sens (diviseur nul ou négatif). La croissance demande l'exercice précédent.</p>
+      <div className="mt-6 space-y-6">
+        {d.societes.map((s) => <HistoriqueSociete key={s.id} nom={s.nom} exercices={chiffresDe(d, s.id)} />)}
+      </div>
+    </div>
+  );
+}
+
+const FLECHES: Record<Exclude<Tendance, null>, string> = { hausse: "↗ hausse", baisse: "↘ baisse", stable: "→ stable" };
+
+function formater(v: number | null, f: FormatRatio): string {
+  if (v === null) return "—";
+  return f === "pct" ? pct(v) : f === "mult" ? mult(v) : eur(v);
+}
+
+function HistoriqueSociete({ nom, exercices }: { nom: string; exercices: ChiffresExercice[] }) {
+  if (exercices.length < 2) return null;
+  const h = historique(exercices, 5);
+  return (
+    <div>
+      <h3 className="font-semibold">{nom} : historique sur {h.exercices.length} exercices</h3>
+      <table className="w-full text-sm">
+        <thead><tr className="text-left text-muted"><th className="py-1">Ratio</th>{h.exercices.map((e) => <th key={e} className="px-2 text-right">{e}</th>)}<th className="px-2 text-right">Sens</th></tr></thead>
+        <tbody>
+          {h.lignes.map((l) => (
+            <tr key={l.cle} className="border-t border-line tabular-nums">
+              <td className="py-1">{l.libelle}</td>
+              {l.valeurs.map((v, i) => <td key={h.exercices[i]} className="px-2 text-right">{formater(v, l.format)}</td>)}
+              <td className="px-2 text-right text-muted">{l.tendance ? FLECHES[l.tendance] : "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-1 text-xs text-muted">Chaque fichier ESEF apporte deux exercices : déposez un fichier par année pour remonter jusqu'à cinq ans. Le sens indique une évolution, pas un jugement.</p>
     </div>
   );
 }
@@ -391,9 +428,19 @@ function Grille({ d, dire, rafraichir }: Props) {
       detteNetteSurEbitda: { valeur: r.detteNetteSurEbitda, source: src }, roce: { valeur: r.roce, source: src },
       per: { valeur: m?.per ?? null, source: `${src}, cours saisi` }, veSurEbit: { valeur: m?.veSurEbit ?? null, source: `${src}, cours saisi` },
       rendementFcf: { valeur: m?.rendementFcf ?? null, source: `${src}, cours saisi` }, rendementDividende: { valeur: m?.rendementDividende ?? null, source: `${src}, cours saisi` },
+      conversionResultat: { valeur: r.conversionResultat, source: src }, ecartsSurActif: { valeur: r.ecartsSurActif, source: src },
+      detteCourteSurBrute: { valeur: r.detteCourteSurBrute, source: src }, couvertureDetteCourte: { valeur: r.couvertureDetteCourte, source: src },
+      dilution: { valeur: r.dilution, source: src },
     };
+    const n = d.notes.find((x) => x.societe_id === societeId);
+    const pc = n?.chiffres_texte.partPremierClient;
+    ind.partPremierClient = { valeur: pc?.valeur ?? null, source: pc ? `saisi, DEU ${pc.exercice} p. ${pc.page}` : "donnée absente" };
+    const sect = multiplesSecteur(n?.concurrents ?? []);
+    const srcSect = (x: { nombre: number } | null) => (x ? `${src}, médiane de ${x.nombre} concurrent(s) saisi(s)` : "médiane des concurrents absente");
+    ind.perRelatifSecteur = { valeur: ecartAuSecteur(m?.per, sect.per?.mediane), source: srcSect(sect.per) };
+    ind.veEbitRelatifSecteur = { valeur: ecartAuSecteur(m?.veSurEbit, sect.veSurEbit?.mediane), source: srcSect(sect.veSurEbit) };
     return evaluerGrille(criteres, ind);
-  }, [criteres, dernier, ex, d.cours, societeId]);
+  }, [criteres, dernier, ex, d.cours, d.notes, societeId]);
 
   async function memoriser() {
     const r = await appeler("/api/analyse-financiere/reglages", "PUT", { criteres });
@@ -439,7 +486,80 @@ function Grille({ d, dire, rafraichir }: Props) {
         </ul>
       )}
       <p className="text-xs text-muted">La grille liste des arguments, elle ne dit pas d'acheter ou de vendre. La décision reste la vôtre.</p>
+      {societeId && <NotesSociete key={societeId} d={d} societeId={societeId} dire={dire} rafraichir={rafraichir} />}
     </div>
+  );
+}
+
+const aujourdhui = () => new Date().toISOString().slice(0, 10);
+
+/** Saisies à la main pour une société : concurrents, dirigeants, part du premier client lue dans le DEU. */
+function NotesSociete({ d, societeId, dire, rafraichir }: Props & { societeId: string }) {
+  const n = d.notes.find((x) => x.societe_id === societeId);
+  const [concurrents, setConcurrents] = useState<Concurrent[]>(n?.concurrents ?? []);
+  const [dirigeants, setDirigeants] = useState<OperationDirigeant[]>(n?.dirigeants ?? []);
+  const pc = n?.chiffres_texte.partPremierClient;
+  const [client, setClient] = useState({ pct: pc ? String(pc.valeur * 100) : "", page: pc ? String(pc.page) : "", exercice: pc ? String(pc.exercice) : String(new Date().getFullYear() - 1) });
+  const sect = multiplesSecteur(concurrents);
+  const resume = resumeDirigeants(dirigeants, `${Number(aujourdhui().slice(0, 4)) - 1}${aujourdhui().slice(4)}`);
+  const nombre = (t: string) => { const v = t.trim() === "" ? undefined : decimal(t); return v !== undefined && Number.isFinite(v) ? v : undefined; };
+
+  async function enregistrer() {
+    const valeur = nombre(client.pct);
+    const page = nombre(client.page);
+    const chiffresTexte = valeur === undefined ? {} : { partPremierClient: { valeur: valeur / 100, page: page ?? 0, exercice: Number(client.exercice) } };
+    if (valeur !== undefined && !(page && page >= 1)) return dire("Part du premier client : indiquez la page du DEU où vous l'avez lue.");
+    const r = await appeler("/api/analyse-financiere/notes", "PUT", { societeId, concurrents: concurrents.filter((c) => c.nom.trim()), dirigeants: dirigeants.filter((o) => o.nom.trim()), chiffresTexte });
+    dire(r.ok ? "Notes enregistrées." : String(r.data.error ?? "Enregistrement impossible (la migration 0053 est-elle appliquée ?)."));
+    if (r.ok) rafraichir();
+  }
+  const majC = (i: number, p: Partial<Concurrent>) => setConcurrents(concurrents.map((c, j) => (j === i ? { ...c, ...p } : c)));
+  const majD = (i: number, p: Partial<OperationDirigeant>) => setDirigeants(dirigeants.map((o, j) => (j === i ? { ...o, ...p } : o)));
+
+  return (
+    <details className="rounded-lg border border-line p-3" open={Boolean(n)}>
+      <summary className="cursor-pointer text-sm font-medium">Notes saisies à la main pour cette société</summary>
+      <div className="mt-3 space-y-5 text-sm">
+        <section className="space-y-2">
+          <h4 className="font-medium">Part du premier client (lue dans le DEU)</h4>
+          <div className="flex flex-wrap items-center gap-2">
+            <input className={`${champ} w-20 text-right`} inputMode="decimal" placeholder="12" value={client.pct} onChange={(e) => setClient({ ...client, pct: e.target.value })} aria-label="Part du premier client en %" /><span>% du CA, page</span>
+            <input className={`${champ} w-20 text-right`} inputMode="numeric" value={client.page} onChange={(e) => setClient({ ...client, page: e.target.value })} aria-label="Page du DEU" /><span>exercice</span>
+            <input className={`${champ} w-24 text-right`} inputMode="numeric" value={client.exercice} onChange={(e) => setClient({ ...client, exercice: e.target.value })} aria-label="Exercice du DEU" />
+          </div>
+        </section>
+        <section className="space-y-2">
+          <h4 className="font-medium">Concurrents : multiples saisis à la main</h4>
+          {concurrents.map((c, i) => (
+            <div key={i} className="flex flex-wrap items-center gap-2">
+              <input className={champ} placeholder="Nom" value={c.nom} onChange={(e) => majC(i, { nom: e.target.value })} aria-label="Concurrent" />
+              <input className={`${champ} w-20 text-right`} inputMode="decimal" placeholder="PER" value={c.per ?? ""} onChange={(e) => majC(i, { per: nombre(e.target.value) })} aria-label="PER" />
+              <input className={`${champ} w-24 text-right`} inputMode="decimal" placeholder="VE/EBIT" value={c.veSurEbit ?? ""} onChange={(e) => majC(i, { veSurEbit: nombre(e.target.value) })} aria-label="VE sur EBIT" />
+              <input className={champ} type="date" value={c.date} onChange={(e) => majC(i, { date: e.target.value })} aria-label="Date de la source" />
+              <button className={bouton} type="button" onClick={() => setConcurrents(concurrents.filter((_, j) => j !== i))}>Retirer</button>
+            </div>
+          ))}
+          <button className={bouton} type="button" onClick={() => setConcurrents([...concurrents, { nom: "", date: aujourdhui() }])}>Ajouter un concurrent</button>
+          <p className="text-xs text-muted">Médiane du secteur : PER {sect.per ? `${mult(sect.per.mediane)} (${sect.per.nombre} concurrents)` : "—"} · VE/EBIT {sect.veSurEbit ? `${mult(sect.veSurEbit.mediane)} (${sect.veSurEbit.nombre})` : "—"}. Elle sert aux critères « relatif à la médiane des concurrents ».</p>
+        </section>
+        <section className="space-y-2">
+          <h4 className="font-medium">Opérations des dirigeants (déclarations AMF, saisies à la main)</h4>
+          {dirigeants.map((o, i) => (
+            <div key={i} className="flex flex-wrap items-center gap-2">
+              <input className={champ} type="date" value={o.date} onChange={(e) => majD(i, { date: e.target.value })} aria-label="Date" />
+              <input className={champ} placeholder="Dirigeant" value={o.nom} onChange={(e) => majD(i, { nom: e.target.value })} aria-label="Dirigeant" />
+              <select className={champ} value={o.sens} onChange={(e) => majD(i, { sens: e.target.value as "achat" | "vente" })} aria-label="Sens"><option value="achat">achat</option><option value="vente">vente</option></select>
+              <input className={`${champ} w-28 text-right`} inputMode="decimal" placeholder="Montant (€)" value={o.montantCentimes === undefined ? "" : o.montantCentimes / 100} onChange={(e) => { const v = nombre(e.target.value); majD(i, { montantCentimes: v === undefined ? undefined : Math.round(v * 100) }); }} aria-label="Montant en euros" />
+              <input className={champ} placeholder="Note" value={o.note ?? ""} onChange={(e) => majD(i, { note: e.target.value || undefined })} aria-label="Note" />
+              <button className={bouton} type="button" onClick={() => setDirigeants(dirigeants.filter((_, j) => j !== i))}>Retirer</button>
+            </div>
+          ))}
+          <button className={bouton} type="button" onClick={() => setDirigeants([...dirigeants, { date: aujourdhui(), nom: "", sens: "achat" }])}>Ajouter une opération</button>
+          <p className="text-xs text-muted">Sur 12 mois : {resume.achats} achat(s) ({eur(resume.montantAchatsCentimes)} €), {resume.ventes} vente(s) ({eur(resume.montantVentesCentimes)} €){resume.montantsManquants ? `, ${resume.montantsManquants} montant(s) inconnu(s)` : ""}. Simple décompte, sans conclusion.</p>
+        </section>
+        <button className={principal} type="button" onClick={enregistrer}>Enregistrer les notes</button>
+      </div>
+    </details>
   );
 }
 

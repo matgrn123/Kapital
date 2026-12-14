@@ -42,3 +42,28 @@ describe("ratios", () => {
     expect(r.detteNette).toBe(-40_00);
   });
 });
+
+describe("ratios complémentaires", () => {
+  const c: ChiffresExercice = {
+    exercice: 2024, source: "esef", chiffreAffaires: 1_000_000_00, resultatNet: 100_000_00, fluxOperationnel: 90_000_00,
+    totalActif: 2_000_000_00, ecartsAcquisition: 400_000_00, detteFinanciere: 600_000_00, detteCourte: 150_000_00,
+    tresorerie: 300_000_00, effectifs: 5_000, nombreActions: 1_020_000,
+  };
+  const prec: ChiffresExercice = { exercice: 2023, source: "esef", nombreActions: 1_000_000 };
+  it("calcule qualité des bénéfices, goodwill, dette courte, couverture, CA par salarié et dilution", () => {
+    const r = calculerRatios(c, prec);
+    expect(r.conversionResultat).toBeCloseTo(0.9);
+    expect(r.ecartsSurActif).toBeCloseTo(0.2);
+    expect(r.detteCourteSurBrute).toBeCloseTo(0.25);
+    expect(r.couvertureDetteCourte).toBeCloseTo(2);
+    expect(r.caParSalarie).toBe(200_00); // 1 M€ / 5 000 salariés = 200 €
+    expect(r.dilution).toBeCloseTo(0.02);
+  });
+  it("renvoie null sans donnée ou avec un diviseur nul (résultat net négatif, pas d'effectif)", () => {
+    const r = calculerRatios({ exercice: 2024, source: "manuel", resultatNet: -5, fluxOperationnel: 10, effectifs: 0, chiffreAffaires: 10 });
+    expect(r.conversionResultat).toBeNull();
+    expect(r.caParSalarie).toBeNull();
+    expect(r.dilution).toBeNull();
+  });
+});
+

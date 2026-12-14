@@ -22,6 +22,14 @@ export type ChiffresExercice = {
   readonly dividendesVerses?: number;
   /** Nombre d'actions (un compte, pas des centimes). */
   readonly nombreActions?: number;
+  /** Écarts d'acquisition (goodwill) au bilan. */
+  readonly ecartsAcquisition?: number;
+  /** Dette financière à moins d'un an (part courante). */
+  readonly detteCourte?: number;
+  /** Dettes locatives IFRS 16 (courantes + non courantes), non comprises dans la dette financière. */
+  readonly dettesLocatives?: number;
+  /** Effectif moyen (un compte, pas des centimes). Rarement balisé dans l'ESEF : souvent à saisir. */
+  readonly effectifs?: number;
 };
 
 export type CleChiffre = Exclude<keyof ChiffresExercice, "exercice" | "source">;
@@ -30,7 +38,14 @@ export const CLES_CHIFFRES: ReadonlyArray<CleChiffre> = [
   "chiffreAffaires", "resultatExploitation", "dotationsAmortissements", "resultatNet",
   "resultatNetPartGroupe", "totalActif", "passifCourant", "capitauxPropres", "detteFinanciere",
   "tresorerie", "fluxOperationnel", "investissements", "dividendesVerses", "nombreActions",
+  "ecartsAcquisition", "detteCourte", "dettesLocatives", "effectifs",
 ];
+
+/** Chiffres qui sont des comptes (actions, personnes) et non des montants en centimes. */
+export const CLES_COMPTES: ReadonlyArray<CleChiffre> = ["nombreActions", "effectifs"];
+
+/** Chiffres complémentaires : leur absence dans l'ESEF n'est pas signalée comme un manque. */
+export const CLES_FACULTATIVES: ReadonlyArray<CleChiffre> = ["ecartsAcquisition", "detteCourte", "dettesLocatives", "effectifs"];
 
 export const LIBELLES_CHIFFRES: Record<CleChiffre, string> = {
   chiffreAffaires: "Chiffre d'affaires",
@@ -47,4 +62,8 @@ export const LIBELLES_CHIFFRES: Record<CleChiffre, string> = {
   investissements: "Investissements (capex)",
   dividendesVerses: "Dividendes versés",
   nombreActions: "Nombre d'actions",
+  ecartsAcquisition: "Écarts d'acquisition (goodwill)",
+  detteCourte: "Dette financière à moins d'un an",
+  dettesLocatives: "Dettes locatives (IFRS 16)",
+  effectifs: "Effectif moyen",
 };

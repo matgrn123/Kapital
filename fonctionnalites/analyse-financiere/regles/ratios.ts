@@ -14,6 +14,18 @@ export type Ratios = {
   readonly detteNetteSurEbitda: number | null;
   readonly roce: number | null;
   readonly fcf: number | null;
+  /** Flux de trésorerie d'exploitation / résultat net : qualité des bénéfices. */
+  readonly conversionResultat: number | null;
+  /** Écarts d'acquisition / total de l'actif. */
+  readonly ecartsSurActif: number | null;
+  /** Part de la dette financière à moins d'un an. */
+  readonly detteCourteSurBrute: number | null;
+  /** Trésorerie / dette à moins d'un an : couvre-t-elle l'échéance proche ? */
+  readonly couvertureDetteCourte: number | null;
+  /** Chiffre d'affaires par salarié, en centimes. */
+  readonly caParSalarie: number | null;
+  /** Variation du nombre d'actions sur l'exercice (0,02 = +2 %). */
+  readonly dilution: number | null;
 };
 
 const diviser = (a: number | undefined | null, b: number | undefined | null): number | null =>
@@ -53,5 +65,14 @@ export function calculerRatios(c: ChiffresExercice, precedent?: ChiffresExercice
     detteNetteSurEbitda: diviser(dn, e),
     roce: diviser(c.resultatExploitation, capitauxEmployes),
     fcf: fluxLibre(c),
+    conversionResultat: diviser(c.fluxOperationnel, c.resultatNet),
+    ecartsSurActif: diviser(c.ecartsAcquisition, c.totalActif),
+    detteCourteSurBrute: diviser(c.detteCourte, c.detteFinanciere),
+    couvertureDetteCourte: diviser(c.tresorerie, c.detteCourte),
+    caParSalarie: ((v) => (v === null ? null : Math.round(v)))(diviser(c.chiffreAffaires, c.effectifs)),
+    dilution:
+      c.nombreActions !== undefined && precedent?.nombreActions !== undefined && precedent.nombreActions > 0
+        ? c.nombreActions / precedent.nombreActions - 1
+        : null,
   };
 }
