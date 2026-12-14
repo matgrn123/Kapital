@@ -3,6 +3,7 @@ import {
   centimes,
   coefficientsSalairesDepuisParametres,
   moisJeu,
+  coutEntreeBail,
   nouveauBail,
   postesEquipesAteliers,
 } from "@kapital/engine";
@@ -45,12 +46,15 @@ function decisionsLocaux(etat: EtatBanc, journal: string[]): EtatBanc {
   // Deuxième local : si la réserve de sécurité reste en banque après le dépôt de garantie.
   if (ateliers.length === 1 && e.mois >= P.moisDeuxiemeLocal && !journal.some((l) => l.includes("deuxième local"))) {
     const batiment = chargerBatimentsV1().find((b) => b.id === P.batiment)!;
-    const depot = nouveauBail({
-      loyerMensuel: centimes(batiment.loyer_mensuel_centimes),
-      chargesMensuelles: centimes(batiment.charges_mensuelles_centimes),
-      moisSignature: moisJeu(e.mois),
-      params: e.params,
-    }).depotGarantie;
+    const depot = coutEntreeBail(
+      nouveauBail({
+        loyerMensuel: centimes(batiment.loyer_mensuel_centimes),
+        chargesMensuelles: centimes(batiment.charges_mensuelles_centimes),
+        amenagement: centimes(batiment.amenagement_centimes),
+        moisSignature: moisJeu(e.mois),
+        params: e.params,
+      }),
+    ).total;
     if (e.entreprise.tresorerie - depot >= POLITIQUE.reserveSecurite) {
       e = essayer(e, signerBail(e, P.batiment), journal, `deuxième local ${P.batiment}`);
     }

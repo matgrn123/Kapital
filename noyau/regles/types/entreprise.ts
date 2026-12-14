@@ -57,6 +57,13 @@ export type Bail = {
   readonly moisSignature: MoisJeu;
   /** Dernier mois du bail (fin du préavis) ; null tant qu'aucun congé n'est donné. */
   readonly moisFin: MoisJeu | null;
+  /**
+   * Caution bancaire versée à la signature (compte 275, argent bloqué, rendu en fin de bail).
+   * Absente (bail d'avant la migration 0051) = aucune.
+   */
+  readonly cautionBancaire?: Centimes;
+  /** Aménagement payé à l'entrée (compte 2135, amorti en 28135, sorti en fin de bail). Absent = aucun. */
+  readonly amenagement?: Centimes;
 };
 
 /** Local acheté à crédit (AE-6) : immobilisation 213 amortie en 2813, plus de loyer. */
@@ -68,6 +75,10 @@ export type AchatLocal = {
   readonly chargesMensuelles: Centimes;
   readonly moisAchat: MoisJeu;
   readonly dureeAmortissementMois: number;
+  /** Frais d'achat payés comptant (droits de mutation, notaire) : ajoutés au coût de la construction (213). Absents = aucun. */
+  readonly fraisAcquisition?: Centimes;
+  /** Aménagement payé à l'achat (compte 2135, amorti en 28135). Absent = aucun. */
+  readonly amenagement?: Centimes;
 };
 
 export type Atelier = {
@@ -78,6 +89,8 @@ export type Atelier = {
    * absent (un seul local, anciens tests) = identifiants d'avant 3D-7.
    */
   readonly id?: string;
+  /** Local du catalogue des bâtiments (workshops.batiment_id) : ce qu'il permet (postes, stock, bureaux). */
+  readonly batimentId?: string | null;
   readonly surfaceM2: number;
   readonly loyerMensuel: Centimes;
   /**

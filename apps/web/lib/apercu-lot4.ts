@@ -9,8 +9,9 @@ import {
   centimes,
   cotisationsPatronales,
   ecritureLicenciement,
-  ecritureSignatureBail,
+  coutEntreeBail,
   ecrituresMensuellesBail,
+  ecrituresSignatureBail,
   enregistrerDeblocagePret,
   enregistrerPaieMensuelle,
   evaluerDemandePret,
@@ -131,9 +132,19 @@ export function apercuBail(a: {
   mois: number;
   params: Parametres;
   tresorerie: number;
+  /** Aménagement payé à l'entrée ; absent = aucun. */
+  amenagement?: number;
 }): {
   depot: number;
+  /** Caution bancaire : argent bloqué, rendu en fin de bail. */
+  caution: number;
+  amenagement: number;
+  /** Ce qui sort de la banque à la signature : dépôt + caution + aménagement. */
+  total: number;
+  /** L'écriture du dépôt (la première des écritures de signature). */
   signature: EcritureAffichee;
+  /** Toutes les écritures de signature : dépôt, caution, aménagement. */
+  signatures: EcritureAffichee[];
   mensuelles: EcritureAffichee[];
   tresorerieApres: number;
   manque: number;
@@ -142,15 +153,22 @@ export function apercuBail(a: {
   const bail = nouveauBail({
     loyerMensuel: centimes(a.loyer),
     chargesMensuelles: centimes(a.charges),
+    amenagement: centimes(a.amenagement ?? 0),
     moisSignature: mois,
     params: a.params,
   });
+  const cout = coutEntreeBail(bail);
+  const signatures = ecrituresSignatureBail("apercu", mois, bail).map(affichee);
   return {
-    depot: bail.depotGarantie,
-    signature: affichee(ecritureSignatureBail("apercu", mois, bail)),
+    depot: cout.depot,
+    caution: cout.caution,
+    amenagement: cout.amenagement,
+    total: cout.total,
+    signature: signatures[0]!,
+    signatures,
     mensuelles: ecrituresMensuellesBail("apercu", mois, centimes(a.loyer), centimes(a.charges)).map(affichee),
-    tresorerieApres: a.tresorerie - bail.depotGarantie,
-    manque: Math.max(0, bail.depotGarantie - a.tresorerie),
+    tresorerieApres: a.tresorerie - cout.total,
+    manque: Math.max(0, cout.total - a.tresorerie),
   };
 }
 
@@ -160,6 +178,11 @@ export type ApercuAchat =
   | {
       readonly ok: true;
       readonly apport: number;
+      /** Frais d'achat payés comptant (ajoutés au coût de la construction). */
+      readonly fraisAcquisition: number;
+      readonly amenagement: number;
+      /** Ce qui sort de la banque à l'achat : apport + frais + aménagement. */
+      readonly sortieTresorerie: number;
       readonly montantPret: number;
       readonly tauxAnnuel: number;
       readonly mensualite: number;
@@ -171,7 +194,7 @@ export type ApercuAchat =
   | { readonly ok: false; readonly message: string };
 
 export function apercuAchat(a: {
-  batiment: { id: string; surfaceM2: number; prixAchat: number; chargesMensuelles: number };
+  batiment: { id: string; surfaceM2: number; prixAchat: number; chargesMensuelles: number; amenagement?: number };
   apport: number;
   dureePretMois: number;
   estrAnnuel: number;
@@ -192,6 +215,7 @@ export function apercuAchat(a: {
       surfaceM2: a.batiment.surfaceM2,
       prixAchat: centimes(a.batiment.prixAchat),
       chargesMensuelles: centimes(a.batiment.chargesMensuelles),
+      amenagement: centimes(a.batiment.amenagement ?? 0),
     },
     apport: centimes(a.apport),
     dureePretMois: a.dureePretMois,
@@ -206,13 +230,16 @@ export function apercuAchat(a: {
   return {
     ok: true,
     apport: r.apport,
+    fraisAcquisition: r.fraisAcquisition,
+    amenagement: r.amenagement,
+    sortieTresorerie: r.sortieTresorerie,
     montantPret: r.montantPret,
     tauxAnnuel: r.tauxAnnuel,
     mensualite: r.echeancier[0]?.montant ?? 0,
     coutCredit: total - r.montantPret,
     echeancier: r.echeancier,
     ecritures: r.ecritures.map(affichee),
-    tresorerieApres: a.tresorerie - r.apport,
+    tresorerieApres: a.tresorerie - r.sortieTresorerie,
   };
 }
 

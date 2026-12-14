@@ -117,7 +117,7 @@ describe("extraitEcheancier", () => {
 
 describe("apercuBail", () => {
   it("donne l'écriture du dépôt (275 / 512) et les écritures du mois (613, 614)", () => {
-    const r = apercuBail({ loyer: 250_000, charges: 105_000, mois: 2, params, tresorerie: 1_000_000 });
+    const r = apercuBail({ loyer: 250_000, charges: 105_000, mois: 2, params, tresorerie: 10_000_000 });
     const depot = depotDeGarantie(centimes(250_000), parametresBailDepuis(params));
     expect(r.depot).toBe(depot);
     expect(r.signature.lignes).toEqual([
@@ -125,20 +125,26 @@ describe("apercuBail", () => {
       { compte: "512", credit: depot },
     ]);
     expect(r.mensuelles.map((e) => e.lignes[0]!.compte)).toEqual(["613", "614"]);
-    expect(r.tresorerieApres).toBe(1_000_000 - depot);
+    expect(r.tresorerieApres).toBe(10_000_000 - r.total);
     expect(r.manque).toBe(0);
   });
-  it("chiffre ce qui manque si la trésorerie ne couvre pas le dépôt", () => {
+  it("atelier de 100 m² : dépôt 2 700 €, caution 5 400 €, aménagement 4 000 €, soit 12 100 € à l'entrée", () => {
+    const r = apercuBail({ loyer: 90_000, charges: 15_000, mois: 0, params, tresorerie: 2_000_000, amenagement: 400_000 });
+    expect(r).toMatchObject({ depot: 270_000, caution: 540_000, amenagement: 400_000, total: 1_210_000 });
+    expect(r.signatures.map((e) => e.lignes[0]!.compte)).toEqual(["275", "275", "2135"]);
+    expect(r.tresorerieApres).toBe(2_000_000 - 1_210_000);
+  });
+  it("chiffre ce qui manque si la trésorerie ne couvre pas l'entrée", () => {
     const r = apercuBail({ loyer: 250_000, charges: 0, mois: 0, params, tresorerie: 0 });
-    expect(r.manque).toBe(r.depot);
+    expect(r.manque).toBe(r.total);
     expect(r.mensuelles).toHaveLength(1);
   });
 });
 
 describe("apercuAchat", () => {
-  const batiment = { id: "petit_atelier", surfaceM2: 150, prixAchat: 42_857_000, chargesMensuelles: 105_000 };
+  const batiment = { id: "petit_atelier", surfaceM2: 100, prixAchat: 11_000_000, chargesMensuelles: 15_000, amenagement: 400_000 };
   const minimum = apportMinimal(centimes(batiment.prixAchat), parametresAchatDepuis(params));
-  it("reprend les écritures du moteur : prêt 512 / 164 puis achat 213 / 512", () => {
+  it("reprend les écritures du moteur : prêt 512 / 164, achat avec frais 213 / 512, aménagement 2135 / 512", () => {
     const r = apercuAchat({
       batiment,
       apport: minimum,
@@ -151,16 +157,22 @@ describe("apercuAchat", () => {
     });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.ecritures).toHaveLength(2);
+    expect(r.ecritures).toHaveLength(3);
     expect(r.ecritures[0]!.lignes).toEqual([
       { compte: "512", debit: batiment.prixAchat - minimum },
       { compte: "164", credit: batiment.prixAchat - minimum },
     ]);
+    expect(r.fraisAcquisition).toBe(880_000);
     expect(r.ecritures[1]!.lignes).toEqual([
-      { compte: "213", debit: batiment.prixAchat },
-      { compte: "512", credit: batiment.prixAchat },
+      { compte: "213", debit: batiment.prixAchat + 880_000 },
+      { compte: "512", credit: batiment.prixAchat + 880_000 },
     ]);
-    expect(r.tresorerieApres).toBe(100_000_000 - minimum);
+    expect(r.ecritures[2]!.lignes).toEqual([
+      { compte: "2135", debit: 400_000 },
+      { compte: "512", credit: 400_000 },
+    ]);
+    expect(r.sortieTresorerie).toBe(minimum + 880_000 + 400_000);
+    expect(r.tresorerieApres).toBe(100_000_000 - r.sortieTresorerie);
     expect(r.mensualite).toBe(r.echeancier[0]!.montant);
   });
   it("relaie le refus du moteur (apport trop faible)", () => {

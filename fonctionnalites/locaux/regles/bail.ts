@@ -20,6 +20,10 @@ export const PREFIXE_RESTITUTION_DEPOT = "bail_restitution_";
 export type ParametresBail = {
   /** Dépôt de garantie, en mois de loyer. */
   readonly depotMoisDeLoyer: number;
+  /** Caution bancaire, en mois de loyer (argent bloqué, rendu en fin de bail). */
+  readonly cautionMoisDeLoyer: number;
+  /** Durée d'amortissement de l'aménagement payé à l'entrée. */
+  readonly amortissementAmenagementMois: number;
   readonly preavisMois: number;
   readonly machinesALaSignature: number;
 };
@@ -33,6 +37,8 @@ function lire(params: Parametres, cle: string): number {
 export function parametresBailDepuis(params: Parametres): ParametresBail {
   return {
     depotMoisDeLoyer: lire(params, "bail_depot_garantie_mois_de_loyer"),
+    cautionMoisDeLoyer: lire(params, "bail_caution_bancaire_mois_de_loyer"),
+    amortissementAmenagementMois: lire(params, "local_amortissement_amenagement_mois"),
     preavisMois: lire(params, "bail_preavis_mois"),
     machinesALaSignature: lire(params, "bail_machines_a_la_signature"),
   };
@@ -42,21 +48,33 @@ export function depotDeGarantie(loyerMensuel: Centimes, p: ParametresBail): Cent
   return centimes(Math.round(loyerMensuel * p.depotMoisDeLoyer));
 }
 
+export function cautionBancaire(loyerMensuel: Centimes, p: ParametresBail): Centimes {
+  return centimes(Math.round(loyerMensuel * p.cautionMoisDeLoyer));
+}
+
 export function nouveauBail(args: {
   readonly loyerMensuel: Centimes;
   readonly chargesMensuelles: Centimes;
   readonly moisSignature: MoisJeu;
+  /** Aménagement payé à l'entrée ; absent = aucun. */
+  readonly amenagement?: Centimes;
   readonly params: Parametres;
 }): Bail {
+  const p = parametresBailDepuis(args.params);
   return {
-    depotGarantie: depotDeGarantie(args.loyerMensuel, parametresBailDepuis(args.params)),
+    depotGarantie: depotDeGarantie(args.loyerMensuel, p),
+    cautionBancaire: cautionBancaire(args.loyerMensuel, p),
+    amenagement: args.amenagement ?? centimes(0),
     chargesMensuelles: args.chargesMensuelles,
     moisSignature: args.moisSignature,
     moisFin: null,
   };
 }
 
-/** Signature : le dépôt sort de la banque et devient une créance sur le bailleur (275). */
+/**
+ * Signature, dépôt seul : il sort de la banque et devient une créance sur le bailleur (275).
+ * La caution et l'aménagement ont leurs écritures (voir ecrituresSignatureBail, entree.ts).
+ */
 export function ecritureSignatureBail(
   idEntreprise: string,
   mois: MoisJeu,
@@ -126,7 +144,7 @@ export function bailTermineAu(bail: Bail, mois: MoisJeu): boolean {
   return bail.moisFin !== null && mois >= bail.moisFin;
 }
 
-/** Fin de bail : le dépôt revient en banque. Null s'il n'y a aucun dépôt. */
+/** Fin de bail : le dépôt et la caution bancaire reviennent en banque. Null s'il n'y a rien à rendre. */
 export function ecritureRestitutionDepot(
   idEntreprise: string,
   mois: MoisJeu,
@@ -134,14 +152,15 @@ export function ecritureRestitutionDepot(
   /** 3D-7 : identifiant du local ; le serveur libère en base le local dont l'id termine l'écriture. */
   idLocal?: string,
 ): EcritureComptable | null {
-  if (bail.depotGarantie <= 0) return null;
+  const aRendre = centimes(bail.depotGarantie + (bail.cautionBancaire ?? 0));
+  if (aRendre <= 0) return null;
   return {
     id: `${PREFIXE_RESTITUTION_DEPOT}${mois}_${idEntreprise}${suffixeLocal(idLocal)}`,
     mois,
-    libelle: "Restitution du dépôt de garantie (fin de bail)",
+    libelle: "Restitution du dépôt de garantie et de la caution (fin de bail)",
     lignes: [
-      { compte: "512", sens: "debit", montant: bail.depotGarantie },
-      { compte: "275", sens: "credit", montant: bail.depotGarantie },
+      { compte: "512", sens: "debit", montant: aRendre },
+      { compte: "275", sens: "credit", montant: aRendre },
     ],
   };
 }

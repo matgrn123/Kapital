@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { enEquilibre, enregistrer, planComptableV1, soldeCompte, type EcritureComptable } from "../comptabilite/index.js";
 import { postesALaSignature, postesEquipesAteliers } from "../../../fonctionnalites/production/regles/atelier/effetsPlan.js";
 import { acheterLocal } from "../../../fonctionnalites/locaux/regles/achat.js";
-import { ecritureSignatureBail, nouveauBail } from "../../../fonctionnalites/locaux/regles/bail.js";
+import { nouveauBail } from "../../../fonctionnalites/locaux/regles/bail.js";
+import { coutEntreeBail, ecrituresSignatureBail } from "../../../fonctionnalites/locaux/regles/entree.js";
 import { chargesFixesMensuelles, parametresIndicateursDepuis } from "../../../fonctionnalites/autres/tableau-de-bord/regles/indicateurs.js";
 import type { Atelier, Entreprise, Salarie } from "../types/entreprise.js";
 import { centimes, idEntreprise, idMatiere, idPret, idProduit, idSalarie, moisJeu } from "../types/primitifs.js";
@@ -90,8 +91,9 @@ describe("3D-7 : non-régression avec un seul local", () => {
 });
 
 describe("3D-7 : louer puis acheter un deuxième local", () => {
-  // Local A loué (dépôt 275 / 512), local B acheté à crédit (512 / 164 puis 213 / 512).
-  const signatureA = ecritureSignatureBail(ENT, moisJeu(0), bailA, "wA");
+  // Local A loué (dépôt et caution 275 / 512), local B acheté à crédit (512 / 164 puis 213 / 512).
+  const signatureA = ecrituresSignatureBail(ENT, moisJeu(0), bailA, "wA");
+  const entreeA = coutEntreeBail(bailA).total;
   const achatB = acheterLocal({
     idEntreprise: ENT,
     idLocal: "wB",
@@ -103,7 +105,7 @@ describe("3D-7 : louer puis acheter un deuxième local", () => {
       chargesMensuelles: centimes(PETIT.charges_mensuelles_centimes),
     },
     tauxEstrAnnuel: 0.03,
-    tresorerie: centimes(50_000_000 - bailA.depotGarantie),
+    tresorerie: centimes(50_000_000 - entreeA),
     detteEnCours: centimes(0),
     params: PARAMS,
   });
@@ -116,7 +118,7 @@ describe("3D-7 : louer puis acheter un deuxième local", () => {
     achat: achatB.achat,
   };
   const e = entreprise([localLoue("wA"), localB], {
-    tresorerie: centimes(50_000_000 - bailA.depotGarantie - achatB.apport),
+    tresorerie: centimes(50_000_000 - entreeA - achatB.sortieTresorerie),
     prets: [
       {
         id: idPret("pret_b"),
@@ -131,11 +133,11 @@ describe("3D-7 : louer puis acheter un deuxième local", () => {
   });
 
   it("chaque local a ses écritures de signature ou d'achat, avec son identifiant", () => {
-    expect(signatureA.id).toBe(`bail_signature_0_${ENT}_wA`);
+    expect(signatureA.map((x) => x.id)).toEqual([`bail_signature_0_${ENT}_wA`, `bail_caution_0_${ENT}_wA`]);
     expect(achatB.ecritures.map((x) => x.id)).toEqual([`pret_achat_0_${ENT}_wB`, `achat_local_0_${ENT}_wB`]);
-    const gl = grandLivre([signatureA, ...achatB.ecritures]);
-    expect(soldeCompte(gl, "275")).toBe(bailA.depotGarantie);
-    expect(soldeCompte(gl, "213")).toBe(PETIT.prix_achat_centimes);
+    const gl = grandLivre([...signatureA, ...achatB.ecritures]);
+    expect(soldeCompte(gl, "275")).toBe(bailA.depotGarantie + (bailA.cautionBancaire ?? 0));
+    expect(soldeCompte(gl, "213")).toBe(PETIT.prix_achat_centimes + achatB.fraisAcquisition);
     expect(soldeCompte(gl, "164")).toBe(achatB.montantPret);
     expect(enEquilibre(gl)).toBe(true);
   });
@@ -151,7 +153,7 @@ describe("3D-7 : louer puis acheter un deuxième local", () => {
     expect(ids).toContain(`energie_1_${ENT}_wA`);
     expect(ids).toContain(`energie_1_${ENT}_wB`);
     expect(new Set(ids).size).toBe(ids.length);
-    const gl = grandLivre([signatureA, ...achatB.ecritures, ...r.ecritures]);
+    const gl = grandLivre([...signatureA, ...achatB.ecritures, ...r.ecritures]);
     expect(soldeCompte(gl, "613")).toBe(PETIT.loyer_mensuel_centimes);
     expect(soldeCompte(gl, "614")).toBe(2 * PETIT.charges_mensuelles_centimes);
     expect(soldeCompte(gl, "2813")).toBe(r.ecritures.find((x) => x.id.startsWith("amort_construction_"))!.lignes[0]!.montant);
@@ -187,13 +189,13 @@ describe("3D-7 : donner congé à un local ne touche pas l'autre", () => {
     expect(r.entrepriseApres.ateliers.map((x) => x.id)).toEqual(["wB"]);
     // Les deux loyers du dernier mois sont payés.
     expect(soldeCompte(grandLivre(r.ecritures), "613")).toBe(2 * PETIT.loyer_mensuel_centimes);
-    // Dépôts : 2 versés, 1 restitué.
+    // Dépôts et cautions : 2 versés, 1 restitué.
     const gl = grandLivre([
-      ecritureSignatureBail(ENT, moisJeu(0), bailA, "wA"),
-      ecritureSignatureBail(ENT, moisJeu(0), bailA, "wB"),
+      ...ecrituresSignatureBail(ENT, moisJeu(0), bailA, "wA"),
+      ...ecrituresSignatureBail(ENT, moisJeu(0), bailA, "wB"),
       ...r.ecritures,
     ]);
-    expect(soldeCompte(gl, "275")).toBe(bailA.depotGarantie);
+    expect(soldeCompte(gl, "275")).toBe(bailA.depotGarantie + (bailA.cautionBancaire ?? 0));
     expect(enEquilibre(gl)).toBe(true);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { chargerParametresV1 } from "@kapital/content";
-import { enEquilibre, etapeRequisePour, soldeCompte } from "@kapital/engine";
+import { amenagementAmortiAu, centimes, enEquilibre, etapeRequisePour, parametresBailDepuis, soldeCompte } from "@kapital/engine";
 import { grandLivreDepuis, verifierGardeFouMonetaire } from "./gardeFou.js";
 import { creerEntreprise, ouvrirBoutique } from "./pilote.js";
 import { jouerScenarioBoutique, missionsDuBanc, POLITIQUE_BOUTIQUE } from "./scenarioBoutique.js";
@@ -84,11 +84,20 @@ describe("AE-11 · banc de 36 mois jusqu'à la boutique", () => {
   it("bilan équilibré ; dépôt, agencements et amortissements au grand livre", () => {
     const gl = grandLivreDepuis(etat.ecritures);
     expect(enEquilibre(gl)).toBe(true);
-    expect(soldeCompte(gl, "2135")).toBe(pdv!.agencement.valeurBrute);
+    // L'aménagement payé à l'entrée des locaux est, comme l'agencement de la boutique, en 2135 / 28135.
+    const ateliers = etat.entreprise.ateliers;
+    const amenagement = (a: (typeof ateliers)[number]) => a.bail?.amenagement ?? a.achat?.amenagement ?? centimes(0);
+    const depart = (a: (typeof ateliers)[number]) => a.bail?.moisSignature ?? a.achat?.moisAchat ?? 0;
+    const duree = parametresBailDepuis(PARAMS).amortissementAmenagementMois;
+    const dernierMois = etat.mois - 1;
+    const amortisLocaux = ateliers.reduce((s, a) => s + amenagementAmortiAu(amenagement(a), dernierMois - depart(a), duree), 0);
+    expect(soldeCompte(gl, "2135")).toBe(pdv!.agencement.valeurBrute + ateliers.reduce((s, a) => s + amenagement(a), 0));
     const moisOuverts = 36 - pdv!.moisOuverture;
     const amortissementMensuel = Math.round(pdv!.agencement.valeurBrute / pdv!.agencement.dureeAmortissementMois);
-    expect(soldeCompte(gl, "28135")).toBe(moisOuverts * amortissementMensuel);
-    expect(soldeCompte(gl, "275")).toBe(pdv!.depotGarantie + etat.entreprise.ateliers.reduce((s, a) => s + (a.bail?.depotGarantie ?? 0), 0));
+    expect(soldeCompte(gl, "28135")).toBe(moisOuverts * amortissementMensuel + amortisLocaux);
+    expect(soldeCompte(gl, "275")).toBe(
+      pdv!.depotGarantie + ateliers.reduce((s, a) => s + (a.bail?.depotGarantie ?? 0) + (a.bail?.cautionBancaire ?? 0), 0),
+    );
   });
 
   it("les cinq missions se valident, dont « Ouvrir ma boutique sans découvert » et « Louer ou acheter »", () => {

@@ -25,6 +25,8 @@ export class ErreurAchat extends Error {
 export type ParametresAchat = {
   /** Part minimale du prix payée comptant (ratio, 0,2 = 20 %). */
   readonly apportMinimalRatio: number;
+  /** Frais d'achat (droits de mutation, notaire), en part du prix : payés comptant, ajoutés au coût de la construction. */
+  readonly fraisAcquisitionRatio: number;
   readonly dureeAmortissementMois: number;
   /** Durée du prêt immobilier proposée par défaut. */
   readonly dureePretMois: number;
@@ -41,6 +43,10 @@ export function parametresAchatDepuis(params: Parametres): ParametresAchat {
   if (!(apportMinimalRatio > 0 && apportMinimalRatio <= 1)) {
     throw new ErreurAchat(`achat_apport_minimal_ratio doit être dans ]0 ; 1], reçu ${apportMinimalRatio}.`);
   }
+  const fraisAcquisitionRatio = lire(params, "achat_frais_acquisition_ratio");
+  if (!(fraisAcquisitionRatio >= 0 && fraisAcquisitionRatio < 1)) {
+    throw new ErreurAchat(`achat_frais_acquisition_ratio doit être dans [0 ; 1[, reçu ${fraisAcquisitionRatio}.`);
+  }
   const dureeAmortissementMois = lire(params, "achat_duree_amortissement_construction_mois");
   const dureePretMois = lire(params, "achat_duree_pret_immobilier_mois");
   for (const [cle, v] of [
@@ -49,11 +55,16 @@ export function parametresAchatDepuis(params: Parametres): ParametresAchat {
   ] as const) {
     if (!Number.isInteger(v) || v <= 0) throw new ErreurAchat(`${cle} doit être un entier positif, reçu ${v}.`);
   }
-  return { apportMinimalRatio, dureeAmortissementMois, dureePretMois };
+  return { apportMinimalRatio, fraisAcquisitionRatio, dureeAmortissementMois, dureePretMois };
 }
 
 export function apportMinimal(prix: Centimes, p: ParametresAchat): Centimes {
   return centimes(Math.round(prix * p.apportMinimalRatio));
+}
+
+/** Frais d'achat : payés comptant en plus du prix, incorporés au coût de la construction (213). */
+export function fraisAcquisition(prix: Centimes, p: ParametresAchat): Centimes {
+  return centimes(Math.round(prix * p.fraisAcquisitionRatio));
 }
 
 export type BatimentAchetable = {
@@ -62,6 +73,8 @@ export type BatimentAchetable = {
   readonly prixAchat: Centimes;
   /** Charges d'entretien mensuelles du catalogue (compte 614). */
   readonly chargesMensuelles: Centimes;
+  /** Aménagement payé comptant à l'achat (2135) ; absent = aucun. */
+  readonly amenagement?: Centimes | undefined;
 };
 
 export type DemandeAchat = {
@@ -106,13 +119,19 @@ export type AchatAccepte = {
   readonly ok: true;
   readonly achat: AchatLocal;
   readonly apport: Centimes;
+  /** Frais d'achat payés comptant (ajoutés au coût de la construction, 213). */
+  readonly fraisAcquisition: Centimes;
+  /** Aménagement payé comptant (2135). */
+  readonly amenagement: Centimes;
+  /** Ce qui sort de la banque à l'achat : apport + frais + aménagement. */
+  readonly sortieTresorerie: Centimes;
   readonly montantPret: Centimes;
   readonly dureePretMois: number;
   readonly tauxAnnuel: number;
   readonly echeancier: readonly EcheancePret[];
   /** Plafond d'endettement à passer à la fonction SQL, qui le revérifie sous verrou. */
   readonly plafondEndettement: Centimes;
-  /** Mise à disposition du prêt (512 / 164), puis achat (213 / 512). */
+  /** Mise à disposition du prêt (512 / 164), achat avec frais (213 / 512), puis aménagement (2135 / 512). */
   readonly ecritures: readonly EcritureComptable[];
 };
 
@@ -137,12 +156,16 @@ export function acheterLocal(d: DemandeAchat): AchatAccepte | RefusAchat {
       manque,
     };
   }
-  if (apport > d.tresorerie) {
-    const manque = apport - d.tresorerie;
+  const frais = fraisAcquisition(prix, pa);
+  const amenagement = d.batiment.amenagement ?? centimes(0);
+  const sortieTresorerie = centimes(apport + frais + amenagement);
+  if (sortieTresorerie > d.tresorerie) {
+    const manque = sortieTresorerie - d.tresorerie;
+    const detail = [`apport ${euros(apport)}`, `frais d'achat ${euros(frais)}`, ...(amenagement > 0 ? [`aménagement ${euros(amenagement)}`] : [])].join(" + ");
     return {
       ok: false,
       code: "tresorerie_insuffisante",
-      message: `Trésorerie insuffisante pour l'apport de ${euros(apport)} : il manque ${euros(manque)}.`,
+      message: `Trésorerie insuffisante : il faut ${euros(sortieTresorerie)} comptant (${detail}) ; il manque ${euros(manque)}.`,
       manque,
     };
   }
@@ -186,10 +209,21 @@ export function acheterLocal(d: DemandeAchat): AchatAccepte | RefusAchat {
     mois: d.mois,
     libelle: `Achat du local (${d.batiment.id})`,
     lignes: [
-      { compte: "213", sens: "debit", montant: prix },
-      { compte: "512", sens: "credit", montant: prix },
+      { compte: "213", sens: "debit", montant: centimes(prix + frais) },
+      { compte: "512", sens: "credit", montant: centimes(prix + frais) },
     ],
   });
+  if (amenagement > 0) {
+    ecritures.push({
+      id: `amenagement_local_${d.mois}_${d.idEntreprise}${suffixeLocal(d.idLocal)}`,
+      mois: d.mois,
+      libelle: "Aménagement du local",
+      lignes: [
+        { compte: "2135", sens: "debit", montant: amenagement },
+        { compte: "512", sens: "credit", montant: amenagement },
+      ],
+    });
+  }
 
   return {
     ok: true,
@@ -199,8 +233,13 @@ export function acheterLocal(d: DemandeAchat): AchatAccepte | RefusAchat {
       chargesMensuelles: d.batiment.chargesMensuelles,
       moisAchat: d.mois,
       dureeAmortissementMois: pa.dureeAmortissementMois,
+      fraisAcquisition: frais,
+      amenagement,
     },
     apport,
+    fraisAcquisition: frais,
+    amenagement,
+    sortieTresorerie,
     montantPret,
     dureePretMois,
     tauxAnnuel,
@@ -217,7 +256,8 @@ export function suffixeLocal(idLocal: string | undefined): string {
 
 /**
  * Amortissement linéaire de la construction, de la clôture suivant l'achat jusqu'à la fin de la
- * durée. Le montant du mois est la différence des cumuls arrondis : la somme fait exactement le prix.
+ * durée. La base est le prix + les frais d'achat. Le montant du mois est la différence des cumuls
+ * arrondis : la somme fait exactement la base.
  */
 export function ecritureAmortissementConstruction(
   idEntreprise: string,
@@ -229,8 +269,8 @@ export function ecritureAmortissementConstruction(
   const numero = mois - achat.moisAchat;
   if (numero < 1 || numero > achat.dureeAmortissementMois) return null;
   const duree = achat.dureeAmortissementMois;
-  const montant =
-    Math.round((achat.prixAchat * numero) / duree) - Math.round((achat.prixAchat * (numero - 1)) / duree);
+  const base = achat.prixAchat + (achat.fraisAcquisition ?? 0);
+  const montant = Math.round((base * numero) / duree) - Math.round((base * (numero - 1)) / duree);
   if (montant <= 0) return null;
   return {
     id: `amort_construction_${mois}_${idEntreprise}${suffixeLocal(idLocal)}`,

@@ -21,7 +21,8 @@ import {
   coutRevientEstime,
   creerSociete,
   ecritureAchatModules,
-  ecritureSignatureBail,
+  coutEntreeBail,
+  ecrituresSignatureBail,
   evaluerEmbauche,
   graine as graineMoteur,
   idEntreprise,
@@ -384,8 +385,8 @@ export function commanderMatiere(
 }
 
 /**
- * AE-5 : signature d'un bail. Comme la fonction SQL signer_bail : dépôt de garantie
- * (275 / 512) et les postes de départ posés (paramètre bail_machines_a_la_signature,
+ * AE-5 : signature d'un bail. Comme la fonction SQL signer_bail : dépôt de garantie et caution
+ * (275 / 512), aménagement (2135 / 512) et les postes de départ posés (paramètre bail_machines_a_la_signature,
  * en postes de couture de base). 3D-7 : chaque bail crée un nouveau local, avec son
  * identifiant ; le premier local reste celui que poserModules aménage.
  */
@@ -397,11 +398,12 @@ export function signerBail(etat: EtatBanc, batimentId: string): ResultatAction {
   const bail = nouveauBail({
     loyerMensuel: centimes(batiment.loyer_mensuel_centimes),
     chargesMensuelles: centimes(batiment.charges_mensuelles_centimes),
+    amenagement: centimes(batiment.amenagement_centimes),
     moisSignature: moisJeu(etat.mois),
     params: etat.params,
   });
-  if (etat.entreprise.tresorerie < bail.depotGarantie) {
-    return refus("depot_insuffisant", "Trésorerie insuffisante pour le dépôt de garantie.");
+  if (etat.entreprise.tresorerie < coutEntreeBail(bail).total) {
+    return refus("depot_insuffisant", "Trésorerie insuffisante pour le dépôt, la caution et l'aménagement.");
   }
   const postesALaSignature = etat.params["bail_machines_a_la_signature"]?.valeur ?? 0;
   const modulesPoses: ModulePose[] = Array.from({ length: postesALaSignature }, () => ({
@@ -409,7 +411,10 @@ export function signerBail(etat: EtatBanc, batimentId: string): ResultatAction {
   }));
   const existants = etat.entreprise.ateliers;
   const idLocal = `local_${etat.mois}_${existants.length + 1}`;
-  const apres = passerEcriture(etat, ecritureSignatureBail(etat.entreprise.id, moisJeu(etat.mois), bail, idLocal));
+  const apres = ecrituresSignatureBail(etat.entreprise.id, moisJeu(etat.mois), bail, idLocal).reduce(
+    passerEcriture,
+    etat,
+  );
   const premier = existants.length === 0;
   return accepte({
     ...apres,
@@ -746,6 +751,8 @@ export function avancerMois(etat: EtatBanc, graine: number, options: OptionsAvan
     ecrituresPeriode: ecritures.slice(etat.derniereCloture.nbEcritures),
     entrepriseAvant: etat.derniereCloture.entreprise,
     entrepriseApres: entreprise,
+    moisApres: m,
+    dureeAmenagementMois: parametresBailDepuis(etat.params).amortissementAmenagementMois,
   });
 
   const bilan: BilanMensuel = {

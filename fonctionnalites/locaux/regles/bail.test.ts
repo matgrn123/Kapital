@@ -2,9 +2,11 @@ import { chargerBatimentsV1, chargerParametresV1 } from "@kapital/content";
 import { describe, expect, it } from "vitest";
 import { enEquilibre, enregistrer, planComptableV1, soldeCompte } from "../../../noyau/regles/comptabilite/index.js";
 import { centimes, moisJeu } from "../../../noyau/regles/types/primitifs.js";
+import { ecrituresSignatureBail } from "./entree.js";
 import {
   ErreurBail,
   bailTermineAu,
+  cautionBancaire,
   depotDeGarantie,
   donnerConge,
   ecritureRestitutionDepot,
@@ -20,15 +22,21 @@ const PETIT = chargerBatimentsV1().find((b) => b.id === "petit_atelier")!;
 describe("paramètres du bail", () => {
   it("lit le dépôt (en mois de loyer) et le préavis dans les paramètres sourcés", () => {
     const p = parametresBailDepuis(PARAMS);
-    expect(p.depotMoisDeLoyer).toBe(1);
+    // Bail commercial : dépôt de 3 mois (L145-40), caution bancaire de 6 mois (fiches de la carte vierge).
+    expect(p.depotMoisDeLoyer).toBe(3);
+    expect(p.cautionMoisDeLoyer).toBe(6);
+    expect(p.amortissementAmenagementMois).toBe(120);
     // Horloge réelle (T3) : préavis d'un mois, sortie à la fin du mois qui suit le congé.
     expect(p.preavisMois).toBe(1);
     expect(p.machinesALaSignature).toBe(2);
   });
 
-  it("le dépôt du petit atelier est de 2 500 € (plan d'architecture §3), les charges de 1 050 €", () => {
-    expect(depotDeGarantie(centimes(PETIT.loyer_mensuel_centimes), parametresBailDepuis(PARAMS))).toBe(250_000);
-    expect(PETIT.charges_mensuelles_centimes).toBe(105_000);
+  it("le petit atelier (100 m², fiche de la carte vierge) : loyer 900 €, dépôt 2 700 €, caution 5 400 €, charges 150 €", () => {
+    const p = parametresBailDepuis(PARAMS);
+    expect(PETIT.loyer_mensuel_centimes).toBe(90_000);
+    expect(depotDeGarantie(centimes(PETIT.loyer_mensuel_centimes), p)).toBe(270_000);
+    expect(cautionBancaire(centimes(PETIT.loyer_mensuel_centimes), p)).toBe(540_000);
+    expect(PETIT.charges_mensuelles_centimes).toBe(15_000);
   });
 });
 
@@ -40,16 +48,30 @@ describe("signature du bail", () => {
       moisSignature: moisJeu(3),
       params: PARAMS,
     });
-    expect(bail.depotGarantie).toBe(250_000);
+    // dépôt de 3 mois, caution de 6 mois, sans aménagement tant qu'on n'en demande pas
+    expect(bail.depotGarantie).toBe(750_000);
+    expect(bail.cautionBancaire).toBe(1_500_000);
+    expect(bail.amenagement).toBe(0);
     const ec = ecritureSignatureBail("ent_1", moisJeu(3), bail);
     expect(ec.lignes).toEqual([
-      { compte: "275", sens: "debit", montant: 250_000 },
-      { compte: "512", sens: "credit", montant: 250_000 },
+      { compte: "275", sens: "debit", montant: 750_000 },
+      { compte: "512", sens: "credit", montant: 750_000 },
     ]);
     const gl = enregistrer(planComptableV1(), ec);
-    expect(soldeCompte(gl, "275")).toBe(250_000);
-    expect(soldeCompte(gl, "512")).toBe(-250_000);
+    expect(soldeCompte(gl, "275")).toBe(750_000);
+    expect(soldeCompte(gl, "512")).toBe(-750_000);
     expect(enEquilibre(gl)).toBe(true);
+  });
+
+  it("l'aménagement demandé est gardé dans le bail", () => {
+    const bail = nouveauBail({
+      loyerMensuel: centimes(90_000),
+      chargesMensuelles: centimes(15_000),
+      moisSignature: moisJeu(3),
+      amenagement: centimes(400_000),
+      params: PARAMS,
+    });
+    expect(bail).toMatchObject({ depotGarantie: 270_000, cautionBancaire: 540_000, amenagement: 400_000 });
   });
 });
 
@@ -105,11 +127,11 @@ describe("congé et fin de bail", () => {
 
   it("restitue le dépôt : banque au débit, 275 au crédit, et le compte 275 revient à zéro", () => {
     let gl = planComptableV1();
-    gl = enregistrer(gl, ecritureSignatureBail("ent_1", moisJeu(1), bail));
-    const rest = ecritureRestitutionDepot("ent_1", moisJeu(16), bail);
+    gl = enregistrer(gl, ecritureSignatureBail("ent_1", moisJeu(1), { ...bail, cautionBancaire: centimes(0) }));
+    const rest = ecritureRestitutionDepot("ent_1", moisJeu(16), { ...bail, cautionBancaire: centimes(0) });
     expect(rest?.lignes).toEqual([
-      { compte: "512", sens: "debit", montant: 250_000 },
-      { compte: "275", sens: "credit", montant: 250_000 },
+      { compte: "512", sens: "debit", montant: 750_000 },
+      { compte: "275", sens: "credit", montant: 750_000 },
     ]);
     gl = enregistrer(gl, rest!);
     expect(soldeCompte(gl, "275")).toBe(0);
@@ -117,7 +139,24 @@ describe("congé et fin de bail", () => {
     expect(enEquilibre(gl)).toBe(true);
   });
 
+  it("restitue aussi la caution bancaire : dépôt et caution reviennent en banque, 275 revient à zéro", () => {
+    let gl = planComptableV1();
+    for (const e of ecrituresSignatureBail("ent_1", moisJeu(1), bail)) gl = enregistrer(gl, e);
+    expect(soldeCompte(gl, "275")).toBe(750_000 + 1_500_000);
+    const rest = ecritureRestitutionDepot("ent_1", moisJeu(16), bail)!;
+    expect(rest.lignes).toEqual([
+      { compte: "512", sens: "debit", montant: 2_250_000 },
+      { compte: "275", sens: "credit", montant: 2_250_000 },
+    ]);
+    gl = enregistrer(gl, rest);
+    expect(soldeCompte(gl, "275")).toBe(0);
+    expect(soldeCompte(gl, "512")).toBe(0);
+    expect(enEquilibre(gl)).toBe(true);
+  });
+
   it("sans dépôt (ancien atelier), rien à restituer", () => {
-    expect(ecritureRestitutionDepot("ent_1", moisJeu(2), { ...bail, depotGarantie: centimes(0) })).toBeNull();
+    expect(
+      ecritureRestitutionDepot("ent_1", moisJeu(2), { ...bail, depotGarantie: centimes(0), cautionBancaire: centimes(0) }),
+    ).toBeNull();
   });
 });
