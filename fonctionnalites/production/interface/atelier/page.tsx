@@ -35,6 +35,8 @@ type Faconnier = {
   qualite: string | null;
   taux_defauts: number | null;
   etape_debloquee: number | null;
+  mode_transport: string | null;
+  regime_douane: string | null;
 };
 
 type LigneCatalogueFac = {
@@ -76,7 +78,7 @@ export default async function PageAtelier() {
       .select(`id, surface_m2, loyer_mensuel_centimes, ${COLONNES_MODULES_POSES}`)
       .eq("company_id", entreprise.id)
       .order("cree_le"),
-    supabase.from("faconniers").select("id, nom, pays, delai_heures, minimum_commande, fiabilite, fournit_matiere, norme, qualite, taux_defauts, etape_debloquee").order("nom"),
+    supabase.from("faconniers").select("id, nom, pays, delai_heures, minimum_commande, fiabilite, fournit_matiere, norme, qualite, taux_defauts, etape_debloquee, mode_transport, regime_douane").order("nom"),
     supabase.from("faconnier_catalogue").select("faconnier_id, product_id, prix_par_piece_centimes, minimum_commande"),
     supabase
       .from("production_orders")

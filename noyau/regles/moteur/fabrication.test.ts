@@ -246,4 +246,27 @@ describe("règlement des fournisseurs et façonniers à l'échéance", () => {
     expect(actifEgalPassif.every(Boolean)).toBe(true);
     expect(soldeCompte(gl, "401")).toBe(0);
   });
+
+  it("frais d'approche (transport et douane) : payés comptant, ajoutés au coût du stock, bilan équilibré", () => {
+    const ent = entreprise({ catalogue: [], ateliers: [], salaries: [] });
+    const r = unMois(ent, {
+      ...FLUX_VIDE,
+      livraisonsFaconniers: [
+        {
+          id: "pr9",
+          produit: TSHIRT,
+          quantite: 100,
+          prixFaconParPiece: centimes(600),
+          matiereDuJoueur: null,
+          fraisApproche: centimes(5_000),
+        },
+      ],
+    });
+    const { gl, actifEgalPassif } = grandLivreOuvert(ent, r.ecritures);
+    expect(actifEgalPassif.every(Boolean)).toBe(true);
+    expect(soldeCompte(gl, "401")).toBe(60_000); // seule la facture du producteur est due
+    expect(r.entreprise.tresorerie).toBe(ent.tresorerie - 5_000);
+    const stock = r.entreprise.stocksFinis.find((s) => s.produit === TSHIRT)!;
+    expect(stock.valeurTotale).toBe(65_000);
+  });
 });

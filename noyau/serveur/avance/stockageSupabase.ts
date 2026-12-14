@@ -22,6 +22,9 @@ import {
   moisJeu,
   montantFactureFaconnier,
   montantLivraisonMatiere,
+  fraisApproche,
+  type ModeTransport,
+  type RegimeDouane,
   type Atelier,
   type CreanceAEncaisser,
   type CumulMois,
@@ -435,6 +438,8 @@ function verifier<T>(nom: string, r: { data: T | null; error: { message: string 
   return r.data as T;
 }
 
+type Transporteur = { fournit_matiere: boolean; mode_transport?: ModeTransport; regime_douane?: RegimeDouane };
+
 /** Nomenclature à sortir du stock du joueur à la livraison d'un façonnier ; null s'il fournit tout. */
 function matiereDuJoueur(
   faconnier: { fournit_matiere: boolean } | { fournit_matiere: boolean }[] | null,
@@ -732,7 +737,7 @@ export class StockageSupabase implements StockageMonde {
         .lt("instant_livraison_prevue", avant),
       this.supabase
         .from("production_orders")
-        .select(`id, product_id, quantite, prix_facon_par_piece_centimes, instant_livraison_prevue, faconniers(fournit_matiere), ${COLONNES_NOMENCLATURE}`)
+        .select(`id, product_id, quantite, prix_facon_par_piece_centimes, instant_livraison_prevue, faconniers(fournit_matiere, mode_transport, regime_douane), ${COLONNES_NOMENCLATURE}`)
         .eq("company_id", companyId)
         .eq("lieu_type", "faconnier")
         .eq("statut", "en_cours")
@@ -745,9 +750,10 @@ export class StockageSupabase implements StockageMonde {
     const prod = (verifier("production_orders", prodR) ?? []) as Array<{
       id: string; product_id: string; quantite: number; prix_facon_par_piece_centimes: number | null;
       instant_livraison_prevue: string;
-      faconniers: { fournit_matiere: boolean } | { fournit_matiere: boolean }[] | null;
+      faconniers: Transporteur | Transporteur[] | null;
       products: LigneProduitNomenclature | LigneProduitNomenclature[] | null;
     }>;
+    const params = chargerParametresV1();
     return {
       matiere: po.map((c) => ({
         id: c.id,
@@ -766,6 +772,14 @@ export class StockageSupabase implements StockageMonde {
           prixFaconParPiece: centimes(o.prix_facon_par_piece_centimes!),
           // Le façonnier travaille la matière du joueur, sauf s'il fournit tout (grossiste).
           matiereDuJoueur: matiereDuJoueur(o.faconniers, o.products, o.product_id),
+          // Transport et douane (ticket prod-13) : selon le producteur, payés comptant à l'arrivée.
+          fraisApproche: fraisApproche({
+            quantite: o.quantite,
+            prixParPiece: centimes(o.prix_facon_par_piece_centimes!),
+            modeTransport: uneLigne(o.faconniers)?.mode_transport ?? "camion",
+            regimeDouane: uneLigne(o.faconniers)?.regime_douane ?? "ue",
+            params,
+          }).total,
           instantMs: Date.parse(o.instant_livraison_prevue),
         })),
     };

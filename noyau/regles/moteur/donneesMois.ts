@@ -32,6 +32,11 @@ export type LivraisonFaconnier = {
    * null : le façonnier fournit tout (grossiste), seule sa facture compte.
    */
   readonly matiereDuJoueur: FicheFabrication | null;
+  /**
+   * Transport et droits de douane de la commande (ticket prod-13), payés comptant à l'arrivée et
+   * ajoutés au coût du stock. Absent ou 0 : producteur sans frais d'approche.
+   */
+  readonly fraisApproche?: Centimes;
 };
 
 /**

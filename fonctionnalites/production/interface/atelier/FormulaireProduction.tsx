@@ -8,7 +8,15 @@ import { BandeauEtape, Bouton, EcritureComptable, Puce } from "../../../../noyau
 import { Choix, Curseur, Ligne, Note, Options, Refus, Resultat, Succes, Tableau, Verrou, Vide } from "../../../../noyau/interface/ui";
 import type { VerrouAffiche } from "../../../../noyau/interface/partage/verrou";
 import { comparerOptions, type OptionProduction } from "./comparateur";
-import { centimes, idMatiere, piecesPermisesParLaMatiere, quantiteMaxPayable } from "@kapital/engine";
+import {
+  centimes,
+  fraisApproche,
+  idMatiere,
+  piecesPermisesParLaMatiere,
+  quantiteMaxPayable,
+  type ModeTransport,
+  type RegimeDouane,
+} from "@kapital/engine";
 import { apercuAtelier, apercuFaconnier, bornesQuantite, texteDelai, texteLivraison } from "../../../../apps/web/lib/apercus";
 import { heureLisible, versQuand } from "../../../../apps/web/lib/cadre";
 import { useMaintenant } from "../../../../apps/web/lib/useMaintenant";
@@ -56,6 +64,8 @@ type Faconnier = {
   /** Vrai si le producteur livre la pièce finie, matière comprise. */
   fournit_matiere?: boolean | null;
   norme?: boolean | null;
+  mode_transport?: string | null;
+  regime_douane?: string | null;
   qualite?: string | null;
 };
 
@@ -174,6 +184,39 @@ export function FormulaireProduction({
     const ligne = catalogueFaconnier.find((l) => l.faconnier_id === f.id && l.product_id === productId);
     return ligne?.minimum_commande ?? f.minimum_commande;
   }
+  /** Transport + droits de douane par pièce chez un producteur (coût « rendu chez toi »). */
+  function fraisParPiece(f: Faconnier, prixPiece: number): number {
+    if (f.id === ID_GROSSISTE_LOCAL) return 0;
+    const r = fraisApproche({
+      quantite: 1,
+      prixParPiece: centimes(prixPiece),
+      modeTransport: (f.mode_transport ?? "camion") as ModeTransport,
+      regimeDouane: (f.regime_douane ?? "ue") as RegimeDouane,
+      params,
+    });
+    return r.total;
+  }
+  /** « + 0,15 € de transport, 12 % de douane » : ce que coûte l'arrivée de la commande. */
+  function libelleFrais(f: Faconnier, prixPiece: number | null): string {
+    if (prixPiece === null || f.id === ID_GROSSISTE_LOCAL) return "";
+    const r = fraisApproche({
+      quantite: 1,
+      prixParPiece: centimes(prixPiece),
+      modeTransport: (f.mode_transport ?? "camion") as ModeTransport,
+      regimeDouane: (f.regime_douane ?? "ue") as RegimeDouane,
+      params,
+    });
+    const douane = f.regime_douane === "standard" ? " + douane" : f.regime_douane === "accord" ? " · douane 0 % (accord UE)" : "";
+    return ` · rendu chez toi ${formaterEuros(prixPiece + r.total)} €${r.transport > 0 ? ` (transport ${formaterEuros(r.transport)} €${douane})` : ""}`;
+  }
+  /** Infobulle « Pourquoi 0 % ? » : explique le régime douanier du producteur. */
+  function pourquoiDouane(f: Faconnier): string {
+    if (f.regime_douane === "accord")
+      return "Pourquoi 0 % de douane ? Accord commercial avec l'Union européenne : préférences pour le Bangladesh et le Pakistan, union douanière avec la Turquie. La TVA à l'import (20 %) est récupérable, donc sans coût.";
+    if (f.regime_douane === "standard")
+      return "Droits de douane de l'Union européenne sur les vêtements (environ 12 %), ajoutés au coût de la pièce. La TVA à l'import (20 %) est récupérable.";
+    return "Marché unique européen : ni douane ni TVA à l'import.";
+  }
   const prix = lieu === "atelier" ? null : prixChez(lieu);
   const minimum = lieu === "atelier" || grossiste ? 1 : faconnier ? minimumChez(faconnier) : 1;
   // Plafond tiré des données : ta matière en stock (atelier) ou ce que ta trésorerie peut payer.
@@ -277,7 +320,10 @@ export function FormulaireProduction({
           type: estGrossiste ? "grossiste" : "faconnier",
           pays: f.pays,
           // Le grossiste fournit tout ; le façonnier travaille avec ta matière.
-          coutParPiece: facon === null ? null : estGrossiste || f.fournit_matiere ? facon : facon + (coutMatiere ?? 0),
+          coutParPiece:
+            facon === null
+              ? null
+              : (estGrossiste || f.fournit_matiere ? facon : facon + (coutMatiere ?? 0)) + fraisParPiece(f, facon),
           minimum: minimumChez(f),
           delaiHeures: estGrossiste ? delaiGrossisteMinutes / 60 : Number(f.delai_heures),
           fiabilite: f.fiabilite == null ? null : Number(f.fiabilite),
@@ -438,11 +484,13 @@ export function FormulaireProduction({
                       }`
                 }
               >
+                <span title={pourquoiDouane(f)}>
                 {estGrossiste
                   ? "Livraison express, plus cher, sans minimum."
-                  : `${f.pays} · minimum ${minimumChez(f)} pièces${f.norme === true ? " · normé" : f.norme === false ? " · non normé" : ""}${
+                  : `${f.pays} · minimum ${minimumChez(f)} pièces${libelleFrais(f, p)}${f.norme === true ? " · normé" : f.norme === false ? " · non normé" : ""}${
                       f.qualite === "superieure" ? " · qualité supérieure" : ""
                     }${f.fiabilite != null ? ` · fiabilité ${Math.round(Number(f.fiabilite) * 100)} %` : ""}`}
+                </span>
               </Choix>
             );
           })}

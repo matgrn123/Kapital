@@ -449,6 +449,24 @@
     "source": "docs/cahier-des-charges-v1.md section 4 (échéance de prêt tous les 30 jours = toutes les 24 h réelles)",
     "date": "2026-11-24"
   },
+  "transport_camion_par_piece_centimes": {
+    "valeur": 15,
+    "unite": "centimes par pièce",
+    "source": "décision de Mathieu du 14/12/2026 (ticket Transport et douane) : camion depuis l'Europe ou la Turquie, environ 0,15 € la pièce",
+    "date": "2026-12-14"
+  },
+  "transport_bateau_par_piece_centimes": {
+    "valeur": 30,
+    "unite": "centimes par pièce",
+    "source": "décision de Mathieu du 14/12/2026 (ticket Transport et douane) : bateau depuis l'Asie, environ 0,30 € la pièce",
+    "date": "2026-12-14"
+  },
+  "droits_douane_standard": {
+    "valeur": 0.12,
+    "unite": "ratio",
+    "source": "tarif douanier commun de l'UE sur les vêtements, environ 12 % (ticket Transport et douane, 14/12/2026) ; 0 % pour le Bangladesh et le Pakistan (préférences SPG) et la Turquie (union douanière)",
+    "date": "2026-12-14"
+  },
   "grossiste_delai_minutes": {
     "valeur": 30,
     "unite": "minutes_reelles",

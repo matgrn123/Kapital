@@ -365,7 +365,9 @@ export function avancerFlux(
       ent = { ...ent, stocksMatiere: sortie.stocks };
     }
     const totalFacon = montantFactureFaconnier(livraison.quantite, livraison.prixFaconParPiece, fiche);
-    const totalPF = centimes(totalMatiere + totalFacon);
+    // Transport et droits de douane : payés à l'arrivée, ils font partie du coût d'achat du stock.
+    const frais = livraison.fraisApproche ?? centimes(0);
+    const totalPF = centimes(totalMatiere + totalFacon + frais);
     ent = {
       ...ent,
       stocksFinis: augmenterStockFini(ent.stocksFinis, livraison.produit, livraison.quantite, totalPF),
@@ -382,6 +384,7 @@ export function avancerFlux(
           ? [{ compte: "31", sens: "credit" as const, montant: totalMatiere }]
           : []),
         { compte: "401", sens: "credit", montant: totalFacon },
+        ...(frais > 0 ? [{ compte: "512", sens: "credit" as const, montant: frais }] : []),
       ],
     });
   }
