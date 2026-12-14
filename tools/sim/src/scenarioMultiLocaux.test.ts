@@ -24,7 +24,7 @@ describe("3D-7 · banc avec un deuxième local", () => {
     expect(enEquilibre(grandLivreDepuis(etat.ecritures))).toBe(true);
   });
 
-  it("loue un deuxième local : deux dépôts de garantie (275 / 512), un par local", () => {
+  it("loue un deuxième local : un dépôt de garantie (275 / 512) par local", () => {
     expect(journal.some((l) => l.endsWith(`deuxième local ${POLITIQUE_MULTI.batiment}`))).toBe(true);
     expect(signatures).toHaveLength(2);
     expect(new Set(signatures.map((s) => idLocal(s.id))).size).toBe(2);
@@ -51,7 +51,8 @@ describe("3D-7 · banc avec un deuxième local", () => {
     expect(idLocal(restitutions[0]!.id)).toBe(idLocal(signatures[1]!.id));
     expect(etat.entreprise.ateliers.map((a) => a.id)).toEqual([idLocal(signatures[0]!.id)]);
     const gl = grandLivreDepuis(etat.ecritures);
-    expect(soldeCompte(gl, "275")).toBe(etat.entreprise.ateliers[0]!.bail!.depotGarantie);
+    const bailRestant = etat.entreprise.ateliers[0]!.bail!;
+    expect(soldeCompte(gl, "275")).toBe(bailRestant.depotGarantie + (bailRestant.cautionBancaire ?? 0));
     // Après la fin du bail, un seul loyer par mois.
     const moisFin = restitutions[0]!.mois;
     expect(etat.ecritures.filter((e) => e.mois === moisFin + 1 && e.id.startsWith("loyer_"))).toHaveLength(1);

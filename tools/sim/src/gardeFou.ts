@@ -1,4 +1,6 @@
 import {
+  amenagementAmortiAu,
+  centimes,
   enEquilibre,
   enregistrer,
   planComptableV1,
@@ -55,6 +57,13 @@ export type EntreesGardeFou = {
   readonly entrepriseAvant: Entreprise | null;
   /** État du moteur à la fin de la période. */
   readonly entrepriseApres: Entreprise;
+  /**
+   * Mois de la clôture et durée d'amortissement des aménagements (paramètre
+   * local_amortissement_amenagement_mois) : pour contrôler 28135 des locaux. Absents : les
+   * aménagements des locaux sont comptés sans aucun amortissement.
+   */
+  readonly moisApres?: number;
+  readonly dureeAmenagementMois?: number;
 };
 
 /**
@@ -201,25 +210,39 @@ export function verifierGardeFouMonetaire(e: EntreesGardeFou): readonly Anomalie
     });
   }
 
+  // Dépôts de garantie et cautions bancaires (275) : locaux loués et boutiques.
   const depot =
-    somme(ent.ateliers.map((a) => a.bail?.depotGarantie ?? 0)) +
+    somme(ent.ateliers.map((a) => (a.bail?.depotGarantie ?? 0) + (a.bail?.cautionBancaire ?? 0))) +
     somme((ent.pointsDeVente ?? []).map((p) => p.depotGarantie));
   if (depot !== soldeCompte(glApres, "275")) {
     ajouter({
       code: "depot_garantie_sans_ecriture",
-      message: "Les dépôts de garantie (atelier et boutiques) ne sont pas le solde du compte 275.",
+      message: "Les dépôts de garantie et cautions (locaux et boutiques) ne sont pas le solde du compte 275.",
       attendu: soldeCompte(glApres, "275"),
       obtenu: depot,
     });
   }
 
-  // AE-10 : agencements des boutiques (2135) et leurs amortissements (28135).
-  const agencements = somme((ent.pointsDeVente ?? []).map((p) => p.agencement.valeurBrute));
-  const amortis = somme((ent.pointsDeVente ?? []).map((p) => p.agencement.amortissementsCumules));
+  // AE-10 : agencements des boutiques (2135) et leurs amortissements (28135) ; avec eux,
+  // l'aménagement payé à l'entrée des locaux loués ou achetés.
+  const amenagementsLocaux = ent.ateliers.map((a) => ({
+    montant: a.bail?.amenagement ?? a.achat?.amenagement ?? 0,
+    depart: a.bail?.moisSignature ?? a.achat?.moisAchat ?? 0,
+  }));
+  const amortisBoutiques = somme((ent.pointsDeVente ?? []).map((p) => p.agencement.amortissementsCumules));
+  const amortisLocaux =
+    e.moisApres !== undefined && e.dureeAmenagementMois !== undefined
+      ? somme(
+          amenagementsLocaux.map((l) => amenagementAmortiAu(centimes(l.montant), e.moisApres! - l.depart, e.dureeAmenagementMois!)),
+        )
+      : 0;
+  const agencements =
+    somme((ent.pointsDeVente ?? []).map((p) => p.agencement.valeurBrute)) + somme(amenagementsLocaux.map((l) => l.montant));
+  const amortis = amortisBoutiques + amortisLocaux;
   if (agencements !== soldeCompte(glApres, "2135") || amortis !== soldeCompte(glApres, "28135")) {
     ajouter({
       code: "agencement_sans_ecriture",
-      message: "Les agencements des boutiques (ou leurs amortissements) ne sont pas les soldes des comptes 2135 et 28135.",
+      message: "Les agencements et aménagements (boutiques et locaux) ou leurs amortissements ne sont pas les soldes des comptes 2135 et 28135.",
       attendu: soldeCompte(glApres, "2135") - soldeCompte(glApres, "28135"),
       obtenu: agencements - amortis,
     });

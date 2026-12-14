@@ -31,6 +31,7 @@ export function construireAtelier(e: {
 }): Atelier {
   return {
     id: e.id,
+    batimentId: e.batiment.id,
     surfaceM2: e.batiment.surface_m2,
     loyerMensuel: centimes(e.batiment.loyer_mensuel_centimes),
     modules: resoudreModules(

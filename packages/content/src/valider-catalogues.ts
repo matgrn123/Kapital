@@ -247,6 +247,7 @@ function validerEffetBatiment(brut: unknown, contexte: string): EffetBatiment {
   }
   const type = brut["type"];
   if (type === "production") return { type: "production" };
+  if (type === "bureau") return { type: "bureau" };
   if (type === "point_de_vente") {
     const passants = brut["passants_par_jour"];
     if (typeof passants !== "number" || !Number.isInteger(passants) || passants <= 0) {
@@ -261,13 +262,15 @@ function validerEffetBatiment(brut: unknown, contexte: string): EffetBatiment {
     return { type: "point_de_vente", passants_par_jour: passants, bonus_desirabilite_points_par_mois: bonus };
   }
   throw new ValidationError(
-    `${contexte} : effet.type "${String(type)}" inconnu. Valeurs : production, point_de_vente.`,
+    `${contexte} : effet.type "${String(type)}" inconnu. Valeurs : production, bureau, point_de_vente.`,
   );
 }
 
 /** Effet attendu selon la catégorie (les autres catégories n'ont pas encore d'entrée au catalogue). */
 const EFFET_PAR_CATEGORIE: Partial<Record<CategorieBatiment, EffetBatiment["type"]>> = {
   atelier: "production",
+  usine: "production",
+  bureau: "bureau",
   boutique: "point_de_vente",
 };
 
@@ -277,6 +280,7 @@ const EFFET_PAR_CATEGORIE: Partial<Record<CategorieBatiment, EffetBatiment["type
 
 const CATEGORIES_VALIDES: CategorieBatiment[] = [
   "atelier",
+  "usine",
   "entrepot",
   "bureau",
   "prestige",
@@ -341,6 +345,22 @@ export function validerBatiments(data: unknown): TypeBatiment[] {
       );
     }
     const source_effet = exigerChaineNonVide(brut, "source_effet", ctx);
+    const postes_max = exigerEntierPositif(brut, "postes_max", ctx);
+    const capacite_stock_pieces = exigerEntierPositif(brut, "capacite_stock_pieces", ctx);
+    const places_bureau = exigerEntierPositif(brut, "places_bureau", ctx);
+    const amenagement_centimes = exigerEntierPositif(brut, "amenagement_centimes", ctx);
+    const bonus_cadence_ratio = brut["bonus_cadence_ratio"];
+    if (
+      typeof bonus_cadence_ratio !== "number" ||
+      !Number.isFinite(bonus_cadence_ratio) ||
+      bonus_cadence_ratio < 0 ||
+      bonus_cadence_ratio > 1
+    ) {
+      throw new ValidationError(`${ctx} : bonus_cadence_ratio doit être un nombre entre 0 et 1.`);
+    }
+    if (bonus_cadence_ratio > 0 && postes_max === 0) {
+      throw new ValidationError(`${ctx} : bonus_cadence_ratio doit rester à 0 pour un local sans poste de production.`);
+    }
     const { modele_path, modele_licence } = validerRendu(brut, ctx);
 
     return {
@@ -358,6 +378,11 @@ export function validerBatiments(data: unknown): TypeBatiment[] {
       grille,
       effet,
       source_effet,
+      postes_max,
+      capacite_stock_pieces,
+      places_bureau,
+      amenagement_centimes,
+      bonus_cadence_ratio,
       modele_path,
       modele_licence,
     } satisfies TypeBatiment;

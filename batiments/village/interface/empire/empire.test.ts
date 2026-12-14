@@ -7,6 +7,7 @@ import {
   COLONNES_COMPTES_PUBLICS,
   dimensionsVignette,
   estIdentifiantSociete,
+  LIBELLE_CATEGORIE,
   lireComptesPublics,
   moisDuProchainDepot,
   SELECT_COMPTES_PUBLICS,
@@ -172,6 +173,8 @@ describe("apparence et vignette", () => {
     expect(apparenceBatiment("atelier", 3, "LUMEN").style).toBe("industriel");
     expect(apparenceBatiment("entrepot", 1, "X").style).toBe("industriel");
     expect(apparenceBatiment("bureau", 2, "X").style).toBe("vitre");
+    expect(apparenceBatiment("usine", 1, "X").style).toBe("industriel");
+    expect(LIBELLE_CATEGORIE["usine"]).toBe("Usine");
     expect(apparenceBatiment("prestige", 2, "X").style).toBe("classique");
     expect(apparenceBatiment("boutique", 1, "X").style).toBe("boutique");
     expect(apparenceBatiment("atelier", 3, "X").h).toBeGreaterThan(apparenceBatiment("atelier", 1, "X").h);

@@ -58,11 +58,16 @@ describe("pilote du banc : décisions", () => {
     expect(embaucher(e, "artisan", 200_000)).toMatchObject({ ok: false, code: "etape_insuffisante" });
   });
 
-  it("bail : dépôt de garantie (275 / 512) et postes de départ posés", () => {
+  it("bail : dépôt (275 / 512), caution (275 / 512), aménagement (2135 / 512) et postes de départ posés", () => {
     const e = ok(signerBail(aEtape2(depart()), "petit_atelier"));
     expect(postesEquipesAteliers(e.entreprise.ateliers)).toBe(PARAMS["bail_machines_a_la_signature"]!.valeur);
-    expect(e.entreprise.ateliers[0]?.bail?.depotGarantie).toBe(250_000);
-    expect(e.ecritures.at(-1)!.lignes.map((l) => l.compte)).toEqual(["275", "512"]);
+    expect(e.entreprise.ateliers[0]?.bail?.depotGarantie).toBe(270_000);
+    expect(e.entreprise.ateliers[0]?.bail).toMatchObject({ cautionBancaire: 540_000, amenagement: 400_000 });
+    expect(e.ecritures.slice(-3).map((x) => x.lignes.map((l) => l.compte))).toEqual([
+      ["275", "512"],
+      ["275", "512"],
+      ["2135", "512"],
+    ]);
   });
 
   it("poser un poste : achat au 2154 et un poste de plus", () => {

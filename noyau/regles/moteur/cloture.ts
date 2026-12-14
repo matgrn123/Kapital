@@ -32,6 +32,10 @@ import {
   ecrituresMensuellesBail,
 } from "../../../fonctionnalites/locaux/regles/bail.js";
 import {
+  ecritureAmortissementAmenagement,
+  ecritureSortieAmenagement,
+} from "../../../fonctionnalites/locaux/regles/entree.js";
+import {
   amortissementMensuelModules,
   effetsPlan,
   modulesAchetes,
@@ -204,6 +208,21 @@ export function cloturerMois(
       if (amortConstruction) enr(amortConstruction);
     }
 
+    // Aménagement payé à l'entrée (bail ou achat) : amortissement linéaire (681 / 28135).
+    const amenagement = atelier.bail?.amenagement ?? atelier.achat?.amenagement ?? centimes(0);
+    if (amenagement > 0) {
+      const moisDepart = atelier.bail?.moisSignature ?? atelier.achat?.moisAchat ?? mois;
+      const amortAmenagement = ecritureAmortissementAmenagement(
+        ent.id,
+        mois,
+        amenagement,
+        moisDepart,
+        lireParametre(params, "local_amortissement_amenagement_mois"),
+        atelier.id,
+      );
+      if (amortAmenagement) enr(amortAmenagement);
+    }
+
     // 3D-3 : énergie par poste posé (paramètre energie_kwh_par_poste_mois × prix du kWh).
     const postesPoses = effetsPlan(atelier.modules).postesEquipes;
     const energieCentimes = centimes(Math.round(postesPoses * kwhParPoste * prixElecParKwh));
@@ -257,11 +276,19 @@ export function cloturerMois(
     ent = { ...ent, pointsDeVente };
   }
 
-  // Fin de bail : dernier mois payé, le dépôt de garantie revient, le local est libéré.
+  // Fin de bail : dernier mois payé, le dépôt et la caution reviennent, l'aménagement sort, le local est libéré.
   // 3D-7 : local par local ; les autres locaux de la société ne bougent pas.
   if (ent.ateliers.some((a) => a.bail && bailTermineAu(a.bail, mois))) {
     const restants = ent.ateliers.filter((a) => {
       if (!a.bail || !bailTermineAu(a.bail, mois)) return true;
+      const sortie = ecritureSortieAmenagement(
+        ent.id,
+        mois,
+        a.bail,
+        lireParametre(params, "local_amortissement_amenagement_mois"),
+        a.id,
+      );
+      if (sortie) enr(sortie);
       const restitution = ecritureRestitutionDepot(ent.id, mois, a.bail, a.id);
       if (restitution) enr(restitution);
       return false;

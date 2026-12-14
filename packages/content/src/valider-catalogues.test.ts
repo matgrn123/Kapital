@@ -30,6 +30,11 @@ function batimentValide(): TypeBatiment {
     grille: { largeur: 10, hauteur: 5, entree_x: 0, entree_y: 3 },
     effet: { type: "production" },
     source_effet: "docs/plan-architecture-entreprise.md section 3",
+    postes_max: 4,
+    capacite_stock_pieces: 2_000,
+    places_bureau: 1,
+    amenagement_centimes: 400_000,
+    bonus_cadence_ratio: 0,
     modele_path: null,
     modele_licence: LICENCE_DESSIN_SVG,
   };
@@ -201,6 +206,56 @@ describe("validerBatiments", () => {
     const b = { ...batimentValide(), surface_m2: -1 };
     expect(() => validerBatiments([b])).toThrow(/test_atelier/);
   });
+
+  // Lot Locaux 1 : ce que permet un local (postes, stock, places de bureau, aménagement, cadence).
+  it.each(["postes_max", "capacite_stock_pieces", "places_bureau", "amenagement_centimes", "bonus_cadence_ratio"] as const)(
+    "refuse un bâtiment sans le champ %s",
+    (champ) => {
+      const b = batimentValide();
+      delete (b as Partial<TypeBatiment>)[champ];
+      expect(() => validerBatiments([b])).toThrow(new RegExp(champ));
+    },
+  );
+
+  it.each(["postes_max", "capacite_stock_pieces", "places_bureau", "amenagement_centimes"] as const)(
+    "refuse un %s négatif ou à virgule",
+    (champ) => {
+      expect(() => validerBatiments([{ ...batimentValide(), [champ]: -1 }])).toThrow(new RegExp(champ));
+      expect(() => validerBatiments([{ ...batimentValide(), [champ]: 1.5 }])).toThrow(new RegExp(champ));
+    },
+  );
+
+  it("refuse un bonus de cadence hors de 0 à 1", () => {
+    expect(() => validerBatiments([{ ...batimentValide(), bonus_cadence_ratio: -0.1 }])).toThrow(/bonus_cadence_ratio/);
+    expect(() => validerBatiments([{ ...batimentValide(), bonus_cadence_ratio: 1.2 }])).toThrow(/bonus_cadence_ratio/);
+  });
+
+  it("accepte une usine (effet production) et un bureau (effet bureau)", () => {
+    const usine = { ...batimentValide(), id: "test_usine", categorie: "usine", postes_max: 25, bonus_cadence_ratio: 0.2 };
+    const bureau = {
+      ...batimentValide(),
+      id: "test_bureau",
+      categorie: "bureau",
+      effet: { type: "bureau" },
+      postes_max: 0,
+      capacite_stock_pieces: 0,
+      places_bureau: 4,
+    };
+    expect(() => validerBatiments([usine, bureau])).not.toThrow();
+    expect(validerBatiments([bureau])[0]!.effet).toEqual({ type: "bureau" });
+  });
+
+  it("refuse un bureau avec l'effet production, et une usine avec l'effet bureau", () => {
+    expect(() => validerBatiments([{ ...batimentValide(), categorie: "bureau" }])).toThrow(/effet "bureau"/);
+    expect(() =>
+      validerBatiments([{ ...batimentValide(), categorie: "usine", effet: { type: "bureau" } }]),
+    ).toThrow(/effet "production"/);
+  });
+
+  it("un bâtiment sans poste de production n'a pas de bonus de cadence", () => {
+    const b = { ...batimentValide(), categorie: "bureau", effet: { type: "bureau" }, postes_max: 0, bonus_cadence_ratio: 0.1 };
+    expect(() => validerBatiments([b])).toThrow(/bonus_cadence_ratio/);
+  });
 });
 
 describe("batiments-v1.json (le vrai fichier)", () => {
@@ -240,6 +295,72 @@ describe("batiments-v1.json (le vrai fichier)", () => {
       expect(b.etape_debloquee).toBe(3);
       expect(b.loyer_mensuel_centimes).toBeGreaterThan(0);
       expect(b.effet.type).toBe("point_de_vente");
+    }
+  });
+
+  it("propose au moins un local de chaque catégorie : atelier, usine, bureau, boutique", () => {
+    const brut = JSON.parse(readFileSync(resolve(ici, "..", "batiments-v1.json"), "utf-8"));
+    const categories = new Set(validerBatiments(brut).map((b) => b.categorie));
+    for (const c of ["atelier", "usine", "bureau", "boutique"]) expect(categories.has(c as never)).toBe(true);
+  });
+
+  it("l'atelier de la fiche : 100 m², 900 € de loyer, 110 000 € à l'achat, 4 postes, 2 000 pièces", () => {
+    const brut = JSON.parse(readFileSync(resolve(ici, "..", "batiments-v1.json"), "utf-8"));
+    const a = validerBatiments(brut).find((b) => b.id === "petit_atelier")!;
+    expect(a.surface_m2).toBe(100);
+    expect(a.loyer_mensuel_centimes).toBe(90_000);
+    expect(a.prix_achat_centimes).toBe(11_000_000);
+    expect(a.amenagement_centimes).toBe(400_000);
+    expect(a.postes_max).toBe(4);
+    expect(a.capacite_stock_pieces).toBe(2_000);
+  });
+
+  it("la grande usine de la fiche : 800 m², 4 800 € de loyer, 560 000 € à l'achat, 25 postes, 20 000 pièces", () => {
+    const brut = JSON.parse(readFileSync(resolve(ici, "..", "batiments-v1.json"), "utf-8"));
+    const u = validerBatiments(brut).find((b) => b.id === "grande_usine")!;
+    expect(u.categorie).toBe("usine");
+    expect(u.surface_m2).toBe(800);
+    expect(u.loyer_mensuel_centimes).toBe(480_000);
+    expect(u.prix_achat_centimes).toBe(56_000_000);
+    expect(u.amenagement_centimes).toBe(2_000_000);
+    expect(u.postes_max).toBe(25);
+    expect(u.capacite_stock_pieces).toBe(20_000);
+    expect(u.bonus_cadence_ratio).toBeGreaterThan(0);
+  });
+
+  it("seules les usines ont un bonus de cadence ; bureaux et boutiques n'ont ni poste ni stock de production", () => {
+    const brut = JSON.parse(readFileSync(resolve(ici, "..", "batiments-v1.json"), "utf-8"));
+    for (const b of validerBatiments(brut)) {
+      if (b.categorie !== "usine") expect(b.bonus_cadence_ratio).toBe(0);
+      if (b.categorie === "bureau" || b.categorie === "boutique") expect(b.postes_max).toBe(0);
+      if (b.categorie === "bureau") expect(b.places_bureau).toBeGreaterThan(0);
+    }
+  });
+
+  it("l'aménagement d'une boutique suit le paramètre boutique_travaux_amenagement_centimes_par_m2", () => {
+    const brut = JSON.parse(readFileSync(resolve(ici, "..", "batiments-v1.json"), "utf-8"));
+    const params = JSON.parse(readFileSync(resolve(ici, "..", "parametres-v1.json"), "utf-8"));
+    const parM2 = params["boutique_travaux_amenagement_centimes_par_m2"].valeur as number;
+    for (const b of validerBatiments(brut).filter((x) => x.categorie === "boutique")) {
+      expect(b.amenagement_centimes).toBe(parM2 * b.surface_m2);
+    }
+  });
+
+  it("les nouveaux paramètres de local sont sourcés et datés", () => {
+    const params = JSON.parse(readFileSync(resolve(ici, "..", "parametres-v1.json"), "utf-8"));
+    const attendus: Record<string, number> = {
+      bail_depot_garantie_mois_de_loyer: 3,
+      bail_caution_bancaire_mois_de_loyer: 6,
+      local_amortissement_amenagement_mois: 120,
+      achat_frais_acquisition_ratio: 0.08,
+      ville_grande_coef_loyer: 1.6,
+      ville_grande_coef_prix: 1.6,
+      ville_grande_coef_passants: 2,
+    };
+    for (const [cle, valeur] of Object.entries(attendus)) {
+      expect(params[cle]?.valeur, cle).toBe(valeur);
+      expect(String(params[cle]?.source ?? "").length, cle).toBeGreaterThan(10);
+      expect(String(params[cle]?.date ?? ""), cle).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
   });
 

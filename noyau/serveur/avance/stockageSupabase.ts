@@ -123,6 +123,13 @@ export type LigneWorkshop = {
   apport_centimes: number;
   mois_achat: number | null;
   duree_amortissement_mois: number | null;
+  /** Migration 0051 (Locaux) : absents d'une ligne lue avant la migration. */
+  batiment_id?: string | null;
+  categorie?: string | null;
+  ville?: string | null;
+  caution_bancaire_centimes?: number | null;
+  amenagement_centimes?: number | null;
+  frais_acquisition_centimes?: number | null;
   /** Fusion B + D (0050) : loyer du matériel vendu par un prêteur puis reloué. Absent = 0. */
   loyer_materiel_centimes?: number | null;
 };
@@ -149,11 +156,14 @@ export function materielParLocal(
 
 /** Un local lu en base, pour le moteur : loué (bail) ou acheté (AE-6). */
 export function atelierDepuisLigne(w: LigneWorkshop, modules: ModulePose[], materiel: MaterielAtelier): Atelier {
+  const batimentId = w.batiment_id ?? null;
+  const amenagement = centimes(Number(w.amenagement_centimes ?? 0));
   // Fusion B + D : le matériel vendu puis reloué ajoute son loyer à celui du local (acheté ou loué).
   const loyerMateriel = Math.max(0, Number(w.loyer_materiel_centimes ?? 0));
   if (w.mode_detention === "bail") {
     return {
       id: w.id,
+      batimentId,
       surfaceM2: w.surface_m2,
       loyerMensuel: centimes(Number(w.loyer_mensuel_centimes) + loyerMateriel),
       modules,
@@ -163,12 +173,15 @@ export function atelierDepuisLigne(w: LigneWorkshop, modules: ModulePose[], mate
         chargesMensuelles: centimes(Number(w.charges_mensuelles_centimes)),
         moisSignature: moisJeu(w.mois_signature ?? 0),
         moisFin: w.mois_fin === null ? null : moisJeu(w.mois_fin),
+        cautionBancaire: centimes(Number(w.caution_bancaire_centimes ?? 0)),
+        amenagement,
       },
     };
   }
   // Local acheté à crédit (AE-6) : plus de loyer, une immobilisation à amortir.
   return {
     id: w.id,
+    batimentId,
     surfaceM2: w.surface_m2,
     loyerMensuel: centimes(loyerMateriel),
     modules,
@@ -179,6 +192,8 @@ export function atelierDepuisLigne(w: LigneWorkshop, modules: ModulePose[], mate
       chargesMensuelles: centimes(Number(w.charges_mensuelles_centimes)),
       moisAchat: moisJeu(w.mois_achat ?? 0),
       dureeAmortissementMois: w.duree_amortissement_mois ?? 0,
+      fraisAcquisition: centimes(Number(w.frais_acquisition_centimes ?? 0)),
+      amenagement,
     },
   };
 }

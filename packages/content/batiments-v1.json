@@ -3,14 +3,18 @@
     "id": "petit_atelier",
     "nom": "Petit atelier",
     "categorie": "atelier",
-    "surface_m2": 150,
+    "surface_m2": 100,
     "nb_etages": 1,
-    "zones_amenageables": ["atelier", "stockage", "bureau"],
-    "prix_achat_centimes": 42857000,
-    "loyer_mensuel_centimes": 250000,
-    "charges_mensuelles_centimes": 105000,
+    "zones_amenageables": [
+      "atelier",
+      "stockage",
+      "bureau"
+    ],
+    "prix_achat_centimes": 11000000,
+    "loyer_mensuel_centimes": 90000,
+    "charges_mensuelles_centimes": 15000,
     "etape_debloquee": 0,
-    "source_prix": "docs/referentiel-couts.md section 7 — local d'activité IDF 200 €/m²/an, Arthur Loyd / SeLoger Bureaux & Commerces ; achat estimé au taux de capitalisation 7 % sur loyer annuel",
+    "source_prix": "Fiche « Atelier (100 m²) » de la carte vierge Kapital (10 déc. 2026) : loyer 900 € par mois hors charges, achat ≈ 110 000 €, moyenne européenne hors grandes capitales (108 €/m²/an, docs/referentiel-couts.md section 7) ; charges 150 €/mois et aménagement 4 000 € : fiche de la carte vierge, valeurs provisoires à calibrer ; prix de la « petite ville » : la grande ville les multiplie par les coefficients ville_grande_*",
     "grille": {
       "largeur": 10,
       "hauteur": 5,
@@ -20,9 +24,14 @@
     "effet": {
       "type": "production"
     },
-    "source_effet": "docs/plan-architecture-entreprise.md section 3 (la surface plafonne les postes et le stock ; un poste de couture posé = un artisan qui produit) ; docs/batiments-3d-groupe.md section 4.1 ; grille : valeurs par défaut de public.workshops (supabase/migrations/0019_plan_atelier.sql, 10 × 5 cases, entrée en 0,3), appliquées à tout atelier créé par signer_bail (0027) ou acheter_local (0028)",
+    "source_effet": "docs/plan-architecture-entreprise.md section 3 (la surface plafonne les postes et le stock ; un poste de couture posé = un artisan qui produit) ; docs/batiments-3d-groupe.md section 4.1 ; plafonds de postes, de stock et d'encadrement : fiches « Atelier (100 m²) », « Usine (800 m²) » et « Atelier ou usine : ce que ça change » de la carte vierge Kapital (10 déc. 2026), valeurs provisoires à calibrer ; grille : valeurs par défaut de public.workshops (supabase/migrations/0019_plan_atelier.sql, 10 × 5 cases, entrée en 0,3)",
     "modele_path": null,
-    "modele_licence": "Dessin SVG original du projet Kapital, tracé en code (apps/web/components/iso), sans fichier externe"
+    "modele_licence": "Dessin SVG original du projet Kapital, tracé en code (apps/web/components/iso), sans fichier externe",
+    "postes_max": 4,
+    "capacite_stock_pieces": 2000,
+    "places_bureau": 1,
+    "amenagement_centimes": 400000,
+    "bonus_cadence_ratio": 0
   },
   {
     "id": "atelier_specialise",
@@ -30,12 +39,17 @@
     "categorie": "atelier",
     "surface_m2": 200,
     "nb_etages": 2,
-    "zones_amenageables": ["atelier", "stockage", "bureau", "showroom"],
-    "prix_achat_centimes": 51429000,
-    "loyer_mensuel_centimes": 300000,
-    "charges_mensuelles_centimes": 140000,
+    "zones_amenageables": [
+      "atelier",
+      "stockage",
+      "bureau",
+      "showroom"
+    ],
+    "prix_achat_centimes": 21000000,
+    "loyer_mensuel_centimes": 170000,
+    "charges_mensuelles_centimes": 28000,
     "etape_debloquee": 1,
-    "source_prix": "docs/referentiel-couts.md section 7 — local d'activité IDF 180 €/m²/an, Arthur Loyd / SeLoger Bureaux & Commerces ; achat estimé au taux de capitalisation 7 % sur loyer annuel",
+    "source_prix": "Même base que le petit atelier (102 €/m²/an, moyenne européenne hors grandes capitales, docs/referentiel-couts.md section 7) ; charges 280 €/mois et aménagement 7 000 € : valeurs provisoires à calibrer ; achat estimé au taux de capitalisation 7 % sur loyer annuel ; prix de la « petite ville »",
     "grille": {
       "largeur": 10,
       "hauteur": 5,
@@ -45,32 +59,148 @@
     "effet": {
       "type": "production"
     },
-    "source_effet": "docs/plan-architecture-entreprise.md section 3 (la surface plafonne les postes et le stock ; un poste de couture posé = un artisan qui produit) ; docs/batiments-3d-groupe.md section 4.1 ; grille : valeurs par défaut de public.workshops (supabase/migrations/0019_plan_atelier.sql, 10 × 5 cases, entrée en 0,3), appliquées à tout atelier créé par signer_bail (0027) ou acheter_local (0028)",
+    "source_effet": "docs/plan-architecture-entreprise.md section 3 (la surface plafonne les postes et le stock ; un poste de couture posé = un artisan qui produit) ; docs/batiments-3d-groupe.md section 4.1 ; plafonds de postes, de stock et d'encadrement : fiches « Atelier (100 m²) », « Usine (800 m²) » et « Atelier ou usine : ce que ça change » de la carte vierge Kapital (10 déc. 2026), valeurs provisoires à calibrer ; grille : valeurs par défaut de public.workshops (0019, 10 × 5 cases, entrée en 0,3)",
+    "modele_path": null,
+    "modele_licence": "Dessin SVG original du projet Kapital, tracé en code (apps/web/components/iso), sans fichier externe",
+    "postes_max": 8,
+    "capacite_stock_pieces": 4000,
+    "places_bureau": 1,
+    "amenagement_centimes": 700000,
+    "bonus_cadence_ratio": 0
+  },
+  {
+    "id": "batiment_industriel",
+    "nom": "Petite usine",
+    "categorie": "usine",
+    "surface_m2": 400,
+    "nb_etages": 3,
+    "zones_amenageables": [
+      "atelier",
+      "stockage",
+      "bureau",
+      "showroom"
+    ],
+    "prix_achat_centimes": 30000000,
+    "loyer_mensuel_centimes": 260000,
+    "charges_mensuelles_centimes": 45000,
+    "etape_debloquee": 2,
+    "source_prix": "Entre l'atelier et la grande usine de la fiche « Usine (800 m²) » de la carte vierge Kapital (78 €/m²/an, moyenne européenne hors grandes capitales, docs/referentiel-couts.md section 7) ; charges 450 €/mois et aménagement 12 000 € : valeurs provisoires à calibrer ; achat estimé au taux de capitalisation 7 % sur loyer annuel ; prix de la « petite ville »",
+    "grille": {
+      "largeur": 14,
+      "hauteur": 7,
+      "entree_x": 0,
+      "entree_y": 3
+    },
+    "effet": {
+      "type": "production"
+    },
+    "source_effet": "docs/plan-architecture-entreprise.md section 3 (la surface plafonne les postes et le stock ; un poste de couture posé = un artisan qui produit) ; docs/batiments-3d-groupe.md section 4.1 ; plafonds de postes, de stock et d'encadrement : fiches « Atelier (100 m²) », « Usine (800 m²) » et « Atelier ou usine : ce que ça change » de la carte vierge Kapital (10 déc. 2026), valeurs provisoires à calibrer ; grille 14 × 7 : place au sol de 400 m² (la grille reste la vraie limite des machines) ; bonus de cadence 10 % : « production plus rapide » de la fiche, valeur provisoire à calibrer",
+    "modele_path": null,
+    "modele_licence": "Dessin SVG original du projet Kapital, tracé en code (apps/web/components/iso), sans fichier externe",
+    "postes_max": 12,
+    "capacite_stock_pieces": 10000,
+    "places_bureau": 2,
+    "amenagement_centimes": 1200000,
+    "bonus_cadence_ratio": 0.1
+  },
+  {
+    "id": "grande_usine",
+    "nom": "Grande usine",
+    "categorie": "usine",
+    "surface_m2": 800,
+    "nb_etages": 2,
+    "zones_amenageables": [
+      "atelier",
+      "stockage",
+      "bureau",
+      "showroom"
+    ],
+    "prix_achat_centimes": 56000000,
+    "loyer_mensuel_centimes": 480000,
+    "charges_mensuelles_centimes": 80000,
+    "etape_debloquee": 2,
+    "source_prix": "Fiche « Usine (800 m²) » de la carte vierge Kapital (10 déc. 2026) : loyer 4 800 € par mois hors charges, achat ≈ 560 000 €, moyenne européenne hors grandes capitales (72 €/m²/an, docs/referentiel-couts.md section 7) ; charges 800 €/mois et aménagement 20 000 € : fiche de la carte vierge, valeurs provisoires à calibrer ; prix de la « petite ville »",
+    "grille": {
+      "largeur": 20,
+      "hauteur": 10,
+      "entree_x": 0,
+      "entree_y": 3
+    },
+    "effet": {
+      "type": "production"
+    },
+    "source_effet": "docs/plan-architecture-entreprise.md section 3 (la surface plafonne les postes et le stock ; un poste de couture posé = un artisan qui produit) ; docs/batiments-3d-groupe.md section 4.1 ; plafonds de postes, de stock et d'encadrement : fiches « Atelier (100 m²) », « Usine (800 m²) » et « Atelier ou usine : ce que ça change » de la carte vierge Kapital (10 déc. 2026), valeurs provisoires à calibrer ; grille 20 × 10 : place au sol de 800 m² ; stock ≈ 20 000 pièces et jusqu'à 25 machines : fiche de la carte vierge ; bonus de cadence 20 % : « production plus rapide » de la fiche, valeur provisoire à calibrer",
+    "modele_path": null,
+    "modele_licence": "Dessin SVG original du projet Kapital, tracé en code (apps/web/components/iso), sans fichier externe",
+    "postes_max": 25,
+    "capacite_stock_pieces": 20000,
+    "places_bureau": 3,
+    "amenagement_centimes": 2000000,
+    "bonus_cadence_ratio": 0.2
+  },
+  {
+    "id": "petit_bureau",
+    "nom": "Petit bureau",
+    "categorie": "bureau",
+    "surface_m2": 40,
+    "nb_etages": 1,
+    "zones_amenageables": [
+      "bureau",
+      "salle_reunion"
+    ],
+    "prix_achat_centimes": 8500000,
+    "loyer_mensuel_centimes": 60000,
+    "charges_mensuelles_centimes": 10000,
+    "etape_debloquee": 2,
+    "source_prix": "loyer 180 €/m²/an : milieu de la fourchette province 120 – 250 €/m²/an, docs/referentiel-couts.md section 7 (bureaux, hors grandes capitales) ; achat estimé au taux de capitalisation 7 % sur loyer annuel ; charges et aménagement : valeurs provisoires à calibrer ; prix de la « petite ville »",
+    "grille": {
+      "largeur": 8,
+      "hauteur": 4,
+      "entree_x": 0,
+      "entree_y": 2
+    },
+    "effet": {
+      "type": "bureau"
+    },
+    "source_effet": "docs/batiments-3d-groupe.md section 3.1 (bureaux, de l'étape 2 à 5) et section 4 (le module bureau sert aux postes support) ; places de bureau : valeurs provisoires à calibrer, un poste d'encadrement par place ; aucun poste de production ni stock",
+    "postes_max": 0,
+    "capacite_stock_pieces": 0,
+    "places_bureau": 4,
+    "amenagement_centimes": 300000,
+    "bonus_cadence_ratio": 0,
     "modele_path": null,
     "modele_licence": "Dessin SVG original du projet Kapital, tracé en code (apps/web/components/iso), sans fichier externe"
   },
   {
-    "id": "batiment_industriel",
-    "nom": "Bâtiment industriel",
-    "categorie": "atelier",
-    "surface_m2": 320,
-    "nb_etages": 3,
-    "zones_amenageables": ["atelier", "stockage", "bureau", "showroom"],
-    "prix_achat_centimes": 82286000,
-    "loyer_mensuel_centimes": 480000,
-    "charges_mensuelles_centimes": 224000,
-    "etape_debloquee": 2,
-    "source_prix": "docs/referentiel-couts.md section 7 — local d'activité IDF 180 €/m²/an, Arthur Loyd / SeLoger Bureaux & Commerces ; achat estimé au taux de capitalisation 7 % sur loyer annuel",
+    "id": "plateau_bureaux",
+    "nom": "Plateau de bureaux",
+    "categorie": "bureau",
+    "surface_m2": 150,
+    "nb_etages": 2,
+    "zones_amenageables": [
+      "bureau",
+      "salle_reunion"
+    ],
+    "prix_achat_centimes": 32000000,
+    "loyer_mensuel_centimes": 225000,
+    "charges_mensuelles_centimes": 35000,
+    "etape_debloquee": 3,
+    "source_prix": "loyer 180 €/m²/an : milieu de la fourchette province 120 – 250 €/m²/an, docs/referentiel-couts.md section 7 (bureaux, hors grandes capitales) ; achat estimé au taux de capitalisation 7 % sur loyer annuel ; charges et aménagement : valeurs provisoires à calibrer ; prix de la « petite ville »",
     "grille": {
-      "largeur": 10,
-      "hauteur": 5,
+      "largeur": 12,
+      "hauteur": 6,
       "entree_x": 0,
       "entree_y": 3
     },
     "effet": {
-      "type": "production"
+      "type": "bureau"
     },
-    "source_effet": "docs/plan-architecture-entreprise.md section 3 (la surface plafonne les postes et le stock ; un poste de couture posé = un artisan qui produit) ; docs/batiments-3d-groupe.md section 4.1 ; grille : valeurs par défaut de public.workshops (supabase/migrations/0019_plan_atelier.sql, 10 × 5 cases, entrée en 0,3), appliquées à tout atelier créé par signer_bail (0027) ou acheter_local (0028)",
+    "source_effet": "docs/batiments-3d-groupe.md section 3.1 (bureaux, de l'étape 2 à 5) et section 4 (le module bureau sert aux postes support) ; places de bureau : valeurs provisoires à calibrer, un poste d'encadrement par place ; aucun poste de production ni stock",
+    "postes_max": 0,
+    "capacite_stock_pieces": 0,
+    "places_bureau": 15,
+    "amenagement_centimes": 1000000,
+    "bonus_cadence_ratio": 0,
     "modele_path": null,
     "modele_licence": "Dessin SVG original du projet Kapital, tracé en code (apps/web/components/iso), sans fichier externe"
   },
@@ -80,7 +210,10 @@
     "categorie": "boutique",
     "surface_m2": 45,
     "nb_etages": 1,
-    "zones_amenageables": ["vente", "reserve"],
+    "zones_amenageables": [
+      "vente",
+      "reserve"
+    ],
     "prix_achat_centimes": 13114286,
     "loyer_mensuel_centimes": 76500,
     "charges_mensuelles_centimes": 11250,
@@ -97,9 +230,14 @@
       "passants_par_jour": 2500,
       "bonus_desirabilite_points_par_mois": 0.8
     },
-    "source_effet": "Passants par jour : valeur provisoire à calibrer, aucune source publique par emplacement ; ordre de grandeur tiré de l'Observatoire des mobilités ANCT 2023 (Mytraffic, centres-villes Action cœur de ville : environ 1 million de visites par mois, soit ≈ 33 000 par jour pour tout un centre-ville, https://agence-cohesion-territoires.gouv.fr/sites/default/files/2024-04/Observatoire%20des%20mobilit%C3%A9s%202023%20%2817%29.pdf), réparti entre les rues. Rue calme mais recherchée : peu de passants (≈ 2 500), plus d'image. Bonus de désirabilité : valeur provisoire à calibrer ; avec la décroissance de 2 % par mois (decroissance_desirabilite_mois), un bonus de b points par mois plafonne son apport à b / 0,02 points (0,8 → 40 ; 0,6 → 30 ; 0,2 → 10).",
+    "source_effet": "Passants par jour : valeur provisoire à calibrer, aucune source publique par emplacement ; ordre de grandeur tiré de l'Observatoire des mobilités ANCT 2023 (Mytraffic, centres-villes Action cœur de ville : environ 1 million de visites par mois, soit ≈ 33 000 par jour pour tout un centre-ville, https://agence-cohesion-territoires.gouv.fr/sites/default/files/2024-04/Observatoire%20des%20mobilit%C3%A9s%202023%20%2817%29.pdf), réparti entre les rues. Rue calme mais recherchée : peu de passants (≈ 2 500), plus d'image. Bonus de désirabilité : valeur provisoire à calibrer ; avec la décroissance de 2 % par mois (decroissance_desirabilite_mois), un bonus de b points par mois plafonne son apport à b / 0,02 points (0,8 → 40 ; 0,6 → 30 ; 0,2 → 10). ; stock 500 pièces par boutique : valeur provisoire à calibrer ; aménagement : paramètre boutique_travaux_amenagement_centimes_par_m2 × surface",
     "modele_path": null,
-    "modele_licence": "Dessin SVG original du projet Kapital, tracé en code (apps/web/components/iso), sans fichier externe"
+    "modele_licence": "Dessin SVG original du projet Kapital, tracé en code (apps/web/components/iso), sans fichier externe",
+    "postes_max": 0,
+    "capacite_stock_pieces": 500,
+    "places_bureau": 0,
+    "amenagement_centimes": 2250000,
+    "bonus_cadence_ratio": 0
   },
   {
     "id": "boutique_galerie_marchande",
@@ -107,7 +245,10 @@
     "categorie": "boutique",
     "surface_m2": 50,
     "nb_etages": 1,
-    "zones_amenageables": ["vente", "reserve"],
+    "zones_amenageables": [
+      "vente",
+      "reserve"
+    ],
     "prix_achat_centimes": 28571429,
     "loyer_mensuel_centimes": 166667,
     "charges_mensuelles_centimes": 41667,
@@ -124,9 +265,14 @@
       "passants_par_jour": 6000,
       "bonus_desirabilite_points_par_mois": 0.2
     },
-    "source_effet": "Passants par jour : valeur provisoire à calibrer, aucune source publique par emplacement ; ordre de grandeur tiré de l'Observatoire des mobilités ANCT 2023 (Mytraffic, centres-villes Action cœur de ville : environ 1 million de visites par mois, soit ≈ 33 000 par jour pour tout un centre-ville, https://agence-cohesion-territoires.gouv.fr/sites/default/files/2024-04/Observatoire%20des%20mobilit%C3%A9s%202023%20%2817%29.pdf), réparti entre les rues. Galerie : flux régulier (≈ 6 000), peu d'effet d'image. Bonus de désirabilité : valeur provisoire à calibrer ; avec la décroissance de 2 % par mois (decroissance_desirabilite_mois), un bonus de b points par mois plafonne son apport à b / 0,02 points (0,8 → 40 ; 0,6 → 30 ; 0,2 → 10).",
+    "source_effet": "Passants par jour : valeur provisoire à calibrer, aucune source publique par emplacement ; ordre de grandeur tiré de l'Observatoire des mobilités ANCT 2023 (Mytraffic, centres-villes Action cœur de ville : environ 1 million de visites par mois, soit ≈ 33 000 par jour pour tout un centre-ville, https://agence-cohesion-territoires.gouv.fr/sites/default/files/2024-04/Observatoire%20des%20mobilit%C3%A9s%202023%20%2817%29.pdf), réparti entre les rues. Galerie : flux régulier (≈ 6 000), peu d'effet d'image. Bonus de désirabilité : valeur provisoire à calibrer ; avec la décroissance de 2 % par mois (decroissance_desirabilite_mois), un bonus de b points par mois plafonne son apport à b / 0,02 points (0,8 → 40 ; 0,6 → 30 ; 0,2 → 10). ; stock 500 pièces par boutique : valeur provisoire à calibrer ; aménagement : paramètre boutique_travaux_amenagement_centimes_par_m2 × surface",
     "modele_path": null,
-    "modele_licence": "Dessin SVG original du projet Kapital, tracé en code (apps/web/components/iso), sans fichier externe"
+    "modele_licence": "Dessin SVG original du projet Kapital, tracé en code (apps/web/components/iso), sans fichier externe",
+    "postes_max": 0,
+    "capacite_stock_pieces": 500,
+    "places_bureau": 0,
+    "amenagement_centimes": 2500000,
+    "bonus_cadence_ratio": 0
   },
   {
     "id": "boutique_rue_commercante",
@@ -134,7 +280,10 @@
     "categorie": "boutique",
     "surface_m2": 60,
     "nb_etages": 1,
-    "zones_amenageables": ["vente", "reserve"],
+    "zones_amenageables": [
+      "vente",
+      "reserve"
+    ],
     "prix_achat_centimes": 51428571,
     "loyer_mensuel_centimes": 300000,
     "charges_mensuelles_centimes": 15000,
@@ -151,8 +300,13 @@
       "passants_par_jour": 10000,
       "bonus_desirabilite_points_par_mois": 0.6
     },
-    "source_effet": "Passants par jour : valeur provisoire à calibrer, aucune source publique par emplacement ; ordre de grandeur tiré de l'Observatoire des mobilités ANCT 2023 (Mytraffic, centres-villes Action cœur de ville : environ 1 million de visites par mois, soit ≈ 33 000 par jour pour tout un centre-ville, https://agence-cohesion-territoires.gouv.fr/sites/default/files/2024-04/Observatoire%20des%20mobilit%C3%A9s%202023%20%2817%29.pdf), réparti entre les rues. Emplacement n° 1 : le plus de passants (≈ 10 000). Bonus de désirabilité : valeur provisoire à calibrer ; avec la décroissance de 2 % par mois (decroissance_desirabilite_mois), un bonus de b points par mois plafonne son apport à b / 0,02 points (0,8 → 40 ; 0,6 → 30 ; 0,2 → 10).",
+    "source_effet": "Passants par jour : valeur provisoire à calibrer, aucune source publique par emplacement ; ordre de grandeur tiré de l'Observatoire des mobilités ANCT 2023 (Mytraffic, centres-villes Action cœur de ville : environ 1 million de visites par mois, soit ≈ 33 000 par jour pour tout un centre-ville, https://agence-cohesion-territoires.gouv.fr/sites/default/files/2024-04/Observatoire%20des%20mobilit%C3%A9s%202023%20%2817%29.pdf), réparti entre les rues. Emplacement n° 1 : le plus de passants (≈ 10 000). Bonus de désirabilité : valeur provisoire à calibrer ; avec la décroissance de 2 % par mois (decroissance_desirabilite_mois), un bonus de b points par mois plafonne son apport à b / 0,02 points (0,8 → 40 ; 0,6 → 30 ; 0,2 → 10). ; stock 500 pièces par boutique : valeur provisoire à calibrer ; aménagement : paramètre boutique_travaux_amenagement_centimes_par_m2 × surface",
     "modele_path": null,
-    "modele_licence": "Dessin SVG original du projet Kapital, tracé en code (apps/web/components/iso), sans fichier externe"
+    "modele_licence": "Dessin SVG original du projet Kapital, tracé en code (apps/web/components/iso), sans fichier externe",
+    "postes_max": 0,
+    "capacite_stock_pieces": 500,
+    "places_bureau": 0,
+    "amenagement_centimes": 3000000,
+    "bonus_cadence_ratio": 0
   }
 ]

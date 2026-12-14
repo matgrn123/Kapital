@@ -35,6 +35,41 @@ function ligne(o: Partial<LigneWorkshop> & { id: string }): LigneWorkshop {
   };
 }
 
+describe("Locaux (0051) : caution, aménagement, frais d'achat et bâtiment du catalogue", () => {
+  const vide = { valeurBrute: centimes(0), amortissementsCumules: centimes(0) };
+
+  it("un local loué garde sa caution bancaire, son aménagement et son bâtiment", () => {
+    const w = ligne({ id: "wA", batiment_id: "petit_atelier", caution_bancaire_centimes: 540_000, amenagement_centimes: 400_000 });
+    const a = atelierDepuisLigne(w, [], vide);
+    expect(a.batimentId).toBe("petit_atelier");
+    expect(a.bail).toMatchObject({ depotGarantie: 100_000, cautionBancaire: 540_000, amenagement: 400_000 });
+  });
+
+  it("un local acheté garde ses frais d'achat et son aménagement", () => {
+    const w = ligne({
+      id: "wB",
+      mode_detention: "credit",
+      batiment_id: "grande_usine",
+      prix_achat_centimes: 56_000_000,
+      apport_centimes: 11_200_000,
+      mois_achat: 4,
+      duree_amortissement_mois: 300,
+      frais_acquisition_centimes: 4_480_000,
+      amenagement_centimes: 2_000_000,
+    });
+    const a = atelierDepuisLigne(w, [], vide);
+    expect(a.batimentId).toBe("grande_usine");
+    expect(a.achat).toMatchObject({ prixAchat: 56_000_000, fraisAcquisition: 4_480_000, amenagement: 2_000_000 });
+  });
+
+  it("une ligne d'avant la migration (colonnes absentes ou nulles) : aucune caution ni aménagement, sans erreur", () => {
+    const a = atelierDepuisLigne(ligne({ id: "wC" }), [], vide);
+    expect(a.batimentId ?? null).toBeNull();
+    expect(a.bail?.cautionBancaire ?? 0).toBe(0);
+    expect(a.bail?.amenagement ?? 0).toBe(0);
+  });
+});
+
 describe("3D-7 : matériel réparti entre les locaux", () => {
   const lignes = [
     { ecriture_id: "amenagement_wA_123", compte: "2154", sens: "debit", montant_centimes: 60_000 },
