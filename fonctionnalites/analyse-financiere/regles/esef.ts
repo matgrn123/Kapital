@@ -1,5 +1,5 @@
 import type { ChiffresExercice, CleChiffre } from "./types";
-import { CLES_CHIFFRES } from "./types";
+import { CLES_CHIFFRES, CLES_COMPTES, CLES_FACULTATIVES } from "./types";
 
 // Lecteur de fichiers ESEF (xHTML avec balises iXBRL, depuis filings.xbrl.org).
 // Fonction pure : elle reçoit le texte du fichier et renvoie les chiffres en centimes.
@@ -55,13 +55,23 @@ const CONCEPTS: Record<CleChiffre, { abs?: boolean; groupes: ReadonlyArray<Reado
     abs: true,
     groupes: [["ifrs-full:DividendsPaidClassifiedAsFinancingActivities"], ["ifrs-full:DividendsPaid"]],
   },
-  nombreActions: { groupes: [["ifrs-full:NumberOfSharesOutstanding"], ["ifrs-full:NumberOfSharesIssuedAndFullyPaid"]] },
+  nombreActions: {
+    groupes: [["ifrs-full:NumberOfSharesOutstanding"], ["ifrs-full:NumberOfSharesIssuedAndFullyPaid"], ["ifrs-full:NumberOfSharesIssued"]],
+  },
+  ecartsAcquisition: { groupes: [["ifrs-full:Goodwill"]] },
+  detteCourte: {
+    groupes: [["ifrs-full:CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings"], ["ifrs-full:ShorttermBorrowings"]],
+  },
+  dettesLocatives: {
+    groupes: [["ifrs-full:CurrentLeaseLiabilities", "ifrs-full:NoncurrentLeaseLiabilities"], ["ifrs-full:LeaseLiabilities"]],
+  },
+  effectifs: { groupes: [["ifrs-full:AverageNumberOfEmployees"], ["ifrs-full:NumberOfEmployees"]] },
 };
 
-const NOMBRES_NON_MONETAIRES = new Set([
-  "ifrs-full:NumberOfSharesOutstanding",
-  "ifrs-full:NumberOfSharesIssuedAndFullyPaid",
-]);
+// Faits qui sont des comptes (pas des montants) : déduits de la table, pour rester cohérents.
+const NOMBRES_NON_MONETAIRES = new Set(
+  CLES_COMPTES.flatMap((cle) => CONCEPTS[cle].groupes.flat()),
+);
 
 export type ResultatEsef = {
   /** Du plus récent au plus ancien. */
@@ -189,6 +199,6 @@ export function lireEsef(texte: string): ResultatEsef {
   return {
     exercices,
     devise: devises.size === 1 ? [...devises][0]! : devises.size > 1 ? "plusieurs" : null,
-    manquants: CLES_CHIFFRES.filter((c) => recent[c] === undefined),
+    manquants: CLES_CHIFFRES.filter((c) => recent[c] === undefined && !CLES_FACULTATIVES.includes(c)),
   };
 }

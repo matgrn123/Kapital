@@ -12,6 +12,7 @@ const a = {
   horsBilanLitiges: [],
   objectifsDirection: [{ texte: "Marge opérationnelle visée à 40 %", page: 2 }],
   repartition: [],
+  detteEcheances: [],
 };
 
 describe("schéma de l'analyse du texte", () => {
