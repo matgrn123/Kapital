@@ -5,7 +5,8 @@ import { useMemo, useState } from "react";
 import { creerClientNavigateur } from "../../../apps/web/lib/supabase/client";
 import { evaluerGrille, LIBELLES_INDICATEURS, INDICATEURS_EN_MULTIPLE, type Critere, type IndicateurId, type Indicateurs } from "../regles/grille";
 import { calculerRatios } from "../regles/ratios";
-import { CLES_CHIFFRES, LIBELLES_CHIFFRES, type ChiffresExercice, type CleChiffre } from "../regles/types";
+import { historique, type FormatRatio, type Tendance } from "../regles/historique";
+import { CLES_CHIFFRES, CLES_COMPTES, LIBELLES_CHIFFRES, type ChiffresExercice, type CleChiffre } from "../regles/types";
 import { dcfFourchette, multiples, type HypothesesDcf } from "../regles/valorisation";
 import { analyseACompleter, type AnalyseStockee } from "../serveur/schema";
 
@@ -211,6 +212,7 @@ function ResultatTexte({ a }: { a: AnalyseStockee }) {
       {bloc("Hors bilan et litiges", a.horsBilanLitiges)}
       {bloc("Objectifs de la direction", a.objectifsDirection)}
       {bloc("Répartition géographique et par activité", a.repartition)}
+      {bloc("Dette : échéances, taux, covenants", a.detteEcheances)}
     </div>
   );
 }
@@ -230,7 +232,7 @@ function Chiffres({ d, dire, rafraichir }: Props) {
       if (!t?.trim()) continue;
       const v = decimal(t);
       if (!Number.isFinite(v)) return dire(`Nombre illisible : ${LIBELLES_CHIFFRES[cle]}`);
-      chiffres[cle] = cle === "nombreActions" ? Math.round(v) : Math.round(v * 100);
+      chiffres[cle] = CLES_COMPTES.includes(cle) ? Math.round(v) : Math.round(v * 100);
     }
     const r = await appeler("/api/analyse-financiere/chiffres-manuels", "POST", { societeId, exercice: Number(exercice), chiffres });
     dire(r.ok ? "Chiffres enregistrés." : String(r.data.error ?? "Enregistrement impossible."));
@@ -248,7 +250,7 @@ function Chiffres({ d, dire, rafraichir }: Props) {
               {CLES_CHIFFRES.map((cle) => (
                 <tr key={cle} className="border-t border-line">
                   <td className="py-1">{LIBELLES_CHIFFRES[cle]}</td>
-                  {lignes.map((l) => <td key={l.exercice} className="px-2 text-right tabular-nums">{l[cle] === undefined ? "—" : cle === "nombreActions" ? l[cle]!.toLocaleString("fr-FR") : eur(l[cle]!)}</td>)}
+                  {lignes.map((l) => <td key={l.exercice} className="px-2 text-right tabular-nums">{l[cle] === undefined ? "—" : CLES_COMPTES.includes(cle) ? l[cle]!.toLocaleString("fr-FR") : eur(l[cle]!)}</td>)}
                 </tr>
               ))}
             </tbody>
@@ -261,7 +263,7 @@ function Chiffres({ d, dire, rafraichir }: Props) {
           <input className={champ} inputMode="numeric" value={exercice} onChange={(e) => setExercice(e.target.value)} aria-label="Exercice" />
           {CLES_CHIFFRES.map((cle) => (
             <label key={cle} className="flex items-center justify-between gap-2 text-sm">
-              <span>{LIBELLES_CHIFFRES[cle]}{cle === "nombreActions" ? "" : " (€)"}</span>
+              <span>{LIBELLES_CHIFFRES[cle]}{CLES_COMPTES.includes(cle) ? "" : " (€)"}</span>
               <input className={`${champ} w-36 text-right`} inputMode="decimal" value={saisie[cle] ?? ""} onChange={(e) => setSaisie({ ...saisie, [cle]: e.target.value })} />
             </label>
           ))}
@@ -295,6 +297,39 @@ function Comparaison({ d }: { d: DonneesAnalyse }) {
         </tbody>
       </table>
       <p className="mt-2 text-xs text-muted">« — » : donnée absente ou ratio sans sens (diviseur nul ou négatif). La croissance demande l'exercice précédent.</p>
+      <div className="mt-6 space-y-6">
+        {d.societes.map((s) => <HistoriqueSociete key={s.id} nom={s.nom} exercices={chiffresDe(d, s.id)} />)}
+      </div>
+    </div>
+  );
+}
+
+const FLECHES: Record<Exclude<Tendance, null>, string> = { hausse: "↗ hausse", baisse: "↘ baisse", stable: "→ stable" };
+
+function formater(v: number | null, f: FormatRatio): string {
+  if (v === null) return "—";
+  return f === "pct" ? pct(v) : f === "mult" ? mult(v) : eur(v);
+}
+
+function HistoriqueSociete({ nom, exercices }: { nom: string; exercices: ChiffresExercice[] }) {
+  if (exercices.length < 2) return null;
+  const h = historique(exercices, 5);
+  return (
+    <div>
+      <h3 className="font-semibold">{nom} : historique sur {h.exercices.length} exercices</h3>
+      <table className="w-full text-sm">
+        <thead><tr className="text-left text-muted"><th className="py-1">Ratio</th>{h.exercices.map((e) => <th key={e} className="px-2 text-right">{e}</th>)}<th className="px-2 text-right">Sens</th></tr></thead>
+        <tbody>
+          {h.lignes.map((l) => (
+            <tr key={l.cle} className="border-t border-line tabular-nums">
+              <td className="py-1">{l.libelle}</td>
+              {l.valeurs.map((v, i) => <td key={h.exercices[i]} className="px-2 text-right">{formater(v, l.format)}</td>)}
+              <td className="px-2 text-right text-muted">{l.tendance ? FLECHES[l.tendance] : "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-1 text-xs text-muted">Chaque fichier ESEF apporte deux exercices : déposez un fichier par année pour remonter jusqu'à cinq ans. Le sens indique une évolution, pas un jugement.</p>
     </div>
   );
 }

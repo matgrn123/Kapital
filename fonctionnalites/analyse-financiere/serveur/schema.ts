@@ -17,11 +17,12 @@ export const analyseTexteSchema = z.object({
   horsBilanLitiges: z.array(affirmation),
   objectifsDirection: z.array(affirmation),
   repartition: z.array(affirmation),
+  detteEcheances: z.array(affirmation),
 });
 export type AnalyseTexte = z.infer<typeof analyseTexteSchema>;
 
 /** Rubriques ajoutées après la première version : absentes des analyses déjà enregistrées. */
-export const RUBRIQUES_AJOUTEES = ["concentration", "prix", "gouvernance", "horsBilanLitiges", "objectifsDirection", "repartition"] as const;
+export const RUBRIQUES_AJOUTEES = ["concentration", "prix", "gouvernance", "horsBilanLitiges", "objectifsDirection", "repartition", "detteEcheances"] as const;
 
 /** Analyse telle qu'elle peut être relue dans la base (anciennes analyses sans les nouvelles rubriques). */
 export type AnalyseStockee = Pick<AnalyseTexte, "modeleEconomique" | "strategie" | "risques" | "concurrents"> & Partial<AnalyseTexte>;
@@ -46,6 +47,7 @@ export function garderPagesValides(a: AnalyseTexte, pagesEnvoyees: ReadonlyArray
       horsBilanLitiges: filtre(a.horsBilanLitiges),
       objectifsDirection: filtre(a.objectifsDirection),
       repartition: filtre(a.repartition),
+      detteEcheances: filtre(a.detteEcheances),
     },
     retirees,
   };
@@ -76,6 +78,7 @@ export const corpsChiffres = z.object({
     resultatNet: entierOpt, resultatNetPartGroupe: entierOpt, totalActif: entierOpt, passifCourant: entierOpt,
     capitauxPropres: entierOpt, detteFinanciere: entierOpt, tresorerie: entierOpt, fluxOperationnel: entierOpt,
     investissements: entierOpt, dividendesVerses: entierOpt, nombreActions: entierOpt,
+    ecartsAcquisition: entierOpt, detteCourte: entierOpt, dettesLocatives: entierOpt, effectifs: entierOpt,
   }),
 });
 

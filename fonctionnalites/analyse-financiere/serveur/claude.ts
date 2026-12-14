@@ -20,6 +20,7 @@ Extrais uniquement ce que le texte dit, sans rien inventer. Ne calcule et n'esti
 - horsBilanLitiges : engagements hors bilan, garanties données, litiges et contentieux, clauses de changement de contrôle
 - objectifsDirection : objectifs annoncés par la direction (croissance, marge, investissements, politique de dividende)
 - repartition : répartition de l'activité par zone géographique et par métier
+- detteEcheances : calendrier de remboursement de la dette, part à taux fixe ou variable, covenants, lignes de crédit non utilisées
 Si une rubrique n'est pas traitée dans les extraits, renvoie une liste vide.
 Chaque élément cite la page où il se trouve (« page »). N'utilise que les pages fournies. Rédige en français, de façon concise.`;
 

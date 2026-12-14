@@ -99,3 +99,34 @@ describe("lireEsef", () => {
     expect(() => lireEsef("<html><body>rien</body></html>")).toThrow(/ESEF/);
   });
 });
+
+describe("chiffres complémentaires de l'ESEF", () => {
+  const html = `<html xmlns:ix="http://www.xbrl.org/2013/inlineXBRL"><body><ix:header><ix:resources>
+ ${ctx("D24", duree("2024-01-01", "2024-12-31"))}
+ ${ctx("I24", "<xbrli:instant>2024-12-31</xbrli:instant>")}
+ <xbrli:unit id="EUR"><xbrli:measure>iso4217:EUR</xbrli:measure></xbrli:unit></ix:resources></ix:header>
+ ${nf("ifrs-full:Revenue", "D24", "1000")}${nf("ifrs-full:ProfitLoss", "D24", "100")}${nf("ifrs-full:Assets", "I24", "2000")}
+ ${nf("ifrs-full:Goodwill", "I24", "400")}
+ ${nf("ifrs-full:CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings", "I24", "150")}
+ ${nf("ifrs-full:LongtermBorrowings", "I24", "450")}
+ ${nf("ifrs-full:CurrentLeaseLiabilities", "I24", "30")}${nf("ifrs-full:NoncurrentLeaseLiabilities", "I24", "170")}
+ <ix:nonFraction name="ifrs-full:NumberOfSharesIssued" contextRef="I24" unitRef="shares" decimals="0" scale="0">500 000 000</ix:nonFraction>
+ </body></html>`;
+  const r = lireEsef(html).exercices[0]!;
+  it("lit écarts d'acquisition, dette courte et dettes locatives (additionnées)", () => {
+    expect(r.ecartsAcquisition).toBe(400_000_000_00);
+    expect(r.detteCourte).toBe(150_000_000_00);
+    expect(r.dettesLocatives).toBe(200_000_000_00);
+    expect(r.detteFinanciere).toBe(600_000_000_00);
+  });
+  it("lit le nombre d'actions émises comme un compte, pas en centimes", () => {
+    expect(r.nombreActions).toBe(500_000_000);
+  });
+  it("ne signale pas comme manquants les chiffres facultatifs (effectifs, etc.)", () => {
+    const m = lireEsef(html).manquants;
+    expect(m).not.toContain("effectifs");
+    expect(m).not.toContain("detteCourte");
+    expect(m).toContain("resultatExploitation");
+  });
+});
+
