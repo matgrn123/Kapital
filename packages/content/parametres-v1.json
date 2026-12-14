@@ -850,5 +850,701 @@
     "unite": "points_sur_100",
     "source": "Proposition AE-9, valeur provisoire à calibrer : notoriété sur une jauge de 0 à 100 (docs/cahier-des-charges-v1.md section 6.2) ; une campagne de 1 000 € apporte ≈ 14 points (marketing_k_notoriete_publicite) et la notoriété perd 5 % par mois : 30 points demandent quelques mois de publicité régulière, une marque déjà connue au-delà de ses premiers clients",
     "date": "2026-11-25"
+  },
+  "dette_ratio_fonds_propres_seuil_surveiller": {
+    "valeur": 1,
+    "unite": "ratio",
+    "source": "Chantier A (banque, « Ma dette ») : repère usuel d'analyse financière, l'endettement financier ne devrait pas dépasser les fonds propres (ratio d'endettement, ou gearing, inférieur ou égal à 1). Au-delà, la dette est « à surveiller ». Hypothèse de jeu à valider par Mathieu",
+    "date": "2026-12-09"
+  },
+  "dette_ratio_fonds_propres_seuil_danger": {
+    "valeur": 2,
+    "unite": "ratio",
+    "source": "Chantier A : au-delà de 2 fois les fonds propres, les prêteurs portent l'essentiel du risque et refusent en général de prêter davantage sans garanties fortes ; la dette est « dangereuse ». Hypothèse de jeu à valider par Mathieu",
+    "date": "2026-12-09"
+  },
+  "dette_annees_remboursement_seuil_surveiller": {
+    "valeur": 3,
+    "unite": "annees",
+    "source": "Chantier A : capacité de remboursement (dette / résultat d'exploitation annuel). Repère bancaire courant : une dette remboursable en 3 ans de résultat est confortable. Le jeu prend le résultat d'exploitation, plus prudent que la capacité d'autofinancement. Hypothèse de jeu à valider par Mathieu",
+    "date": "2026-12-09"
+  },
+  "dette_annees_remboursement_seuil_danger": {
+    "valeur": 5,
+    "unite": "annees",
+    "source": "Chantier A : au-delà de 5 ans de résultat d'exploitation pour rembourser la dette, la capacité de remboursement est jugée insuffisante par la plupart des banques. Hypothèse de jeu à valider par Mathieu",
+    "date": "2026-12-09"
+  },
+  "dette_part_ca_remboursements_seuil_surveiller": {
+    "valeur": 0.1,
+    "unite": "ratio",
+    "source": "Chantier A : part du chiffre d'affaires annuel absorbée par les échéances des 12 prochains mois (capital + intérêts). Au-delà de 10 %, le remboursement pèse sur la marge d'une petite entreprise d'habillement. Hypothèse de jeu à valider par Mathieu",
+    "date": "2026-12-09"
+  },
+  "dette_part_ca_remboursements_seuil_danger": {
+    "valeur": 0.2,
+    "unite": "ratio",
+    "source": "Chantier A : au-delà de 20 % du chiffre d'affaires, les échéances dépassent la marge nette habituelle d'un commerce d'habillement ; le moindre recul des ventes met le remboursement en péril. Hypothèse de jeu à valider par Mathieu",
+    "date": "2026-12-09"
+  },
+  "dette_historique_min_mois": {
+    "valeur": 0.25,
+    "unite": "mois",
+    "source": "Chantier A : durée d'activité minimale (environ une semaine) avant d'annualiser le chiffre d'affaires et le résultat d'exploitation ; en dessous, les ratios d'activité sont affichés « pas encore calculables ». Hypothèse de jeu",
+    "date": "2026-12-09"
+  },
+  "note_score_base": {
+    "valeur": 50,
+    "unite": "points_sur_100",
+    "source": "fonctionnalites/banque/decisions/E-note-financements.md : score de départ, les quatre axes Banque de France (rentabilité, capacité de remboursement, solvabilité, liquidité) s'y ajoutent ; hypothèse de jeu à calibrer au banc d'essai",
+    "date": "2026-12-10"
+  },
+  "note_points_endettement_max": {
+    "valeur": 15,
+    "unite": "points_sur_100",
+    "source": "Banque de France, guide de référence de la cotation 2026, https://www.banque-france.fr/system/files/2026-09/Guide-Ref-cotation_2026.pdf (axe solvabilité : fonds propres, endettement financier) ; fonctionnalites/banque/decisions/E-note-financements.md",
+    "date": "2026-12-10"
+  },
+  "note_endettement_ratio_sain": {
+    "valeur": 1,
+    "unite": "ratio_dette_sur_fonds_propres",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; endettement neutre (effet nul) quand la dette égale les fonds propres, repère courant du ratio d'endettement (gearing) d'une PME",
+    "date": "2026-12-09"
+  },
+  "note_endettement_ratio_danger": {
+    "valeur": 3,
+    "unite": "ratio_dette_sur_fonds_propres",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; effet minimal (pleine pénalité) à partir de 3 fois les fonds propres",
+    "date": "2026-12-09"
+  },
+  "note_points_rentabilite_max": {
+    "valeur": 15,
+    "unite": "points_sur_100",
+    "source": "Banque de France, guide de référence de la cotation 2026, https://www.banque-france.fr/system/files/2026-09/Guide-Ref-cotation_2026.pdf (axe capacité bénéficiaire : EBE, résultat) ; fonctionnalites/banque/decisions/E-note-financements.md",
+    "date": "2026-12-10"
+  },
+  "note_rentabilite_marge_pleine": {
+    "valeur": 0.15,
+    "unite": "ratio",
+    "source": "EBE / chiffre d'affaires donnant tous les points de rentabilité (−tous les points au même niveau de perte), hypothèse de jeu ; fonctionnalites/banque/decisions/E-note-financements.md",
+    "date": "2026-12-10"
+  },
+  "note_points_sans_chiffre_affaires": {
+    "valeur": 10,
+    "unite": "points_sur_100",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; pénalité quand l'entreprise n'a encore rien vendu sur 12 mois (pas de rentabilité mesurable)",
+    "date": "2026-12-09"
+  },
+  "note_points_par_mois_decouvert": {
+    "valeur": 8,
+    "unite": "points_sur_100",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; pénalité par mois de découvert consécutif (companies.mois_decouvert_consecutifs)",
+    "date": "2026-12-09"
+  },
+  "note_points_decouvert_max": {
+    "valeur": 24,
+    "unite": "points_sur_100",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; plafond de la pénalité de découvert (3 mois)",
+    "date": "2026-12-09"
+  },
+  "note_points_par_incident": {
+    "valeur": 12,
+    "unite": "points_sur_100",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; pénalité par incident de paiement d'une échéance (compté par le chantier B)",
+    "date": "2026-12-09"
+  },
+  "note_points_incidents_max": {
+    "valeur": 36,
+    "unite": "points_sur_100",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; plafond de la pénalité d'incidents (3 incidents)",
+    "date": "2026-12-09"
+  },
+  "note_seuil_a": {
+    "valeur": 80,
+    "unite": "points_sur_100",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; score minimal de la note A",
+    "date": "2026-12-09"
+  },
+  "note_seuil_b": {
+    "valeur": 65,
+    "unite": "points_sur_100",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; score minimal de la note B",
+    "date": "2026-12-09"
+  },
+  "note_seuil_c": {
+    "valeur": 50,
+    "unite": "points_sur_100",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; score minimal de la note C",
+    "date": "2026-12-09"
+  },
+  "note_seuil_d": {
+    "valeur": 35,
+    "unite": "points_sur_100",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; score minimal de la note D (en dessous : E)",
+    "date": "2026-12-09"
+  },
+  "offre_majoration_in_fine": {
+    "valeur": 0.005,
+    "unite": "ratio_annuel",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; un prêt in fine coûte plus cher qu'un amortissable : le prêteur reste exposé sur tout le capital jusqu'au terme",
+    "date": "2026-12-09"
+  },
+  "offre_frais_part_max": {
+    "valeur": 0.1,
+    "unite": "ratio_du_montant",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu ; les frais de dossier ne dépassent jamais 10 % du montant prêté, pour qu'un petit prêt reste utile malgré le minimum de frais du prêteur",
+    "date": "2026-12-09"
+  },
+  "offre_validite_heures": {
+    "valeur": 72,
+    "unite": "heures_reelles",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; une demande déposée (et ses offres) reste valable 3 jours, comme une offre de crédit qu'il faut accepter dans un délai donné",
+    "date": "2026-12-09"
+  },
+  "offre_negociation_effet_par_lettre": {
+    "valeur": 0.1,
+    "unite": "probabilite_par_lettre",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; chaque lettre au-dessus de C ajoute 10 points de chance de réussir une négociation, chaque lettre en dessous en retire 10",
+    "date": "2026-12-09"
+  },
+  "offre_negociation_facteur_suretes": {
+    "valeur": 0.7,
+    "unite": "ratio",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; obtenir moins de garanties est plus difficile qu'obtenir un meilleur taux : chances multipliées par 0,7",
+    "date": "2026-12-09"
+  },
+  "offre_negociation_proba_min": {
+    "valeur": 0.05,
+    "unite": "probabilite",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; une négociation a toujours au moins 5 % de chances",
+    "date": "2026-12-09"
+  },
+  "offre_negociation_proba_max": {
+    "valeur": 0.9,
+    "unite": "probabilite",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; une négociation n'est jamais gagnée d'avance : au plus 90 % de chances",
+    "date": "2026-12-09"
+  },
+  "preteur_relation_bonus_par_echeance": {
+    "valeur": 0.0002,
+    "unite": "ratio_annuel_par_echeance",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; chaque échéance payée à l'heure chez un prêteur baisse ses taux suivants de 0,02 point",
+    "date": "2026-12-09"
+  },
+  "preteur_relation_bonus_max": {
+    "valeur": 0.003,
+    "unite": "ratio_annuel",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; bonus de fidélité plafonné à 0,3 point",
+    "date": "2026-12-09"
+  },
+  "preteur_relation_malus_par_incident": {
+    "valeur": 0.002,
+    "unite": "ratio_annuel_par_incident",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; chaque incident de paiement chez un prêteur augmente ses taux suivants de 0,2 point",
+    "date": "2026-12-09"
+  },
+  "preteur_relation_malus_max": {
+    "valeur": 0.01,
+    "unite": "ratio_annuel",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; malus de relation plafonné à 1 point",
+    "date": "2026-12-09"
+  },
+  "preteur_relation_echeances_fidele": {
+    "valeur": 12,
+    "unite": "echeances",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; client fidèle après 12 échéances payées sans incident (un an de remboursements)",
+    "date": "2026-12-09"
+  },
+  "preteur_relation_bonus_negociation_fidele": {
+    "valeur": 0.15,
+    "unite": "probabilite",
+    "source": "Banque, chantier C (fonctionnalites/banque/decisions/C-offres.md) : hypothèse de jeu, à calibrer au banc d'essai ; un client fidèle a 15 points de chance en plus de réussir une négociation",
+    "date": "2026-12-09"
+  },
+  "surete_caution_quotite": {
+    "valeur": 0.5,
+    "unite": "ratio",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : part du prêt garantie par la caution du dirigeant ; les banques limitent souvent la caution à la moitié du prêt pour une petite entreprise",
+    "date": "2026-12-09"
+  },
+  "surete_caution_capacite_dirigeant_centimes": {
+    "valeur": 5000000,
+    "unite": "centimes",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : revenus et patrimoine présumés du dirigeant fictif (50 000 €). La caution est bornée à ce montant : C. civ. art. 2300 (ordonnance n° 2021-1192), le cautionnement d'une personne physique envers un créancier professionnel manifestement disproportionné à ses revenus et à son patrimoine est réduit au montant à hauteur duquel elle pouvait s'engager",
+    "date": "2026-12-09"
+  },
+  "surete_gage_stocks_ratio_couverture": {
+    "valeur": 0.5,
+    "unite": "ratio",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : un prêteur ne retient qu'une partie de la valeur comptable d'un stock, qui se vend mal en cas de défaut",
+    "date": "2026-12-09"
+  },
+  "surete_nantissement_ratio_couverture": {
+    "valeur": 0.7,
+    "unite": "ratio",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : part de la valeur nette du matériel déjà possédé prise en garantie par un gage ou un nantissement du fonds",
+    "date": "2026-12-09"
+  },
+  "surete_seuil_montant_suretes_reelles_centimes": {
+    "valeur": 1500000,
+    "unite": "centimes",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : en dessous de 15 000 €, une banque ne demande pas de sûreté réelle à une entreprise bien notée (A ou B), le coût d'acte serait disproportionné",
+    "date": "2026-12-09"
+  },
+  "surete_hypotheque_frais_ratio": {
+    "valeur": 0.01,
+    "unite": "ratio_du_montant_couvert",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : frais d'acte notarié et de publicité foncière d'une hypothèque, de l'ordre de 1 à 2 % du montant garanti",
+    "date": "2026-12-09"
+  },
+  "surete_nantissement_frais_centimes": {
+    "valeur": 25000,
+    "unite": "centimes",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : frais d'inscription d'un nantissement de fonds de commerce au greffe ou d'un gage au registre des sûretés mobilières, quelques centaines d'euros",
+    "date": "2026-12-09"
+  },
+  "surete_garantie_publique_quotite": {
+    "valeur": 0.5,
+    "unite": "ratio",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : quotité garantie par le fonds public fictif ; Bpifrance garantit en général 40 à 70 % du prêt selon le projet (https://www.bpifrance.fr/catalogue-offres/garantie-des-prets-bancaires)",
+    "date": "2026-12-09"
+  },
+  "surete_garantie_publique_commission_annuelle": {
+    "valeur": 0.008,
+    "unite": "ratio_annuel_du_montant_garanti",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : commission annuelle sur l'encours garanti, de l'ordre de 0,6 à 1,5 % chez Bpifrance ; payée en une fois à la signature dans le jeu, sur l'encours moyen d'un prêt amortissable",
+    "date": "2026-12-09"
+  },
+  "surete_decote_vente_forcee_stocks": {
+    "valeur": 0.4,
+    "unite": "ratio",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : un stock réalisé en urgence (vente publique, C. com. art. L521-3 ; attribution, C. civ. art. 2347 et 2348) perd une large part de sa valeur comptable",
+    "date": "2026-12-09"
+  },
+  "surete_decote_vente_forcee_materiel": {
+    "valeur": 0.5,
+    "unite": "ratio",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : décote d'un matériel d'occasion vendu en réalisation d'un gage ou d'un nantissement",
+    "date": "2026-12-09"
+  },
+  "surete_decote_vente_forcee_local": {
+    "valeur": 0.25,
+    "unite": "ratio",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : décote d'un local vendu par saisie immobilière (C. proc. civ. exéc. art. L311-1 et s.) par rapport à sa valeur nette comptable",
+    "date": "2026-12-09"
+  },
+  "surete_loyer_apres_cession_local_ratio_mensuel": {
+    "valeur": 0.0065,
+    "unite": "ratio_mensuel_du_prix_de_vente",
+    "source": "Simplification de jeu (fonctionnalites/banque/decisions/D-besoin-garanties.md) : le local saisi est vendu occupé et l'acquéreur te le loue ; loyer mensuel ≈ 7,8 % par an du prix de vente, rendement courant d'un local d'activité",
+    "date": "2026-12-09"
+  },
+  "surete_loyer_apres_cession_materiel_ratio_mensuel": {
+    "valeur": 0.025,
+    "unite": "ratio_mensuel_du_prix_de_vente",
+    "source": "Simplification de jeu (fonctionnalites/banque/decisions/D-besoin-garanties.md) : le matériel saisi est racheté par un loueur qui te le loue (cession-bail) ; loyer mensuel ≈ 2,5 % du prix, ordre de grandeur d'une location financière sur 4 ans",
+    "date": "2026-12-09"
+  },
+  "covenant_seuil_montant_centimes": {
+    "valeur": 2000000,
+    "unite": "centimes",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : à partir de 20 000 € empruntés, le prêteur ajoute des engagements financiers (covenants) au contrat",
+    "date": "2026-12-09"
+  },
+  "covenant_banque_dette_sur_ebe_max": {
+    "valeur": 3.5,
+    "unite": "ratio_dette_sur_ebe_annuel",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : seuil courant du ratio dette financière / EBE dans les crédits bancaires aux PME (3 à 3,5)",
+    "date": "2026-12-09"
+  },
+  "covenant_fonds_dette_sur_ebe_max": {
+    "valeur": 5,
+    "unite": "ratio_dette_sur_ebe_annuel",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : un fonds de dette accepte un levier plus élevé qu'une banque (4 à 6 fois l'EBE)",
+    "date": "2026-12-09"
+  },
+  "covenant_banque_dette_sur_fonds_propres_max": {
+    "valeur": 2,
+    "unite": "ratio_dette_sur_fonds_propres",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : ratio d'endettement (gearing) maximal courant pour une petite entreprise (1 à 2)",
+    "date": "2026-12-09"
+  },
+  "covenant_fonds_dette_sur_fonds_propres_max": {
+    "valeur": 3,
+    "unite": "ratio_dette_sur_fonds_propres",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : endettement toléré par un fonds de dette",
+    "date": "2026-12-09"
+  },
+  "covenant_tresorerie_min_ratio_montant": {
+    "valeur": 0.1,
+    "unite": "ratio_du_montant_emprunte",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : trésorerie minimale à garder en banque, 10 % du montant emprunté",
+    "date": "2026-12-09"
+  },
+  "covenant_duree_min_mois_dette_sur_ebe": {
+    "valeur": 24,
+    "unite": "mois",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : le ratio dette / EBE n'est demandé que pour un prêt de deux ans ou plus",
+    "date": "2026-12-09"
+  },
+  "covenant_marge_alerte": {
+    "valeur": 0.15,
+    "unite": "ratio_du_seuil",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : à moins de 15 % du seuil, le covenant est « à surveiller »",
+    "date": "2026-12-09"
+  },
+  "covenant_manquements_avant_exigibilite": {
+    "valeur": 2,
+    "unite": "mois_consecutifs",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : premier mois de manquement = avertissement et délai pour régulariser ; au deuxième mois consécutif, la clause d'exigibilité anticipée du contrat (valable : C. civ. art. 1103) permet au prêteur de prononcer la déchéance du terme, après une mise en demeure restée sans effet (Cass. 1re civ., 22 juin 2017, n° 16-18.418) : l'avertissement du premier mois en tient lieu",
+    "date": "2026-12-09"
+  },
+  "covenant_mois_ebe": {
+    "valeur": 12,
+    "unite": "mois",
+    "source": "Valeur de jeu (fonctionnalites/banque/decisions/D-besoin-garanties.md) : l'EBE est mesuré sur les 12 derniers mois clos (ramené à l'année s'il y en a moins)",
+    "date": "2026-12-09"
+  },
+  "besoin_coussin_mois_decaissements": {
+    "valeur": 1,
+    "unite": "mois_de_decaissements",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : coussin de sécurité = un mois de dépenses courantes, règle de prudence usuelle des conseillers aux petites entreprises",
+    "date": "2026-12-09"
+  },
+  "besoin_coussin_minimum_centimes": {
+    "valeur": 200000,
+    "unite": "centimes",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : coussin minimal de 2 000 € quand l'historique est trop court pour mesurer les dépenses",
+    "date": "2026-12-09"
+  },
+  "besoin_horizon_plan_mois": {
+    "valeur": 12,
+    "unite": "mois",
+    "source": "Plan de financement sur 12 mois (fonctionnalites/banque/decisions/D-besoin-garanties.md), horizon usuel d'un plan de trésorerie (https://bpifrance-creation.fr/encyclopedie/previsions-financieres)",
+    "date": "2026-12-09"
+  },
+  "besoin_horizon_alerte_mois": {
+    "valeur": 3,
+    "unite": "mois",
+    "source": "Alerte de trésorerie à 3 mois (fonctionnalites/banque/decisions/D-besoin-garanties.md ; fonctionnalites/banque/CONCEPTION.md)",
+    "date": "2026-12-09"
+  },
+  "besoin_mois_historique": {
+    "valeur": 3,
+    "unite": "mois",
+    "source": "Valeur de jeu (fonctionnalites/banque/decisions/D-besoin-garanties.md) : le rythme des encaissements et décaissements courants est la moyenne des 3 derniers mois clos",
+    "date": "2026-12-09"
+  },
+  "besoin_arrondi_centimes": {
+    "valeur": 100000,
+    "unite": "centimes",
+    "source": "Valeur de jeu (fonctionnalites/banque/decisions/D-besoin-garanties.md) : le montant conseillé est arrondi au millier d'euros supérieur",
+    "date": "2026-12-09"
+  },
+  "besoin_duree_conseillee_mois_materiel": {
+    "valeur": 48,
+    "unite": "mois",
+    "source": "Valeur de jeu (fonctionnalites/banque/decisions/D-besoin-garanties.md) : financer le matériel sur sa durée d'usage (amortissement de 3 à 7 ans)",
+    "date": "2026-12-09"
+  },
+  "besoin_duree_conseillee_mois_boutique": {
+    "valeur": 60,
+    "unite": "mois",
+    "source": "Valeur de jeu (fonctionnalites/banque/decisions/D-besoin-garanties.md) : agencements d'une boutique amortis sur 5 à 10 ans",
+    "date": "2026-12-09"
+  },
+  "besoin_duree_conseillee_mois_local": {
+    "valeur": 180,
+    "unite": "mois",
+    "source": "Valeur de jeu (fonctionnalites/banque/decisions/D-besoin-garanties.md) : un local se finance sur 15 ans (CONCEPTION.md : financer le long terme avec du long terme)",
+    "date": "2026-12-09"
+  },
+  "besoin_duree_conseillee_mois_tresorerie": {
+    "valeur": 12,
+    "unite": "mois",
+    "source": "Valeur de jeu (fonctionnalites/banque/decisions/D-besoin-garanties.md) : un besoin de trésorerie se finance court, au plus près de la durée du trou",
+    "date": "2026-12-09"
+  },
+  "besoin_bfr_mois_ventes_surveiller": {
+    "valeur": 2,
+    "unite": "mois_de_chiffre_affaires",
+    "source": "Valeur de jeu à calibrer (fonctionnalites/banque/decisions/D-besoin-garanties.md) : au-delà de 2 mois de ventes immobilisés dans le cycle (stocks + créances − fournisseurs), le BFR est « à surveiller »",
+    "date": "2026-12-09"
+  },
+  "pret_anticipe_indemnite_taux": {
+    "valeur": 0.03,
+    "unite": "ratio_du_capital_rembourse",
+    "source": "Code de la consommation, art. R313-25 (indemnité de remboursement anticipé plafonnée à 3 % du capital restant dû pour un crédit immobilier aux particuliers) ; pour un prêt professionnel l'indemnité est contractuelle et libre : on reprend ce plafond usuel comme taux du contrat (chantier B banque)",
+    "date": "2026-12-09"
+  },
+  "pret_anticipe_indemnite_plafond_mois_interets": {
+    "valeur": 6,
+    "unite": "mois_d_interets",
+    "source": "Code de la consommation, art. R313-25 (indemnité plafonnée à six mois d'intérêts sur le capital remboursé, au taux du prêt), repris comme clause du contrat de prêt professionnel (chantier B banque)",
+    "date": "2026-12-09"
+  },
+  "pret_anticipe_part_min_capital_initial": {
+    "valeur": 0.1,
+    "unite": "ratio_du_capital_initial",
+    "source": "Code de la consommation, art. L313-47 (le contrat peut interdire un remboursement partiel inférieur à 10 % du montant initial du prêt, sauf s'il s'agit du solde), repris comme clause du contrat (chantier B banque)",
+    "date": "2026-12-09"
+  },
+  "pret_report_frais_centimes": {
+    "valeur": 5000,
+    "unite": "centimes",
+    "source": "Hypothèse de jeu (chantier B banque) : frais d'avenant pour reporter une échéance ; les barèmes bancaires publics affichent des frais de modification de prêt de l'ordre de 100 à 300 €, ramenés à l'échelle d'une jeune entreprise du jeu (capital de 20 000 €)",
+    "date": "2026-12-09"
+  },
+  "pret_report_max_par_pret": {
+    "valeur": 2,
+    "unite": "reports",
+    "source": "Hypothèse de jeu (chantier B banque) : les contrats prévoient souvent une ou deux pauses de mensualité sur la vie du prêt ; au-delà, la banque renégocie tout le prêt",
+    "date": "2026-12-09"
+  },
+  "pret_report_echeances_passees_min": {
+    "valeur": 3,
+    "unite": "echeances",
+    "source": "Hypothèse de jeu (chantier B banque) : la banque accorde un report à un emprunteur qui a déjà honoré ses premières échéances (période d'observation de quelques mois)",
+    "date": "2026-12-09"
+  },
+  "pret_report_incidents_max": {
+    "valeur": 1,
+    "unite": "impayes_en_cours",
+    "source": "Hypothèse de jeu (chantier B banque) : au-delà d'un impayé en cours (mise en demeure), le prêteur ne négocie plus de délai",
+    "date": "2026-12-09"
+  },
+  "pret_report_score_note_min": {
+    "valeur": 40,
+    "unite": "points_sur_100",
+    "source": "Hypothèse de jeu (chantier B banque) : score minimal de la note de risque (chantier C, de 0 à 100) pour obtenir un report ; ignoré tant que la note n'est pas fournie",
+    "date": "2026-12-09"
+  },
+  "pret_incident_decouvert_autorise_centimes": {
+    "valeur": 500000,
+    "unite": "centimes",
+    "source": "Hypothèse de jeu (chantier B banque) : découvert autorisé jusqu'auquel la banque paie encore les échéances ; ordre de grandeur d'une facilité de caisse, un quart du capital de départ (20 000 €)",
+    "date": "2026-12-09"
+  },
+  "pret_incident_penalite_taux": {
+    "valeur": 0.07,
+    "unite": "ratio_de_l_echeance_impayee",
+    "source": "Hypothèse de jeu (chantier B banque) : indemnité de retard sur l'échéance impayée ; repère : l'indemnité due en cas de défaillance d'un crédit aux particuliers est plafonnée à 8 % (Code de la consommation, art. D312-16)",
+    "date": "2026-12-09"
+  },
+  "pret_incident_nombre_avant_decheance": {
+    "valeur": 3,
+    "unite": "impayes",
+    "source": "Hypothèse de jeu (chantier B banque) : clause d'exigibilité anticipée ; le prêteur prononce la déchéance du terme après des impayés répétés (Code civil, art. 1305-4 et 1305-5 sur la déchéance du terme)",
+    "date": "2026-12-09"
+  },
+  "pret_incident_echeances_pour_effacer": {
+    "valeur": 6,
+    "unite": "echeances",
+    "source": "Hypothèse de jeu (chantier B banque) : six échéances payées à l'heure d'affilée effacent un impayé, pour que la régularisation se voie dans le jeu",
+    "date": "2026-12-09"
+  },
+  "pret_incident_indemnite_decheance_taux": {
+    "valeur": 0.07,
+    "unite": "ratio_du_capital_restant",
+    "source": "Hypothèse de jeu (chantier B banque) : indemnité d'exigibilité anticipée de 7 % du capital restant dû, clause courante des contrats ; repère : plafond de 8 % pour les crédits aux particuliers (Code de la consommation, art. D312-16)",
+    "date": "2026-12-09"
+  },
+  "pret_in_fine_autorise_tresorerie": {
+    "valeur": 1,
+    "unite": "booleen_0_1",
+    "source": "Pratique bancaire, fonctionnalites/banque/decisions/E-note-financements.md : crédit de stock : remboursable en une fois quand le stock est vendu",
+    "date": "2026-12-10"
+  },
+  "pret_in_fine_autorise_equipement": {
+    "valeur": 0,
+    "unite": "booleen_0_1",
+    "source": "Pratique bancaire, fonctionnalites/banque/decisions/E-note-financements.md : prêt d'équipement : toujours amortissable, la machine s'use pendant le prêt",
+    "date": "2026-12-10"
+  },
+  "pret_in_fine_autorise_immobilier": {
+    "valeur": 1,
+    "unite": "booleen_0_1",
+    "source": "Pratique bancaire, fonctionnalites/banque/decisions/E-note-financements.md : prêt immobilier : l'in fine s'y pratique (le local garde sa valeur)",
+    "date": "2026-12-10"
+  },
+  "note_defaut_a": {
+    "valeur": 0.0005,
+    "unite": "ratio_annuel",
+    "source": "Banque de France, évaluation des performances de la cotation 2026, taux de défaillance à 1 an observés en 2025, https://www.banque-france.fr/system/files/2026-11/2026_FR_Eval_performances_cotation.pdf ; note A = moyenne des cotes 1+ à 2- (0,01 à 0,12 %)",
+    "date": "2026-12-10"
+  },
+  "note_defaut_b": {
+    "valeur": 0.0023,
+    "unite": "ratio_annuel",
+    "source": "Banque de France, évaluation des performances de la cotation 2026, taux de défaillance à 1 an observés en 2025, https://www.banque-france.fr/system/files/2026-11/2026_FR_Eval_performances_cotation.pdf ; note B = moyenne des cotes 3+ à 3- (0,18 à 0,28 %)",
+    "date": "2026-12-10"
+  },
+  "note_defaut_c": {
+    "valeur": 0.011,
+    "unite": "ratio_annuel",
+    "source": "Banque de France, évaluation des performances de la cotation 2026, taux de défaillance à 1 an observés en 2025, https://www.banque-france.fr/system/files/2026-11/2026_FR_Eval_performances_cotation.pdf ; note C = moyenne des cotes 4+ à 4- (0,40 à 1,72 %)",
+    "date": "2026-12-10"
+  },
+  "note_defaut_d": {
+    "valeur": 0.038,
+    "unite": "ratio_annuel",
+    "source": "Banque de France, évaluation des performances de la cotation 2026, taux de défaillance à 1 an observés en 2025, https://www.banque-france.fr/system/files/2026-11/2026_FR_Eval_performances_cotation.pdf ; note D = moyenne des cotes 5+ à 5- (3,03 à 4,75 %)",
+    "date": "2026-12-10"
+  },
+  "note_defaut_e": {
+    "valeur": 0.088,
+    "unite": "ratio_annuel",
+    "source": "Banque de France, évaluation des performances de la cotation 2026, taux de défaillance à 1 an observés en 2025, https://www.banque-france.fr/system/files/2026-11/2026_FR_Eval_performances_cotation.pdf ; note E = moyenne des cotes 6+ à 6- (4,99 à 13,60 %)",
+    "date": "2026-12-10"
+  },
+  "note_perte_sans_garantie": {
+    "valeur": 0.45,
+    "unite": "ratio_du_capital_restant",
+    "source": "Perte en cas de défaut d'un prêt sans garantie : valeur de référence de la méthode de notation interne « fondation » de Bâle (environ 40 à 45 % selon la version), ordre de grandeur ; fonctionnalites/banque/decisions/E-note-financements.md",
+    "date": "2026-12-10"
+  },
+  "surete_recuperation_caution_dirigeant": {
+    "valeur": 0.5,
+    "unite": "ratio_du_montant_couvert",
+    "source": "Valeur de jeu : la caution est bornée par les moyens du dirigeant (C. civ. art. 2300) et souvent payée en partie ; fonctionnalites/banque/decisions/E-note-financements.md",
+    "date": "2026-12-10"
+  },
+  "surete_recuperation_garantie_publique": {
+    "valeur": 1,
+    "unite": "ratio_du_montant_couvert",
+    "source": "Le garant public verse sa quotité de la perte finale à la banque (fonctionnalites/banque/decisions/D-besoin-garanties.md) ; fonctionnalites/banque/decisions/E-note-financements.md",
+    "date": "2026-12-10"
+  },
+  "note_points_capacite_max": {
+    "valeur": 20,
+    "unite": "points_sur_100",
+    "source": "Banque de France, guide de référence de la cotation 2026, https://www.banque-france.fr/system/files/2026-09/Guide-Ref-cotation_2026.pdf (axe autonomie financière : CAF, dettes financières) ; fonctionnalites/banque/decisions/E-note-financements.md",
+    "date": "2026-12-10"
+  },
+  "note_capacite_annees_saine": {
+    "valeur": 2,
+    "unite": "annees_de_caf",
+    "source": "Dette / CAF en dessous de laquelle l'axe capacité donne tous ses points ; seuils d'usage : dette / CAF bonne sous 3 ans, risquée au-delà de 10 (https://www.lecoindesentrepreneurs.fr/criteres-banques-accord-financement-pret-professionnel/), resserrés pour une petite entreprise ; fonctionnalites/banque/decisions/E-note-financements.md",
+    "date": "2026-12-10"
+  },
+  "note_capacite_annees_neutre": {
+    "valeur": 4,
+    "unite": "annees_de_caf",
+    "source": "Dette / CAF pour laquelle l'axe capacité est neutre ; seuils d'usage : dette / CAF bonne sous 3 ans, risquée au-delà de 10 (https://www.lecoindesentrepreneurs.fr/criteres-banques-accord-financement-pret-professionnel/), resserrés pour une petite entreprise ; fonctionnalites/banque/decisions/E-note-financements.md",
+    "date": "2026-12-10"
+  },
+  "note_capacite_annees_danger": {
+    "valeur": 7,
+    "unite": "annees_de_caf",
+    "source": "Dette / CAF à partir de laquelle l'axe capacité retire tous ses points ; seuils d'usage : dette / CAF bonne sous 3 ans, risquée au-delà de 10 (https://www.lecoindesentrepreneurs.fr/criteres-banques-accord-financement-pret-professionnel/), resserrés pour une petite entreprise ; fonctionnalites/banque/decisions/E-note-financements.md",
+    "date": "2026-12-10"
+  },
+  "note_points_liquidite_max": {
+    "valeur": 10,
+    "unite": "points_sur_100",
+    "source": "Banque de France, guide de référence de la cotation 2026, https://www.banque-france.fr/system/files/2026-09/Guide-Ref-cotation_2026.pdf (axe liquidité : trésorerie, actifs et dettes à moins d'un an) ; fonctionnalites/banque/decisions/E-note-financements.md",
+    "date": "2026-12-10"
+  },
+  "note_liquidite_mois_neutre": {
+    "valeur": 1,
+    "unite": "mois_de_charges",
+    "source": "Trésorerie (en mois de charges courantes) pour laquelle l'axe liquidité est neutre ; même coussin qu'« Mon besoin » (besoin_coussin_mois_decaissements) ; fonctionnalites/banque/decisions/E-note-financements.md",
+    "date": "2026-12-10"
+  },
+  "note_liquidite_mois_pleine": {
+    "valeur": 3,
+    "unite": "mois_de_charges",
+    "source": "Trésorerie (en mois de charges courantes) qui donne tous les points de liquidité, hypothèse de jeu ; fonctionnalites/banque/decisions/E-note-financements.md",
+    "date": "2026-12-10"
+  },
+  "note_verrou_mois_provisoire": {
+    "valeur": 6,
+    "unite": "mois_clos",
+    "source": "Banque de France, guide de référence de la cotation 2026, https://www.banque-france.fr/system/files/2026-09/Guide-Ref-cotation_2026.pdf (cote 0 : pas de documentation comptable exploitable) ; en dessous de ce nombre de mois clos, la note est provisoire ; fonctionnalites/banque/decisions/E-note-financements.md",
+    "date": "2026-12-10"
+  },
+  "note_verrou_lettre_provisoire": {
+    "valeur": 2,
+    "unite": "rang_lettre",
+    "source": "Meilleure lettre d'une note provisoire : C ; rang de la lettre (0 = A, 1 = B, 2 = C, 3 = D, 4 = E) ; fonctionnalites/banque/decisions/E-note-financements.md",
+    "date": "2026-12-10"
+  },
+  "note_verrou_mois_jeune": {
+    "valeur": 12,
+    "unite": "mois_clos",
+    "source": "Un premier exercice complet avant la note B ; fonctionnalites/banque/decisions/E-note-financements.md",
+    "date": "2026-12-10"
+  },
+  "note_verrou_lettre_jeune": {
+    "valeur": 1,
+    "unite": "rang_lettre",
+    "source": "Meilleure lettre avant 12 mois clos : B ; rang de la lettre (0 = A, 1 = B, 2 = C, 3 = D, 4 = E) ; fonctionnalites/banque/decisions/E-note-financements.md",
+    "date": "2026-12-10"
+  },
+  "note_verrou_lettre_demi_capital": {
+    "valeur": 2,
+    "unite": "rang_lettre",
+    "source": "Banque de France, guide de référence de la cotation 2026, https://www.banque-france.fr/system/files/2026-09/Guide-Ref-cotation_2026.pdf : fonds propres sous la moitié du capital = cote 4- au mieux (et C. com. art. L223-42, L225-248) ; lettre C ; rang de la lettre (0 = A, 1 = B, 2 = C, 3 = D, 4 = E)",
+    "date": "2026-12-10"
+  },
+  "note_verrou_lettre_caf_negative": {
+    "valeur": 3,
+    "unite": "rang_lettre",
+    "source": "Banque de France, guide de référence de la cotation 2026, https://www.banque-france.fr/system/files/2026-09/Guide-Ref-cotation_2026.pdf : CAF négative = cote 5 au mieux ; lettre D ; rang de la lettre (0 = A, 1 = B, 2 = C, 3 = D, 4 = E)",
+    "date": "2026-12-10"
+  },
+  "note_verrou_lettre_fonds_propres_negatifs": {
+    "valeur": 3,
+    "unite": "rang_lettre",
+    "source": "Banque de France, guide de référence de la cotation 2026, https://www.banque-france.fr/system/files/2026-09/Guide-Ref-cotation_2026.pdf : fonds propres négatifs = cote 6- au mieux ; lettre D (hypothèse de jeu, plus douce que la cotation) ; rang de la lettre (0 = A, 1 = B, 2 = C, 3 = D, 4 = E)",
+    "date": "2026-12-10"
+  },
+  "note_verrou_lettre_incident": {
+    "valeur": 3,
+    "unite": "rang_lettre",
+    "source": "Banque de France, guide de référence de la cotation 2026, https://www.banque-france.fr/system/files/2026-09/Guide-Ref-cotation_2026.pdf : un incident de paiement « incapacité de payer » = cote 7 ; lettre D pour un impayé en cours (plus doux, décision du 2026-12-10) ; rang de la lettre (0 = A, 1 = B, 2 = C, 3 = D, 4 = E)",
+    "date": "2026-12-10"
+  },
+  "note_verrou_incidents_multiples": {
+    "valeur": 2,
+    "unite": "impayes",
+    "source": "Nombre d'impayés en cours à partir duquel la note tombe en E ; fonctionnalites/banque/decisions/E-note-financements.md",
+    "date": "2026-12-10"
+  },
+  "note_verrou_lettre_incidents_multiples": {
+    "valeur": 4,
+    "unite": "rang_lettre",
+    "source": "Banque de France, guide de référence de la cotation 2026, https://www.banque-france.fr/system/files/2026-09/Guide-Ref-cotation_2026.pdf : cote 7 et au-delà ; lettre E ; rang de la lettre (0 = A, 1 = B, 2 = C, 3 = D, 4 = E)",
+    "date": "2026-12-10"
+  },
+  "offre_marge_estr_tresorerie": {
+    "valeur": 0.014,
+    "unite": "ratio_annuel",
+    "source": "Banque de France, taux des crédits nouveaux aux entreprises (juillet 2026 : trésorerie 3,90 %, équipement 3,79 %, immobilier 3,60 %), https://www.banque-france.fr/fr/statistiques/credit/financement-des-entreprises-2026-09 ; €STR 2,44 % : un crédit de stock noté B paie ≈ 3,9 % (fonctionnalites/banque/decisions/E-note-financements.md) ; s'applique aux offres des prêteurs (onglet Emprunter), pas à l'ancien prêt AE-4 utilisé par l'achat de local",
+    "date": "2026-12-10"
+  },
+  "offre_marge_estr_equipement": {
+    "valeur": 0.012,
+    "unite": "ratio_annuel",
+    "source": "Banque de France, taux des crédits nouveaux aux entreprises (juillet 2026 : trésorerie 3,90 %, équipement 3,79 %, immobilier 3,60 %), https://www.banque-france.fr/fr/statistiques/credit/financement-des-entreprises-2026-09 ; €STR 2,44 % : un prêt d'équipement noté B paie ≈ 3,7 % (fonctionnalites/banque/decisions/E-note-financements.md) ; s'applique aux offres des prêteurs (onglet Emprunter), pas à l'ancien prêt AE-4 utilisé par l'achat de local",
+    "date": "2026-12-10"
+  },
+  "offre_marge_estr_immobilier": {
+    "valeur": 0.01,
+    "unite": "ratio_annuel",
+    "source": "Banque de France, taux des crédits nouveaux aux entreprises (juillet 2026 : trésorerie 3,90 %, équipement 3,79 %, immobilier 3,60 %), https://www.banque-france.fr/fr/statistiques/credit/financement-des-entreprises-2026-09 ; €STR 2,44 % : un prêt immobilier noté B paie ≈ 3,5 % (fonctionnalites/banque/decisions/E-note-financements.md) ; s'applique aux offres des prêteurs (onglet Emprunter), pas à l'ancien prêt AE-4 utilisé par l'achat de local",
+    "date": "2026-12-10"
+  },
+  "offre_duree_min_mois_tresorerie": {
+    "valeur": 3,
+    "unite": "mois",
+    "source": "Crédit de stock ou de campagne : 3 à 12 mois, remboursé quand la collection est vendue (pratique bancaire courante, fonctionnalites/banque/decisions/E-note-financements.md) ; s'applique aux offres des prêteurs (onglet Emprunter), pas à l'ancien prêt AE-4 utilisé par l'achat de local",
+    "date": "2026-12-10"
+  },
+  "offre_duree_max_mois_tresorerie": {
+    "valeur": 12,
+    "unite": "mois",
+    "source": "Crédit de stock ou de campagne : 3 à 12 mois ; au-delà de 2 ans, un financement n'est plus du court terme (catégories Banque de France), fonctionnalites/banque/decisions/E-note-financements.md ; s'applique aux offres des prêteurs (onglet Emprunter), pas à l'ancien prêt AE-4 utilisé par l'achat de local",
+    "date": "2026-12-10"
   }
 }

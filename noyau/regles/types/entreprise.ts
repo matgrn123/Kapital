@@ -148,6 +148,47 @@ export type Pret = {
   readonly tauxAnnuel: number;
   readonly dureeTotaleMois: number;
   readonly moisDebut: MoisJeu;
+  // --- Banque, chantier C (offres) : champs facultatifs, absents pour les prêts d'avant 0048.
+  /** Prêteur du catalogue (packages/content/preteurs-v1.json). */
+  readonly preteurId?: string;
+  /** Mode de remboursement ; absent = amortissable. */
+  readonly mode?: "amortissable" | "in_fine";
+  // --- fin chantier C
+  // --- Banque, chantier D (garanties) : données à la signature (loans.suretes, loans.covenants).
+  /** Sûretés données (obligatoires et facultatives acceptées). Absent = aucune. */
+  readonly suretes?: readonly import("../../../fonctionnalites/banque/regles/types.js").SureteExigee[];
+  /** Covenants du contrat. Absent = aucun. */
+  readonly covenants?: readonly import("../../../fonctionnalites/banque/regles/types.js").Covenant[];
+  /** Mois consécutifs de manquement à un covenant. Absent = 0. */
+  readonly manquementsCovenants?: number;
+  // --- fin chantier D
+
+  // --- Chantier B (banque : remboursement anticipé, report, incidents). Tous facultatifs :
+  // absents, le prêt suit son échéancier d'origine (fonctionnalites/banque/decisions/B-remboursement.md).
+  /**
+   * Échéancier recalculé après un remboursement anticipé, un report ou un impayé :
+   * l'échéance j (1 à dureeMois) tombe à la clôture du mois moisDebut + j et porte le numéro
+   * premierNumero + j − 1 dans loan_schedules. Absent = échéancier d'origine.
+   */
+  readonly echeancierEnCours?: {
+    readonly capital: Centimes;
+    readonly moisDebut: MoisJeu;
+    readonly dureeMois: number;
+    readonly premierNumero: number;
+  };
+  /** Impayés en cours (effacés un à un par des échéances payées à l'heure). Absent = 0. */
+  readonly incidents?: number;
+  /** Échéances payées à l'heure d'affilée depuis le dernier impayé ou effacement. Absent = 0. */
+  readonly echeancesALHeure?: number;
+  /** Reports d'échéance accordés sur la vie du prêt. Absent = 0. */
+  readonly reportsAccordes?: number;
+  /** Version du prêt en base, augmentée par chaque action du joueur (anti-écrasement). */
+  readonly version?: number;
+  /** Mois de la déchéance du terme (prêt en défaut, tout exigé). Absent = pas de déchéance. */
+  readonly dechuAuMois?: MoisJeu;
+  /** Somme exigée et prélevée à la déchéance du terme. */
+  readonly montantExige?: Centimes;
+  // --- fin chantier B
 };
 
 export type LigneStockMatiere = {

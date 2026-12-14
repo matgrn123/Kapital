@@ -7,7 +7,14 @@ import {
   enregistrerImpotSocietes,
   parametresIsDepuis,
 } from "../../../fonctionnalites/societe/regles/impots/calculs.js";
-import { enregistrerEcheance, genererEcheancier } from "../../../fonctionnalites/banque/regles/calculs.js";
+import { traiterPretsFinDeMois } from "../../../fonctionnalites/banque/regles/remboursement/finDeMois.js";
+import { reglesRemboursementDepuis } from "../../../fonctionnalites/banque/regles/remboursement/parametres.js";
+import {
+  ebeDesEcritures,
+  mesuresCovenantsFinDeMois,
+} from "../../../fonctionnalites/banque/regles/suretes/covenants.js";
+import { traiterGarantiesFinDeMois } from "../../../fonctionnalites/banque/regles/suretes/finDeMois.js";
+import { reglesCovenantsDepuis, reglesSuretesDepuis } from "../../../fonctionnalites/banque/regles/suretes/regles.js";
 import {
   coefficientsSalairesDepuisParametres,
   cotisationsPatronales,
@@ -31,7 +38,7 @@ import {
 } from "../../../fonctionnalites/production/regles/atelier/effetsPlan.js";
 import { constaterEtape, seuilsEtapesDepuis } from "../etapes/etapes.js";
 import { ecrituresClotureBoutique } from "../../../fonctionnalites/stock-ventes/regles/boutique/boutique.js";
-import type { Atelier, Entreprise, Pret } from "../types/entreprise.js";
+import type { Atelier, Entreprise } from "../types/entreprise.js";
 import { centimes, type MoisJeu } from "../types/primitifs.js";
 import type { Explication } from "../types/resultatMois.js";
 import type {
@@ -262,32 +269,49 @@ export function cloturerMois(
     ent = { ...ent, ateliers: restants };
   }
 
-  // Prêts : échéances
-  const pretsApres: Pret[] = [];
-  for (const pret of ent.prets) {
-    if (pret.capitalRestant <= 0) {
-      pretsApres.push(pret);
-      continue;
-    }
-    const numEcheance = mois - pret.moisDebut;
-    if (numEcheance >= 1 && numEcheance <= pret.dureeTotaleMois) {
-      const echeancier = genererEcheancier(pret.capitalInitial, pret.tauxAnnuel, pret.dureeTotaleMois);
-      const echeance = echeancier[numEcheance - 1];
-      // Garde-fou : une échéance déjà payée (capital restant déjà à ce niveau) n'est jamais repayée.
-      if (echeance && pret.capitalRestant > echeance.capitalRestantApres) {
-        gl = enregistrerEcheance(gl, {
-          idEcriture: `echeance_${mois}_${pret.id}`,
-          mois,
-          echeance,
-        });
-        ecrituresCloture.push(gl.ecritures[gl.ecritures.length - 1]!);
-        pretsApres.push({ ...pret, capitalRestant: echeance.capitalRestantApres });
-        continue;
-      }
-    }
-    pretsApres.push(pret);
-  }
-  ent = { ...ent, prets: pretsApres };
+  // Prêts : échéances, incidents de paiement et déchéance du terme (chantier B banque,
+  // fonctionnalites/banque/decisions/B-remboursement.md). Une échéance est payée tant que la
+  // trésorerie reste au-dessus du découvert autorisé ; sinon elle est impayée (pénalité,
+  // intérêts capitalisés) et, au N-ième impayé en cours, tout le prêt devient exigible.
+  // Garde-fou conservé : une échéance déjà payée n'est jamais repayée (echeanceDuMois).
+  const bilanPrets = traiterPretsFinDeMois({
+    prets: ent.prets,
+    tresorerie: entreprise.tresorerie + netMouvements512(ecrituresCloture),
+    mois,
+    regles: reglesRemboursementDepuis(params),
+  });
+
+  for (const ecriture of bilanPrets.ecritures) enr(ecriture);
+  ent = { ...ent, prets: bilanPrets.prets };
+
+  // Fusion B + D : covenants vérifiés, puis sûretés appelées pour chaque prêt déchu ce mois-ci
+  // (decisions/D-besoin-garanties.md, « Fusion »). Les mesures ajoutent le mois en cours (pas du
+  // mois et écritures de la clôture déjà passées) à la base lue en base de données.
+  const remboursementRegles = reglesRemboursementDepuis(params);
+  const agregatsCloture = agregatsDe(ecrituresCloture, gl.comptes);
+  const mesures = donnees.baseCovenants
+    ? mesuresCovenantsFinDeMois(donnees.baseCovenants, {
+        resultatMois:
+          cumul.agregats.produits - cumul.agregats.charges + agregatsCloture.produits - agregatsCloture.charges,
+        ebeMois: cumul.agregats.produits - cumul.agregats.charges + ebeDesEcritures(ecrituresCloture),
+      })
+    : null;
+  const garanties = traiterGarantiesFinDeMois({
+    entreprise: ent,
+    grandLivre: gl,
+    pretsDechus: bilanPrets.pretsDechus,
+    mois,
+    tresorerie: entreprise.tresorerie + netMouvements512(ecrituresCloture),
+    mesures,
+    regles: {
+      remboursement: remboursementRegles,
+      suretes: reglesSuretesDepuis(params),
+      covenants: reglesCovenantsDepuis(params),
+    },
+  });
+  gl = garanties.grandLivre;
+  ecrituresCloture.push(...garanties.ecritures);
+  ent = garanties.entreprise;
 
   // Déclaration TVA du mois (toute la TVA collectée pendant le mois)
   const tvaCollecteeCeMois = cumul.agregats.tvaCollectee + sommeTvaCollectee(ecrituresCloture);
@@ -333,7 +357,12 @@ export function cloturerMois(
   }
 
   let nouveauStatut = ent.statut;
-  if (moisDecouvertConsecutifsApres >= lireParametre(params, "decouvert_mois_avant_difficulte")) {
+  // Chantier B + D : une déchéance du terme qui laisse une dette après l'appel des sûretés met
+  // aussitôt l'entreprise en difficulté (prêt en défaut) ; toute couverte, le prêt est soldé.
+  if (
+    moisDecouvertConsecutifsApres >= lireParametre(params, "decouvert_mois_avant_difficulte") ||
+    garanties.pretsDechus.some((d) => (d.resteDuApresSuretes ?? d.resteDu) > 0)
+  ) {
     nouveauStatut = "en_difficulte";
   }
 
@@ -396,6 +425,9 @@ export function cloturerMois(
     });
   }
 
+  // Chantier B : échéance impayée, déchéance du terme ; chantier D : covenants, sûretés appelées.
+  explications.push(...bilanPrets.explications, ...garanties.explications);
+
   if (cumul.chiffreAffairesHt > 0) {
     explications.push({
       cle: "ventes",
@@ -437,5 +469,19 @@ export function cloturerMois(
     explications,
     moisDecouvertConsecutifsApres,
     etapeApres,
+    // Chantier B : ce que la clôture a fait des prêts (pretsDechus : appel des sûretés, chantier D).
+    prets: {
+      echeancesPayees: bilanPrets.echeancesPayees,
+      incidents: bilanPrets.incidents,
+      pretsDechus: garanties.pretsDechus,
+      echeanciersModifies: bilanPrets.echeanciersModifies,
+      evenements: [...bilanPrets.evenements, ...garanties.evenements],
+      garanties: {
+        constatsCovenants: garanties.constatsCovenants,
+        appelsSuretes: garanties.appelsSuretes,
+        changementsLocaux: garanties.changementsLocaux,
+        changementsPointsDeVente: garanties.changementsPointsDeVente,
+      },
+    },
   };
 }

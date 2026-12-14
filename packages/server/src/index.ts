@@ -48,3 +48,19 @@ export {
   type LigneLedger,
   type SourceIndicateurs,
 } from "../../../fonctionnalites/autres/tableau-de-bord/serveur/indicateurs.js";
+// Banque, chantier C : ce que le serveur lit pour chiffrer les offres des prêteurs.
+export {
+  chargerDemandeOuverte,
+  chargerEmprunteur,
+  demandeDepuisLigne,
+  historiquesDepuisPrets,
+  lireCorpsNegociation,
+  lireCorpsSignature,
+  preteursV1,
+  reglesOffresV1,
+  type CorpsNegociation,
+  type CorpsSignature,
+  type DemandeEnregistree,
+  type DonneesEmprunteur,
+  type ResultatNegociationEnregistre,
+} from "../../../fonctionnalites/banque/serveur/validations/emprunteur.js";
