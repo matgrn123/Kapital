@@ -68,6 +68,13 @@ export const GROUPES_MENU: ReadonlyArray<GroupeMenu> = [
       { href: "/societe", libelle: "Société", icone: "M4 21V5l8-3 8 3v16M9 9h1M14 9h1M9 13h1M14 13h1M10 21v-4h4v4" },
     ],
   },
+  {
+    titre: "Marchés",
+    liens: [
+      // Outil séparé du jeu : vraies sociétés cotées (fonctionnalites/analyse-financiere).
+      { href: "/analyse-financiere", libelle: "Analyse financière", icone: "M3 3v18h18M7 15l4-4 3 3 5-6" },
+    ],
+  },
 ];
 
 const correspond = (adresse: string, chemin: string) =>
