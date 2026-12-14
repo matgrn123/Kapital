@@ -4,41 +4,48 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import type { Parametres } from "@kapital/content";
 import type { ReactNode } from "react";
-import { Bouton, Carte, CLASSE_SAISIE, Champ, EcritureComptable, Ligne as LigneValeur, Message, Note, Options } from "../../../noyau/interface/ui";
+import { Bouton, Carte, CLASSE_SAISIE, Champ, EcritureComptable, Faits, Ligne as LigneValeur, Message, Note, Options } from "../../../noyau/interface/ui";
 import { apercuAchat, dureesProposees, lireEuros, type EcritureAffichee } from "../../../apps/web/lib/apercu-lot4";
 import { formaterEuros } from "../../../apps/web/lib/formatage";
-import { PARAM_SIGNATURE } from "./locaux";
+import type { ComparatifLouerAcheter } from "@kapital/engine";
+import { PARAM_SIGNATURE, type TypeLocal, type VilleAffichee } from "./locaux";
 import { appelerAction } from "../../../noyau/interface/partage/reponses";
 
 export type OffreLocal = {
   id: string;
   nom: string;
+  /** Onglet de l'offre (bureau, atelier, usine) et ville dont les prix sont affichés. */
+  type: TypeLocal;
+  ville: VilleAffichee;
   surfaceM2: number;
+  /** Prix dans la ville choisie. */
   loyer: number;
   charges: number;
   prix: number;
+  /** Aménagement payé à l'entrée (loué comme acheté). */
+  amenagement: number;
   apportMinimal: number;
+  /** Frais d'achat payés comptant en plus du prix. */
+  fraisAchat: number;
   etapeDebloquee: number;
   /** Étape de l'entreprise inférieure à celle du local. */
   verrouEtape: boolean;
+  /** Ce que permet le local : [libellé, valeur], prêt à afficher. */
+  capacites: Array<[string, string]>;
   /** Aperçu de la signature du bail, calculé par le moteur (apercuBail). */
   bail: {
     depot: number;
-    signature: EcritureAffichee;
+    caution: number;
+    amenagement: number;
+    /** Dépôt + caution + aménagement : ce qui sort de la banque à la signature. */
+    total: number;
+    signatures: EcritureAffichee[];
     mensuelles: EcritureAffichee[];
     tresorerieApres: number;
     manque: number;
   };
   /** Comparatif louer ou acheter sur la durée comparée. */
-  comparatif: {
-    mois: number;
-    coutLouer: number;
-    coutAcheter: number;
-    sortiesLouer: number;
-    sortiesAcheter: number;
-    valeurRestante: number;
-    detteRestante: number;
-  } | null;
+  comparatif: ComparatifLouerAcheter | null;
 };
 
 export type ContexteAchat = {
@@ -89,7 +96,13 @@ export function CarteOffre({
   const achat = useMemo(
     () =>
       apercuAchat({
-        batiment: { id: offre.id, surfaceM2: offre.surfaceM2, prixAchat: offre.prix, chargesMensuelles: offre.charges },
+        batiment: {
+          id: offre.id,
+          surfaceM2: offre.surfaceM2,
+          prixAchat: offre.prix,
+          chargesMensuelles: offre.charges,
+          amenagement: offre.amenagement,
+        },
         apport: apportCentimes ?? 0,
         dureePretMois: Number.isFinite(dureeN) ? dureeN : 0,
         estrAnnuel: contexte.estrAnnuel,
@@ -106,20 +119,25 @@ export function CarteOffre({
   async function louer() {
     setErreur(null);
     setEnCours(true);
-    const r = await appelerAction("/api/actions/louer-atelier", { batimentId: offre.id });
+    const r = await appelerAction("/api/actions/louer-local", { batimentId: offre.id, ville: offre.ville });
     setEnCours(false);
     if (!r.ok) return setErreur(r.message);
-    router.push(`/locaux?${PARAM_SIGNATURE}=bail`);
+    router.push(`/locaux?${PARAM_SIGNATURE}=bail&type=${offre.type}&ville=${offre.ville}`);
   }
 
   async function acheter() {
     setErreur(null);
     if (!achat.ok || apportCentimes === null) return setErreur(achat.ok ? "Apport invalide." : achat.message);
     setEnCours(true);
-    const r = await appelerAction("/api/actions/acheter-local", { batimentId: offre.id, apportCentimes, dureeMois: dureeN });
+    const r = await appelerAction("/api/actions/acheter-local", {
+      batimentId: offre.id,
+      ville: offre.ville,
+      apportCentimes,
+      dureeMois: dureeN,
+    });
     setEnCours(false);
     if (!r.ok) return setErreur(r.message);
-    router.push(`/locaux?${PARAM_SIGNATURE}=achat`);
+    router.push(`/locaux?${PARAM_SIGNATURE}=achat&type=${offre.type}&ville=${offre.ville}`);
   }
 
   const c = offre.comparatif;
@@ -133,6 +151,11 @@ export function CarteOffre({
       <LigneValeur libelle="Loyer">{formaterEuros(offre.loyer)} € / mois</LigneValeur>
       <LigneValeur libelle="Charges">{formaterEuros(offre.charges)} € / mois</LigneValeur>
       <LigneValeur libelle="Prix d'achat">{formaterEuros(offre.prix)} €</LigneValeur>
+      {offre.capacites.length > 0 && (
+        <Ecritures titre="Ce que ce local permet">
+          <Faits lignes={offre.capacites} />
+        </Ecritures>
+      )}
 
       {offre.verrouEtape ? (
         <Message ton="info">
@@ -148,20 +171,32 @@ export function CarteOffre({
               setErreur(null);
             }}
             options={[
-              { id: "louer", titre: "Louer", detail: "Bail commercial", prix: `Dépôt ${formaterEuros(b.depot)} €` },
-              { id: "acheter", titre: "Acheter", detail: "À crédit", prix: `Apport dès ${formaterEuros(offre.apportMinimal)} €` },
+              { id: "louer", titre: "Louer", detail: "Bail commercial", prix: `À l'entrée ${formaterEuros(b.total)} €` },
+              {
+                id: "acheter",
+                titre: "Acheter",
+                detail: "À crédit",
+                prix: `Comptant dès ${formaterEuros(offre.apportMinimal + offre.fraisAchat + offre.amenagement)} €`,
+              },
             ]}
           />
 
           {mode === "louer" ? (
             <div className="flex flex-col gap-2.5">
-              <LigneValeur libelle="Dépôt de garantie versé à la signature">{formaterEuros(b.depot)} €</LigneValeur>
+              <LigneValeur libelle="Dépôt de garantie (rendu en fin de bail)">{formaterEuros(b.depot)} €</LigneValeur>
+              <LigneValeur libelle="Caution bancaire (argent bloqué, rendu en fin de bail)">{formaterEuros(b.caution)} €</LigneValeur>
+              {b.amenagement > 0 && (
+                <LigneValeur libelle="Aménagement (amorti, perdu à la sortie)">{formaterEuros(b.amenagement)} €</LigneValeur>
+              )}
+              <LigneValeur libelle="À payer à la signature">{formaterEuros(b.total)} €</LigneValeur>
               <LigneValeur libelle="Trésorerie après signature">{formaterEuros(b.tresorerieApres)} €</LigneValeur>
               {b.manque > 0 && (
-                <Message ton="erreur">Trésorerie insuffisante pour le dépôt : il manque {formaterEuros(b.manque)} €.</Message>
+                <Message ton="erreur">Trésorerie insuffisante pour l&apos;entrée : il manque {formaterEuros(b.manque)} €.</Message>
               )}
               <Ecritures titre="Voir les écritures (signature et chaque mois)">
-                <EcritureComptable libelle={b.signature.libelle} etiquette="à la signature" lignes={b.signature.lignes} />
+                {b.signatures.map((e) => (
+                  <EcritureComptable key={e.libelle} libelle={e.libelle} etiquette="à la signature" lignes={e.lignes} />
+                ))}
                 {b.mensuelles.map((e) => (
                   <EcritureComptable key={e.libelle} libelle={e.libelle} etiquette="chaque fin de mois" lignes={e.lignes} />
                 ))}
@@ -191,6 +226,13 @@ export function CarteOffre({
               </div>
               {achat.ok ? (
                 <>
+                  <LigneValeur libelle="Frais d'achat (notaire, droits de mutation)">{formaterEuros(achat.fraisAcquisition)} €</LigneValeur>
+                  {achat.amenagement > 0 && (
+                    <LigneValeur libelle="Aménagement">{formaterEuros(achat.amenagement)} €</LigneValeur>
+                  )}
+                  <LigneValeur libelle="À payer comptant (apport + frais + aménagement)">
+                    {formaterEuros(achat.sortieTresorerie)} €
+                  </LigneValeur>
                   <LigneValeur libelle="Nouveau prêt immobilier">{formaterEuros(achat.montantPret)} €</LigneValeur>
                   <LigneValeur libelle={`Mensualité (taux ${pourcent(achat.tauxAnnuel)})`}>
                     {achat.montantPret > 0 ? `${formaterEuros(achat.mensualite)} €` : "aucune"}
@@ -209,7 +251,10 @@ export function CarteOffre({
               <Bouton variante="principal" onClick={acheter} disabled={enCours || !peutAcheter || !achat.ok}>
                 {enCours ? "Achat…" : "Acheter ce local"}
               </Bouton>
-              <Note>Le serveur revérifie l&apos;apport et ton plafond d&apos;endettement au moment de signer.</Note>
+              <Note>
+                Le serveur revérifie l&apos;apport, les frais, l&apos;aménagement et ton plafond d&apos;endettement au moment de
+                signer.
+              </Note>
             </div>
           )}
         </>
@@ -220,12 +265,15 @@ export function CarteOffre({
           <div className="flex flex-col gap-1">
             <LigneValeur libelle="Coût si tu loues">{formaterEuros(c.coutLouer)} €</LigneValeur>
             <LigneValeur libelle="Coût si tu achètes">{formaterEuros(c.coutAcheter)} €</LigneValeur>
+            <LigneValeur libelle="Entrée si tu loues (dépôt, caution, aménagement)">{formaterEuros(c.entreeLouer)} €</LigneValeur>
+            <LigneValeur libelle="Entrée si tu achètes (apport, frais, aménagement)">{formaterEuros(c.entreeAcheter)} €</LigneValeur>
             <LigneValeur libelle="Argent sorti si tu loues">{formaterEuros(c.sortiesLouer)} €</LigneValeur>
             <LigneValeur libelle="Argent sorti si tu achètes">{formaterEuros(c.sortiesAcheter)} €</LigneValeur>
             <p className="text-muted">
               En achetant, il te reste un local valant {formaterEuros(c.valeurRestante)} € et {formaterEuros(c.detteRestante)} € de
               dette. Le coût compte ce qui est vraiment perdu : loyer et charges si tu loues ; intérêts, usure du
-              bâtiment (amortissement) et charges si tu achètes.
+              bâtiment (amortissement) et charges si tu achètes. L&apos;aménagement s&apos;use dans les deux cas. Le dépôt et la
+              caution, eux, te sont rendus à la fin du bail.
             </p>
           </div>
         </Ecritures>
@@ -253,7 +301,7 @@ export function BoutonConge({
   async function donner() {
     if (
       !confirm(
-        `Donner congé ? Avec ${preavisMois} mois de préavis, le bail prend fin ${finSiConge ? `le ${finSiConge}` : "à la fin du préavis"} et le loyer reste dû jusque-là. Le dépôt de garantie t'est rendu à la fin.`,
+        `Donner congé ? Avec ${preavisMois} mois de préavis, le bail prend fin ${finSiConge ? `le ${finSiConge}` : "à la fin du préavis"} et le loyer reste dû jusque-là. Le dépôt de garantie et la caution bancaire te sont rendus à la fin ; l'aménagement reste chez le bailleur.`,
       )
     )
       return;

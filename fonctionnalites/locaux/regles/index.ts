@@ -4,3 +4,4 @@ export * from "./ville.js";
 export * from "./entree.js";
 export * from "./capacites.js";
 export * from "./decision.js";
+export * from "./comparatif.js";

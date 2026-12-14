@@ -135,7 +135,7 @@ export type BatimentEmpire = {
   /** Clé stable (un type de local par clé en V1 ; la boutique viendra ensuite). */
   cle: string;
   nom: string;
-  /** Catégorie du catalogue (atelier, entrepot, bureau, prestige) ou boutique. */
+  /** Catégorie du catalogue (atelier, usine, entrepot, bureau, prestige) ou boutique. */
   categorie: string;
   surfaceM2: number;
   nbEtages: number;
@@ -176,6 +176,7 @@ export function batimentsDeLEmpire(
 
 export const LIBELLE_CATEGORIE: Record<string, string> = {
   atelier: "Atelier",
+  usine: "Usine",
   entrepot: "Entrepôt",
   bureau: "Bureaux",
   prestige: "Prestige",
@@ -195,6 +196,7 @@ export function apparenceBatiment(categorie: string, nbEtages: number, enseigne:
       nbEtages >= 3
         ? { ...base, style: "industriel", couleur: "#9A8C7A", texture: "tole", couleurToit: "#4A5260" }
         : { ...base, style: "maison", couleur: "#A85B44", texture: "brique", toit: 0.9, couleurToit: "#3E4753", cheminee: true, store: "#2D4A9E" },
+    usine: { ...base, style: "industriel", couleur: "#9A8C7A", texture: "tole", couleurToit: "#4A5260" },
     entrepot: { ...base, style: "industriel", couleur: "#8E9AA6", texture: "tole", couleurToit: "#4A5260" },
     bureau: { ...base, style: "vitre", couleur: "#C9D3DC" },
     prestige: { ...base, style: "classique", couleur: "#DDD5C4", texture: "pierre", drapeau: true },
