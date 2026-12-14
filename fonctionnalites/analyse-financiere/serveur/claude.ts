@@ -8,7 +8,7 @@ import { analyseTexteSchema, garderPagesValides, type AnalyseTexte } from "./sch
 // L'IA ne lit que le TEXTE du DEU : jamais les chiffres (ils viennent de l'ESEF ou de la saisie).
 
 const CONSIGNE = `Tu analyses des extraits d'un Document d'enregistrement universel (DEU) d'une société cotée.
-Chaque page est introduite par « [Page N] » : N est le numéro réel de la page.
+Chaque page est introduite par « [Page N] » : N est le numéro réel de la page (pour un fichier HTML, le numéro de section du fichier).
 Extrais uniquement ce que le texte dit, sans rien inventer et sans aucun chiffre financier chiffré de ta part :
 - modeleEconomique : comment la société gagne de l'argent (activités, clients, sources de revenus)
 - strategie : orientations et priorités annoncées

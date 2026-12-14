@@ -115,7 +115,8 @@ function Documents({ d, dire, rafraichir }: Props) {
     setOccupe(true); dire(null);
     try {
       const hash = await sha256(fichier);
-      const chemin = `${d.userId}/${hash}${type === "deu" ? ".pdf" : ".html"}`;
+      const ext = /\.(pdf|xhtml|html|htm)$/i.exec(fichier.name)?.[1]?.toLowerCase() ?? (type === "deu" ? "pdf" : "html");
+      const chemin = `${d.userId}/${hash}.${ext}`;
       const { error } = await creerClientNavigateur().storage.from("analyse-financiere").upload(chemin, fichier, { upsert: true, contentType: fichier.type || undefined });
       if (error) return dire(`Envoi du fichier impossible : ${error.message}`);
       const r = await appeler("/api/analyse-financiere/document", "POST", { societeId, exercice: Number(exercice), type, chemin, nomFichier: fichier.name, sha256: hash, tailleOctets: fichier.size });
@@ -154,10 +155,10 @@ function Documents({ d, dire, rafraichir }: Props) {
         <SelectSociete d={d} valeur={societeId} onChange={setSocieteId} />
         <input className={`${champ} w-24`} inputMode="numeric" value={exercice} onChange={(e) => setExercice(e.target.value)} aria-label="Exercice" />
         <select className={champ} value={type} onChange={(e) => setType(e.target.value as "deu" | "esef")} aria-label="Type de fichier">
-          <option value="deu">DEU (PDF)</option>
+          <option value="deu">DEU (PDF ou HTML)</option>
           <option value="esef">ESEF (xHTML, filings.xbrl.org)</option>
         </select>
-        <input type="file" accept={type === "deu" ? "application/pdf" : ".html,.xhtml,.htm"} onChange={(e) => setFichier(e.target.files?.[0] ?? null)} aria-label="Fichier" />
+        <input type="file" accept={type === "deu" ? ".pdf,application/pdf,.html,.xhtml,.htm" : ".html,.xhtml,.htm"} onChange={(e) => setFichier(e.target.files?.[0] ?? null)} aria-label="Fichier" />
         <button className={principal} type="button" disabled={occupe || !fichier} onClick={deposer}>{occupe ? "En cours…" : "Déposer"}</button>
       </div>
       {estimation && (

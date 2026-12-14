@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { extractText, getDocumentProxy } from "unpdf";
 import { coutCentimes, decisionBudget, estimerCoutAnalyse, moisDe } from "../../regles/budget";
 import { PARAMETRES_ANALYSE as P } from "../../regles/parametres";
-import { choisirPages } from "../../regles/tri-pdf";
+import { htmlVersPages } from "../../regles/html-texte";
+import { choisirPages, type PageTexte } from "../../regles/tri-pdf";
 import { lireBudget } from "../budget-db";
 import { analyserTexteDeu, ErreurAnalyse } from "../claude";
 import { chargerContexteAnalyse, estErreur, lireCorps } from "./contexte";
@@ -24,15 +25,25 @@ export async function POST(request: Request) {
 
   const { data: fichier, error: errDl } = await ctx.admin.storage.from("analyse-financiere").download(doc.chemin_storage as string);
   if (errDl || !fichier) return NextResponse.json({ error: "Fichier illisible dans le stockage." }, { status: 500 });
-  let pages;
+  // PDF : pages réelles. HTML/xHTML : sections (sauts de page CSS ou tranches de texte).
+  const estHtml = /\.(x?html?)$/i.test(doc.chemin_storage as string);
+  let pages: PageTexte[];
   try {
-    const pdf = await getDocumentProxy(new Uint8Array(await fichier.arrayBuffer()));
-    const { text } = await extractText(pdf, { mergePages: false });
-    pages = choisirPages(text.map((t, i) => ({ numero: i + 1, texte: t })), P.pagesMaxEnvoyees.valeur);
+    let toutes: PageTexte[];
+    if (estHtml) {
+      toutes = htmlVersPages(await fichier.text());
+    } else {
+      const pdf = await getDocumentProxy(new Uint8Array(await fichier.arrayBuffer()));
+      const { text } = await extractText(pdf, { mergePages: false });
+      toutes = text.map((t, i) => ({ numero: i + 1, texte: t }));
+    }
+    pages = choisirPages(toutes, P.pagesMaxEnvoyees.valeur);
   } catch {
-    return NextResponse.json({ error: "PDF illisible." }, { status: 422 });
+    return NextResponse.json({ error: estHtml ? "Fichier HTML illisible." : "PDF illisible." }, { status: 422 });
   }
-  if (pages.length === 0) return NextResponse.json({ error: "Aucune page utile trouvée dans ce PDF (PDF scanné ?)." }, { status: 422 });
+  if (pages.length === 0) {
+    return NextResponse.json({ error: estHtml ? "Aucune section utile trouvée dans ce fichier." : "Aucune page utile trouvée dans ce PDF (PDF scanné ?)." }, { status: 422 });
+  }
 
   const estimation = estimerCoutAnalyse(pages.length);
   const budget = await lireBudget(ctx.admin, ctx.userId);
