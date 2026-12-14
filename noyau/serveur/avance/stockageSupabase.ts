@@ -114,6 +114,13 @@ export type LigneWorkshop = {
   apport_centimes: number;
   mois_achat: number | null;
   duree_amortissement_mois: number | null;
+  /** Migration 0051 (Locaux) : absents d'une ligne lue avant la migration. */
+  batiment_id?: string | null;
+  categorie?: string | null;
+  ville?: string | null;
+  caution_bancaire_centimes?: number | null;
+  amenagement_centimes?: number | null;
+  frais_acquisition_centimes?: number | null;
 };
 
 /**
@@ -138,9 +145,12 @@ export function materielParLocal(
 
 /** Un local lu en base, pour le moteur : loué (bail) ou acheté (AE-6). */
 export function atelierDepuisLigne(w: LigneWorkshop, modules: ModulePose[], materiel: MaterielAtelier): Atelier {
+  const batimentId = w.batiment_id ?? null;
+  const amenagement = centimes(Number(w.amenagement_centimes ?? 0));
   if (w.mode_detention === "bail") {
     return {
       id: w.id,
+      batimentId,
       surfaceM2: w.surface_m2,
       loyerMensuel: centimes(w.loyer_mensuel_centimes),
       modules,
@@ -150,12 +160,15 @@ export function atelierDepuisLigne(w: LigneWorkshop, modules: ModulePose[], mate
         chargesMensuelles: centimes(Number(w.charges_mensuelles_centimes)),
         moisSignature: moisJeu(w.mois_signature ?? 0),
         moisFin: w.mois_fin === null ? null : moisJeu(w.mois_fin),
+        cautionBancaire: centimes(Number(w.caution_bancaire_centimes ?? 0)),
+        amenagement,
       },
     };
   }
   // Local acheté à crédit (AE-6) : plus de loyer, une immobilisation à amortir.
   return {
     id: w.id,
+    batimentId,
     surfaceM2: w.surface_m2,
     loyerMensuel: centimes(0),
     modules,
@@ -166,6 +179,8 @@ export function atelierDepuisLigne(w: LigneWorkshop, modules: ModulePose[], mate
       chargesMensuelles: centimes(Number(w.charges_mensuelles_centimes)),
       moisAchat: moisJeu(w.mois_achat ?? 0),
       dureeAmortissementMois: w.duree_amortissement_mois ?? 0,
+      fraisAcquisition: centimes(Number(w.frais_acquisition_centimes ?? 0)),
+      amenagement,
     },
   };
 }
@@ -512,7 +527,7 @@ export class StockageSupabase implements StockageMonde {
           .eq("statut", "actif"),
         this.supabase
           .from("workshops")
-          .select("id, surface_m2, loyer_mensuel_centimes, depot_garantie_centimes, charges_mensuelles_centimes, mois_signature, mois_fin, mode_detention, prix_achat_centimes, apport_centimes, mois_achat, duree_amortissement_mois, placed_modules(module_type_id, x, y, pivote, statut)")
+          .select("id, surface_m2, loyer_mensuel_centimes, depot_garantie_centimes, charges_mensuelles_centimes, mois_signature, mois_fin, mode_detention, prix_achat_centimes, apport_centimes, mois_achat, duree_amortissement_mois, batiment_id, categorie, ville, caution_bancaire_centimes, amenagement_centimes, frais_acquisition_centimes, placed_modules(module_type_id, x, y, pivote, statut)")
           .eq("company_id", companyId)
           // 3D-7 : tous les locaux de la société, du plus ancien au plus récent.
           .order("cree_le")
