@@ -30,12 +30,18 @@ type Faconnier = {
   delai_heures: number;
   minimum_commande: number;
   fiabilite: number | null;
+  fournit_matiere: boolean | null;
+  norme: boolean | null;
+  qualite: string | null;
+  taux_defauts: number | null;
+  etape_debloquee: number | null;
 };
 
 type LigneCatalogueFac = {
   faconnier_id: string;
   product_id: string;
   prix_par_piece_centimes: number;
+  minimum_commande: number | null;
 };
 
 type ProductionOrder = {
@@ -63,15 +69,15 @@ export default async function PageAtelier() {
     { data: ordres },
     { data: produits },
     { data: catalogueMatieres },
-    { verrou: verrouAtelier },
+    { verrou: verrouAtelier, etape: etapeJoueur },
   ] = await Promise.all([
     supabase
       .from("workshops")
       .select(`id, surface_m2, loyer_mensuel_centimes, ${COLONNES_MODULES_POSES}`)
       .eq("company_id", entreprise.id)
       .order("cree_le"),
-    supabase.from("faconniers").select("id, nom, pays, delai_heures, minimum_commande, fiabilite").order("nom"),
-    supabase.from("faconnier_catalogue").select("faconnier_id, product_id, prix_par_piece_centimes"),
+    supabase.from("faconniers").select("id, nom, pays, delai_heures, minimum_commande, fiabilite, fournit_matiere, norme, qualite, taux_defauts, etape_debloquee").order("nom"),
+    supabase.from("faconnier_catalogue").select("faconnier_id, product_id, prix_par_piece_centimes, minimum_commande"),
     supabase
       .from("production_orders")
       .select("id, product_id, quantite, lieu_type, faconnier_id, prix_facon_par_piece_centimes, instant_livraison_prevue")
@@ -85,7 +91,8 @@ export default async function PageAtelier() {
 
   // 3D-7 : tous les locaux de la société, du plus ancien au plus récent.
   const ateliers = (workshops ?? []) as Workshop[];
-  const faconniersTab = (faconniers ?? []) as Faconnier[];
+  // Un producteur n'apparaît qu'une fois son étape atteinte (liste qui s'agrandit avec le temps).
+  const faconniersTab = ((faconniers ?? []) as Faconnier[]).filter((f) => Number(f.etape_debloquee ?? 0) <= etapeJoueur);
   const catalogueFacTab = (catalogueFac ?? []) as LigneCatalogueFac[];
   const ordresTab = (ordres ?? []) as ProductionOrder[];
   const prodMap = new Map<string, string>(

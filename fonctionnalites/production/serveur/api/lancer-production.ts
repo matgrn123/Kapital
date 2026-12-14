@@ -3,6 +3,7 @@ import { chargerParametresV1 } from "@kapital/content";
 import {
   besoinMatiere,
   centimes,
+  delaiAvecRetard,
   idMatiere,
   livraisonApresHeures,
   parametreObligatoire,
@@ -75,20 +76,27 @@ export async function POST(request: Request) {
   const [facR, catR] = await Promise.all([
     ctx.supabaseAdmin
       .from("faconniers")
-      .select("id, delai_heures, minimum_commande, fournit_matiere")
+      .select("id, delai_heures, minimum_commande, fournit_matiere, fiabilite, etape_debloquee")
       .eq("id", body.faconnierId)
       .maybeSingle(),
     ctx.supabaseAdmin
       .from("faconnier_catalogue")
-      .select("prix_par_piece_centimes")
+      .select("prix_par_piece_centimes, minimum_commande")
       .eq("faconnier_id", body.faconnierId)
       .eq("product_id", body.productId)
       .maybeSingle(),
   ]);
   const fac = facR.data as
-    | { id: string; delai_heures: number; minimum_commande: number; fournit_matiere: boolean }
+    | {
+        id: string;
+        delai_heures: number;
+        minimum_commande: number;
+        fournit_matiere: boolean;
+        fiabilite: number;
+        etape_debloquee: number;
+      }
     | null;
-  const catalogue = catR.data as { prix_par_piece_centimes: number } | null;
+  const catalogue = catR.data as { prix_par_piece_centimes: number; minimum_commande: number | null } | null;
   const params = chargerParametresV1();
   if (!fac) {
     return NextResponse.json({ error: "Façonnier inconnu." }, { status: 404 });
@@ -99,15 +107,27 @@ export async function POST(request: Request) {
       { status: 404 },
     );
   }
+  // Producteur débloqué à une étape (ticket « Liste des producteurs ») : 0 pour tous au départ.
+  if (Number(fac.etape_debloquee ?? 0) > ctx.companyEtape) {
+    return NextResponse.json(
+      {
+        error: `Ce producteur se débloque à l'étape ${fac.etape_debloquee} (vous êtes à l'étape ${ctx.companyEtape}).`,
+        code: "etape_insuffisante",
+      },
+      { status: 403 },
+    );
+  }
+  // Minimum propre au produit chez ce producteur, sinon celui du producteur.
+  const minimum = catalogue.minimum_commande ?? fac.minimum_commande;
   // Quantité entière, minimum du façonnier, et une facture que la trésorerie peut payer.
   const verif = verifierQuantiteCommande({
     quantite,
-    minimum: fac.minimum_commande,
+    minimum,
     prixUnitaire: catalogue.prix_par_piece_centimes,
     tresorerie: ctx.companyTresorerie,
   });
   if (!verif.ok) {
-    const message = verif.code === "sous_minimum" ? `Minimum du façonnier : ${fac.minimum_commande}.` : verif.message;
+    const message = verif.code === "sous_minimum" ? `Minimum du façonnier : ${minimum}.` : verif.message;
     return NextResponse.json({ error: message, code: verif.code }, { status: 400 });
   }
 
@@ -152,7 +172,14 @@ export async function POST(request: Request) {
   // Délai en heures réelles (faconniers.delai_heures) : le moteur calcule l'instant et le mois
   // de livraison en heure du jeu ; la base garde l'instant réel (heure du jeu + debut_reel).
   const maintenant = new Date();
-  const ordre = livraisonApresHeures(maintenant.getTime() - ctx.debutReelMs, Number(fac.delai_heures));
+  // Fiabilité : avec la probabilité (1 − fiabilité) le producteur livre en retard (délai × 1,5).
+  // Le tirage vient d'une graine propre à la commande, donc il est reproductible.
+  const livraisonEffective = delaiAvecRetard(
+    Number(fac.delai_heures),
+    Number(fac.fiabilite ?? 1),
+    `${ctx.companyId}|${body.faconnierId}|${body.productId}|${maintenant.getTime()}`,
+  );
+  const ordre = livraisonApresHeures(maintenant.getTime() - ctx.debutReelMs, livraisonEffective.delaiHeures);
   const livraison = new Date(ctx.debutReelMs + ordre.instantLivraisonMs);
   const { error } = await ctx.supabaseAdmin.from("production_orders").insert({
     company_id: ctx.companyId,
@@ -169,5 +196,5 @@ export async function POST(request: Request) {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, enRetard: livraisonEffective.enRetard });
 }

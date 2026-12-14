@@ -53,12 +53,18 @@ type Faconnier = {
   minimum_commande: number;
   /** Fiabilité de 0 à 1 (faconniers.fiabilite). */
   fiabilite?: number | null;
+  /** Vrai si le producteur livre la pièce finie, matière comprise. */
+  fournit_matiere?: boolean | null;
+  norme?: boolean | null;
+  qualite?: string | null;
 };
 
 type LigneCatalogueFac = {
   faconnier_id: string;
   product_id: string;
   prix_par_piece_centimes: number;
+  /** Minimum propre à ce produit chez ce producteur (sinon celui du producteur). */
+  minimum_commande?: number | null;
 };
 
 function BlocErreur({ erreur }: { erreur: MessageErreur }) {
@@ -162,8 +168,14 @@ export function FormulaireProduction({
       catalogueFaconnier.find((l) => l.faconnier_id === idLieu && l.product_id === productId)?.prix_par_piece_centimes ?? null
     );
   }
+  /** Minimum de commande d'un producteur pour le produit choisi. */
+  function minimumChez(f: Faconnier): number {
+    if (f.id === ID_GROSSISTE_LOCAL) return 1;
+    const ligne = catalogueFaconnier.find((l) => l.faconnier_id === f.id && l.product_id === productId);
+    return ligne?.minimum_commande ?? f.minimum_commande;
+  }
   const prix = lieu === "atelier" ? null : prixChez(lieu);
-  const minimum = lieu === "atelier" || grossiste ? 1 : (faconnier?.minimum_commande ?? 1);
+  const minimum = lieu === "atelier" || grossiste ? 1 : faconnier ? minimumChez(faconnier) : 1;
   // Plafond tiré des données : ta matière en stock (atelier) ou ce que ta trésorerie peut payer.
   const plafonds =
       lieu === "atelier"
@@ -219,7 +231,7 @@ export function FormulaireProduction({
           // Le grossiste livre en grossiste_delai_minutes (paramètre) ; sa ligne en base vaut 0.
           delaiHeures: grossiste ? delaiGrossisteMinutes / 60 : Number(faconnier.delai_heures),
           // Le grossiste n'impose pas de minimum (route commander-grossiste).
-          minimumCommande: grossiste ? 1 : faconnier.minimum_commande,
+          minimumCommande: grossiste ? 1 : minimumChez(faconnier),
         },
         produit: produit.id,
         prixParPiece: prix,
@@ -229,7 +241,7 @@ export function FormulaireProduction({
         params,
         // Le façonnier travaille avec ta matière ; le grossiste fournit tout.
         matiere:
-          grossiste || !produit.fabrication
+          grossiste || faconnier.fournit_matiere || !produit.fabrication
             ? null
             : {
                 consommationParPiece: produit.fabrication.consommationParPiece,
@@ -265,8 +277,8 @@ export function FormulaireProduction({
           type: estGrossiste ? "grossiste" : "faconnier",
           pays: f.pays,
           // Le grossiste fournit tout ; le façonnier travaille avec ta matière.
-          coutParPiece: facon === null ? null : estGrossiste ? facon : facon + (coutMatiere ?? 0),
-          minimum: estGrossiste ? 1 : f.minimum_commande,
+          coutParPiece: facon === null ? null : estGrossiste || f.fournit_matiere ? facon : facon + (coutMatiere ?? 0),
+          minimum: minimumChez(f),
           delaiHeures: estGrossiste ? delaiGrossisteMinutes / 60 : Number(f.delai_heures),
           fiabilite: f.fiabilite == null ? null : Number(f.fiabilite),
           disponible: true,
@@ -426,7 +438,11 @@ export function FormulaireProduction({
                       }`
                 }
               >
-                {estGrossiste ? "Livraison express, plus cher, sans minimum." : `${f.pays} · minimum ${f.minimum_commande} pièces`}
+                {estGrossiste
+                  ? "Livraison express, plus cher, sans minimum."
+                  : `${f.pays} · minimum ${minimumChez(f)} pièces${f.norme === true ? " · normé" : f.norme === false ? " · non normé" : ""}${
+                      f.qualite === "superieure" ? " · qualité supérieure" : ""
+                    }${f.fiabilite != null ? ` · fiabilité ${Math.round(Number(f.fiabilite) * 100)} %` : ""}`}
               </Choix>
             );
           })}
