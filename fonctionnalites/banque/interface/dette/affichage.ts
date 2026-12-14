@@ -20,7 +20,7 @@ export const NIVEAUX: Readonly<Record<NiveauDette, { mot: string; ton: TonSante 
 };
 
 export const OBJETS_PRET: Readonly<Record<string, string>> = {
-  tresorerie: "Prêt de trésorerie",
+  tresorerie: "Crédit de stock",
   equipement: "Prêt d'équipement",
   immobilier: "Prêt immobilier",
 };

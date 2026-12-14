@@ -40,8 +40,23 @@ export type TypePreteur = {
   souplesse_negociation: number;
   /** Baisse de taux obtenue quand la négociation du taux réussit (ratio annuel). */
   baisse_negociation: number;
-  /** Multiplie le plafond d'endettement habituel (1 = banque, plus pour un fonds). */
-  tolerance_endettement: number;
+  /**
+   * Couverture des échéances exigée : CAF mensuelle ÷ (échéances en cours + nouvelle échéance).
+   * 0 = le prêteur ne regarde pas les bénéfices (prêt adossé au stock).
+   */
+  couverture_min: number;
+  /** Part d'un investissement (équipement, immobilier) que l'entreprise doit apporter elle-même. */
+  apport_min: number;
+  /** Apport exigé pour un local, s'il diffère (absent : apport_min). */
+  apport_min_immobilier?: number;
+  /** Moins bonne note acceptée si une garantie publique couvre le prêt (absent : aucune exception). */
+  note_max_garantie_publique?: LettreNoteCatalogue;
+  /** Ne prête que sur le stock : au plus sa valeur de vente forcée. */
+  adosse_stocks?: boolean;
+  /** Mot affiché à la place du profil (ex. « Plateforme »). */
+  libelle_profil?: string;
+  /** false : gardé au catalogue pour les prêts signés, mais ne fait plus d'offres. Absent = true. */
+  actif?: boolean;
   /** Multiplie le bonus de fidélité (relation bancaire). */
   coefficient_relation: number;
   source: string;
@@ -70,6 +85,13 @@ function nombre(o: Record<string, unknown>, champ: string, ctx: string, min: num
 function entier(o: Record<string, unknown>, champ: string, ctx: string, min: number): number {
   const v = nombre(o, champ, ctx, min);
   if (!Number.isInteger(v)) throw new ValidationError(`${ctx} : "${champ}" doit être un entier (reçu ${v}).`);
+  return v;
+}
+
+function booleen(o: Record<string, unknown>, champ: string, ctx: string): boolean | undefined {
+  const v = o[champ];
+  if (v === undefined) return undefined;
+  if (typeof v !== "boolean") throw new ValidationError(`${ctx} : "${champ}" doit être vrai ou faux.`);
   return v;
 }
 
@@ -130,7 +152,17 @@ function validerPreteur(brut: unknown, i: number): TypePreteur {
     in_fine,
     souplesse_negociation: nombre(brut, "souplesse_negociation", ctx, 0, 1),
     baisse_negociation: nombre(brut, "baisse_negociation", ctx, 0, 0.05),
-    tolerance_endettement: nombre(brut, "tolerance_endettement", ctx, 1, 10),
+    couverture_min: nombre(brut, "couverture_min", ctx, 0, 5),
+    apport_min: nombre(brut, "apport_min", ctx, 0, 0.9),
+    ...(brut["apport_min_immobilier"] === undefined
+      ? {}
+      : { apport_min_immobilier: nombre(brut, "apport_min_immobilier", ctx, 0, 0.9) }),
+    ...(brut["note_max_garantie_publique"] === undefined
+      ? {}
+      : { note_max_garantie_publique: lettre(brut["note_max_garantie_publique"], "note_max_garantie_publique", ctx) }),
+    ...(booleen(brut, "adosse_stocks", ctx) === undefined ? {} : { adosse_stocks: booleen(brut, "adosse_stocks", ctx)! }),
+    ...(brut["libelle_profil"] === undefined ? {} : { libelle_profil: chaine(brut, "libelle_profil", ctx) }),
+    ...(booleen(brut, "actif", ctx) === undefined ? {} : { actif: booleen(brut, "actif", ctx)! }),
     coefficient_relation: nombre(brut, "coefficient_relation", ctx, 0, 10),
     source: chaine(brut, "source", ctx),
   };

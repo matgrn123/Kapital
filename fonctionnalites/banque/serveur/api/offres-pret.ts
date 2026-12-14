@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { centimes, meilleureOffre, reponsesPreteurs, verifierDemandeOffre, type ModeRemboursement, type ObjetPret } from "@kapital/engine";
-import { chargerEmprunteur, preteursV1, reglesOffresV1, reglesPretV1 } from "@kapital/server";
+import { chargerEmprunteur, preteursV1, reglesOffresV1 } from "@kapital/server";
 import { chargerContexte, estErreurAction, refuserSiVerrouille } from "../../../../apps/web/lib/api-helpers";
 
 // Banque, chantier C : déposer une demande aux cinq prêteurs. La demande fixe l'instant de départ
@@ -15,7 +15,7 @@ export async function POST(request: Request) {
 
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const demande = { objet: body["objet"], montant: body["montant"], dureeMois: body["dureeMois"], mode: body["mode"] ?? "amortissable" };
-  const reglesPret = reglesPretV1();
+  const reglesPret = reglesOffresV1().pret;
   const verif = verifierDemandeOffre(demande, reglesPret);
   if (!verif.ok) return NextResponse.json({ error: verif.message, code: verif.code }, { status: 400 });
   const d = {

@@ -61,6 +61,7 @@ function brouillonInitial(
   reglesPret: ReglesPret,
   situation: SituationEmprunteur,
   preteurs: readonly Preteur[],
+  contexte: { readonly estrAnnuel: number; readonly reglesPret: ReglesPret; readonly regles: ReglesOffres },
 ): Brouillon {
   const objetUrl = params?.get("objet");
   if (estObjetPret(objetUrl)) {
@@ -77,9 +78,13 @@ function brouillonInitial(
   }
   if (demande) return { objet: demande.objet, montant: demande.montant, dureeMois: demande.dureeMois, mode: demande.mode };
   const objet: ObjetPret = "tresorerie";
-  const maxi = Math.max(...preteurs.map((p) => montantMaximalPreteur(situation, objet, p, reglesPret)), 0);
+  const dureeMois = reglesPret.parObjet[objet].dureeMaxMois;
+  const maxi = Math.max(
+    ...preteurs.map((p) => montantMaximalPreteur(situation, { objet, dureeMois, mode: "amortissable" }, p, contexte)),
+    0,
+  );
   const montant = maxi > 0 ? Math.max(Math.floor(maxi / 2 / 10_000) * 10_000, Math.min(maxi, 10_000)) : 500_000;
-  return { objet, montant, dureeMois: reglesPret.parObjet[objet].dureeMinMois, mode: "amortissable" };
+  return { objet, montant, dureeMois, mode: "amortissable" };
 }
 
 export function EspaceEmprunt({
@@ -107,7 +112,7 @@ export function EspaceEmprunt({
   const params = useSearchParams();
   const maintenant = useMaintenant(maintenantMs);
   const [brouillon, setBrouillon] = useState<Brouillon>(() =>
-    brouillonInitial(params, demande, reglesPret, situation, preteurs),
+    brouillonInitial(params, demande, reglesPret, situation, preteurs, { estrAnnuel, reglesPret, regles }),
   );
   const [choix, setChoix] = useState<Record<string, readonly string[]>>({});
   const [selection, setSelection] = useState<string | null>(null);
@@ -158,8 +163,8 @@ export function EspaceEmprunt({
   const maxPossible = Math.max(
     ...preteurs
       .filter((p) => noteAuMoins(situation.note.lettre, noteMaxPreteur(p, brouillon.objet)))
-      .filter((p) => brouillon.mode === "amortissable" || p.in_fine)
-      .map((p) => montantMaximalPreteur(situation, brouillon.objet, p, reglesPret)),
+      .filter((p) => brouillon.mode === "amortissable" || (p.in_fine && regles.inFineParObjet[brouillon.objet]))
+      .map((p) => montantMaximalPreteur(situation, brouillon, p, contexte)),
     0,
   );
   const curseur = curseurMontant(regleObjet.plafondMontant);

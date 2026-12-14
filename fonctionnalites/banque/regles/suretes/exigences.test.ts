@@ -59,13 +59,23 @@ describe("exigencesPourOffre", () => {
     expect(trouver(e, "garantie_publique")).toBeUndefined();
   });
 
+  it("la même sûreté facultative baisse bien plus le taux d'une note faible (défaillance plus forte)", () => {
+    const gp = (lettre: "B" | "C") =>
+      trouver(exigencesPourOffreAvecRegles(ctx({ lettre, montant: 1_000_000 }), R), "garantie_publique")!;
+    expect(gp("B").obligatoire).toBe(false);
+    expect(gp("C").obligatoire).toBe(false);
+    expect(gp("C").baisseTaux).toBeGreaterThan(4 * gp("B").baisseTaux);
+  });
+
   it("petit prêt d'équipement d'une banque à une entreprise notée A : tout est au choix, pas de covenant", () => {
     const e = exigencesPourOffreAvecRegles(ctx({ lettre: "A", montant: 1_000_000 }), R);
     expect(e.suretes.every((s) => !s.obligatoire)).toBe(true);
     const gage = trouver(e, "nantissement_materiel")!;
     expect(gage.montantCouvert).toBe(1_000_000);
-    expect(gage.baisseTaux).toBeCloseTo(0.004, 6);
-    expect(trouver(e, "caution_dirigeant")!.baisseTaux).toBeCloseTo(0.0015, 6); // couvre la moitié
+    // baisse = défaillance (A) × perte sans garantie × part effacée (matériel revendu à 50 %)
+    const primeA = R.suretes.risque.defaut.A * R.suretes.risque.perteSansGarantie;
+    expect(gage.baisseTaux).toBeCloseTo(primeA * 0.5, 5);
+    expect(trouver(e, "caution_dirigeant")!.baisseTaux).toBeCloseTo(primeA * 0.25, 5); // couvre la moitié, payée à 50 %
     expect(e.covenants).toEqual([]);
   });
 
@@ -150,7 +160,8 @@ describe("aides pour les offres", () => {
 
   it("additionne les baisses de taux et les coûts des sûretés retenues", () => {
     expect(suretesBaisseTaux(e.suretes, [])).toBe(0);
-    expect(suretesBaisseTaux(e.suretes, ["caution_dirigeant", "garantie_publique"])).toBeCloseTo(0.0015 + 0.002, 6);
+    const b = (t: string) => e.suretes.find((x) => x.type === t)!.baisseTaux;
+    expect(suretesBaisseTaux(e.suretes, ["caution_dirigeant", "garantie_publique"])).toBeCloseTo(b("caution_dirigeant") + b("garantie_publique"), 6);
     expect(suretesCout(e.suretes, [])).toBe(25_000);
     expect(suretesCout(e.suretes, ["garantie_publique"])).toBe(25_000 + 24_500);
   });

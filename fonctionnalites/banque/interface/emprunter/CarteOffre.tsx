@@ -78,7 +78,7 @@ export function CarteOffre({
     >
       <header className="flex flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          <Puce ton={preteur.profil === "fonds" ? "alerte" : "accent"}>{preteur.profil === "fonds" ? "Fonds" : "Banque"}</Puce>
+          <Puce ton={preteur.profil === "fonds" ? "alerte" : "accent"}>{preteur.libelle_profil ?? (preteur.profil === "fonds" ? "Fonds" : "Banque")}</Puce>
           {meilleure && <Puce ton="bon">★ Moins chère au total</Puce>}
           {plusRapide && <Puce ton="accent">⚡ Plus rapide</Puce>}
           {offre.relation.niveau !== "nouveau" && (
@@ -112,6 +112,10 @@ export function CarteOffre({
         <Ligne libelle="Frais de dossier">{euros(offre.fraisDossier)}</Ligne>
         {offre.coutSuretes > 0 && <Ligne libelle="Coût des garanties">{euros(offre.coutSuretes)}</Ligne>}
         <Ligne libelle="Reçu sur ton compte">{euros(offre.montantRecu)}</Ligne>
+        {offre.apportExige > 0 && <Ligne libelle="Ton apport exigé">{euros(offre.apportExige)}</Ligne>}
+        {offre.couvertureEcheances !== null && (
+          <Ligne libelle="Tes bénéfices couvrent tes échéances">{`${offre.couvertureEcheances.toLocaleString("fr-FR")} fois`}</Ligne>
+        )}
         <Ligne libelle="Délai de réponse">{delaiTexte(offre.delaiReponseHeures)}</Ligne>
       </div>
 
@@ -120,7 +124,7 @@ export function CarteOffre({
         <div className="mt-1.5 flex flex-col gap-0.5 text-muted">
           <LigneTaux libelle="€STR (taux de la BCE entre banques)" valeur={d.estr} signe="+" />
           <LigneTaux libelle="Marge pour cet objet" valeur={d.margeObjet} signe="+" />
-          <LigneTaux libelle="Prime de ta note" valeur={d.primeNote} signe="+" />
+          <LigneTaux libelle="Prime de risque de ta note (garanties imposées comprises)" valeur={d.primeNote} signe="+" />
           <LigneTaux
             libelle={d.ajustementPreteur >= 0 ? "Supplément du prêteur" : "Remise du prêteur"}
             valeur={Math.abs(d.ajustementPreteur)}

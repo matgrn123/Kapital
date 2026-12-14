@@ -33,8 +33,8 @@ export const heureTexte = (ms: number) =>
   new Date(ms).toLocaleString("fr-FR", { weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 
 export const OBJETS_LIBELLES: ReadonlyArray<{ id: ObjetPret; titre: string; aide: string }> = [
-  { id: "tresorerie", titre: "Trésorerie", aide: "Passer un cap de caisse, financer du stock : court terme." },
-  { id: "equipement", titre: "Équipement", aide: "Acheter des machines : sur la durée de vie du matériel." },
+  { id: "tresorerie", titre: "Crédit de stock", aide: "Financer une collection : 3 à 12 mois, remboursé quand le stock est vendu." },
+  { id: "equipement", titre: "Équipement", aide: "Acheter des machines : sur la durée de vie du matériel, toujours amortissable." },
   { id: "immobilier", titre: "Immobilier", aide: "Acheter ou aménager un local : sur 5 à 20 ans." },
 ];
 
@@ -44,7 +44,7 @@ export const MODES_LIBELLES: ReadonlyArray<{ id: ModeRemboursement; titre: strin
 ];
 
 export const LIBELLE_OBJET_COURT: Readonly<Record<ObjetPret, string>> = {
-  tresorerie: "trésorerie",
+  tresorerie: "stock",
   equipement: "équipement",
   immobilier: "immobilier",
 };

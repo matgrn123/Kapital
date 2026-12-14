@@ -1,5 +1,6 @@
 import { chargerParametresV1 } from "@kapital/content";
 import { centimes, type Centimes } from "../../../../noyau/regles/types/primitifs.js";
+import { baissePrimeSurete } from "../risque.js";
 import type { ContexteSuretes, Covenant, LettreNote, SureteExigee, TypeSurete } from "../types.js";
 import {
   reglesCovenantsDepuis,
@@ -64,7 +65,9 @@ export function exigencesPourOffreAvecRegles(c: ContexteSuretes, r: ReglesExigen
     suretes.push({
       type,
       obligatoire,
-      baisseTaux: obligatoire ? 0 : arrondiTaux(rs.baisseTaux[type] * (montantCouvert / montant)),
+      // Facultative : ce qu'elle retire de la prime de risque (défaillance de la note × perte effacée).
+      // Imposée : 0 ici, elle est déjà comptée dans la prime de l'offre.
+      baisseTaux: obligatoire ? 0 : baissePrimeSurete(c.note.lettre, { type, montantCouvert }, montant, rs.risque),
       montantCouvert: centimes(montantCouvert),
       cout: centimes(Math.max(0, Math.round(cout))),
     });

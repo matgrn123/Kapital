@@ -35,7 +35,7 @@ export const SANTE_COVENANT: Readonly<Record<StatutCovenant, { mot: string; ton:
 };
 
 export const LIBELLE_OBJET: Readonly<Record<string, string>> = {
-  tresorerie: "Trésorerie",
+  tresorerie: "Crédit de stock",
   equipement: "Équipement",
   immobilier: "Immobilier",
 };

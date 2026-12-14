@@ -4,79 +4,161 @@ import { centimes } from "../../../../noyau/regles/types/primitifs.js";
 import { lettreDepuisScore, noteRisque, phraseNote, santeNote, type EntreesNote } from "./note.js";
 import { reglesOffresDepuis } from "./regles.js";
 
+// Note de risque sur les quatre axes de la cotation Banque de France (rentabilité, capacité de
+// remboursement, solvabilité, liquidité) + comportement, puis les verrous
+// (decisions/E-note-financements.md).
+
 const regles = reglesOffresDepuis(chargerParametresV1()).note;
 
+/** Société qui démarre : 20 000 € de capital en banque, aucune vente, aucun mois clos. */
 const demarrage: EntreesNote = {
   dette: centimes(0),
   fondsPropres: centimes(2_000_000),
+  capitalSocial: centimes(2_000_000),
+  tresorerie: centimes(2_000_000),
   chiffreAffaires12Mois: centimes(0),
-  resultat12Mois: centimes(0),
-  ancienneteMois: 0,
+  ebe12Mois: centimes(0),
+  caf12Mois: centimes(0),
+  chargesMensuelles: centimes(0),
+  moisClos: 0,
   moisDecouvertConsecutifs: 0,
 };
 
-describe("note de risque", () => {
-  it("une société qui démarre sans dette ni ventes est en C, et sait ce qui pèse", () => {
+/** Société installée depuis 30 mois, rentable, peu endettée, 2 mois de charges d'avance. */
+const installee: EntreesNote = {
+  dette: centimes(1_000_000),
+  fondsPropres: centimes(5_000_000),
+  capitalSocial: centimes(2_000_000),
+  tresorerie: centimes(3_000_000),
+  chiffreAffaires12Mois: centimes(20_000_000),
+  ebe12Mois: centimes(3_000_000),
+  caf12Mois: centimes(2_500_000),
+  chargesMensuelles: centimes(1_400_000),
+  moisClos: 30,
+  moisDecouvertConsecutifs: 0,
+};
+
+const effet = (e: Partial<EntreesNote>, cle: string, base: EntreesNote = installee) =>
+  noteRisque({ ...base, ...e }, regles).facteurs.find((f) => f.cle === cle)!.effet;
+
+describe("note de risque : les quatre axes", () => {
+  it("une société qui démarre a un bon score mais une note provisoire C, et sait pourquoi", () => {
     const n = noteRisque(demarrage, regles);
-    // 55 + 20 (sans dette) − 10 (pas de CA) − 15 (création) = 50
-    expect(n.score).toBe(50);
+    // 50 − 10 (pas de ventes) + 20 (aucune dette) + 15 (aucune dette) + 10 (trésorerie sans charges) = 85
+    expect(n.score).toBe(85);
     expect(n.lettre).toBe("C");
-    expect(n.facteurs).toHaveLength(5);
-    // trié du plus pénalisant au plus favorable
-    expect(n.facteurs[0]!.cle).toBe("anciennete");
-    expect(n.facteurs[0]!.conseil).toBeTruthy();
-    expect(n.facteurs[n.facteurs.length - 1]!.cle).toBe("endettement");
-    expect(n.pointsPourLettreSuivante).toBe(15);
+    expect(n.provisoire).toBe(true);
+    expect(n.verrous.map((v) => v.cle)).toEqual(["provisoire"]);
+    expect(n.verrous[0]!.lettreMax).toBe("C");
+    expect(n.verrous[0]!.conseil).toBeTruthy();
+    // la lettre vient d'un verrou : pas de « encore n points »
+    expect(n.pointsPourLettreSuivante).toBeUndefined();
+    expect(n.facteurs.map((f) => f.cle).sort()).toEqual(
+      ["capacite", "decouverts", "endettement", "incidents", "liquidite", "rentabilite"].sort(),
+    );
   });
 
-  it("une entreprise installée, rentable, peu endettée est en A", () => {
-    const n = noteRisque(
-      {
-        dette: centimes(1_000_000),
-        fondsPropres: centimes(5_000_000),
-        chiffreAffaires12Mois: centimes(20_000_000),
-        resultat12Mois: centimes(2_000_000),
-        ancienneteMois: 30,
-        moisDecouvertConsecutifs: 0,
-      },
-      regles,
-    );
-    // 55 + 16 (dette 0,2 fois les FP) + 20 + 15 = 106 → 100
+  it("une société installée, rentable, peu endettée est en A, sans verrou", () => {
+    const n = noteRisque(installee, regles);
+    // 50 + 15 (EBE 15 %) + 20 (dette = 0,4 an de CAF) + 12 (dette = 0,2 fois les FP) + 6 (2,1 mois) = 103 → 100
     expect(n.score).toBe(100);
     expect(n.lettre).toBe("A");
+    expect(n.provisoire).toBe(false);
+    expect(n.verrous).toEqual([]);
     expect(n.pointsPourLettreSuivante).toBeUndefined();
   });
 
-  it("découverts et incidents dégradent la note, plafonnés", () => {
-    const base = noteRisque(demarrage, regles).score;
-    expect(noteRisque({ ...demarrage, moisDecouvertConsecutifs: 2 }, regles).score).toBe(base - 16);
-    expect(noteRisque({ ...demarrage, moisDecouvertConsecutifs: 10 }, regles).score).toBe(base - 24);
-    expect(noteRisque({ ...demarrage, incidentsPaiement: 1 }, regles).score).toBe(base - 12);
-    expect(noteRisque({ ...demarrage, incidentsPaiement: 9 }, regles).score).toBe(Math.max(base - 36, 0));
-    // les incidents sont facultatifs (chantier B) : absents = 0
-    expect(noteRisque(demarrage, regles).facteurs.find((f) => f.cle === "incidents")!.effet).toBe(0);
+  it("rentabilité : l'EBE sur le chiffre d'affaires, pleine à 15 %, −10 sans ventes", () => {
+    expect(effet({ ebe12Mois: centimes(1_500_000) }, "rentabilite")).toBe(8); // 7,5 %
+    expect(effet({ ebe12Mois: centimes(-1_000_000) }, "rentabilite")).toBe(-5); // −5 %
+    expect(effet({ ebe12Mois: centimes(-6_000_000) }, "rentabilite")).toBe(-15);
+    expect(effet({ chiffreAffaires12Mois: centimes(0) }, "rentabilite")).toBe(-10);
   });
 
-  it("l'endettement est neutre à 1 fois les fonds propres, pénalité pleine à 3 fois, et avec des fonds propres négatifs", () => {
-    const eff = (e: Partial<EntreesNote>) =>
-      noteRisque({ ...demarrage, ...e }, regles).facteurs.find((f) => f.cle === "endettement")!.effet;
-    expect(eff({ dette: centimes(2_000_000) })).toBe(0);
-    expect(eff({ dette: centimes(4_000_000) })).toBe(-10);
-    expect(eff({ dette: centimes(6_000_000) })).toBe(-20);
-    expect(eff({ dette: centimes(60_000_000) })).toBe(-20);
-    expect(eff({ dette: centimes(100), fondsPropres: centimes(-1) })).toBe(-20);
+  it("capacité de remboursement : dette en années de CAF, +20 sous 2 ans, 0 à 4 ans, −20 à 7 ans et au-delà", () => {
+    expect(effet({ dette: centimes(0) }, "capacite")).toBe(20);
+    expect(effet({ dette: centimes(5_000_000) }, "capacite")).toBe(20); // 2 ans
+    expect(effet({ dette: centimes(7_500_000) }, "capacite")).toBe(10); // 3 ans
+    expect(effet({ dette: centimes(10_000_000) }, "capacite")).toBe(0); // 4 ans
+    expect(effet({ dette: centimes(13_750_000) }, "capacite")).toBe(-10); // 5,5 ans
+    expect(effet({ dette: centimes(50_000_000) }, "capacite")).toBe(-20);
+    expect(effet({ caf12Mois: centimes(-1) }, "capacite")).toBe(-20);
+    const f = noteRisque({ ...installee, caf12Mois: centimes(0) }, regles).facteurs.find((x) => x.cle === "capacite")!;
+    expect(f.effet).toBe(-20);
+    expect(f.conseil).toBeTruthy();
   });
 
-  it("une perte de 5 % du chiffre d'affaires retire 10 points", () => {
-    const n = noteRisque({ ...demarrage, chiffreAffaires12Mois: centimes(1_000_000), resultat12Mois: centimes(-50_000) }, regles);
-    const f = n.facteurs.find((x) => x.cle === "rentabilite")!;
-    expect(f.effet).toBe(-10);
-    expect(f.libelle).toMatch(/perte/);
+  it("solvabilité : dette sur fonds propres, neutre à 1 fois, −15 à 3 fois ou avec des fonds propres négatifs", () => {
+    expect(effet({ dette: centimes(5_000_000) }, "endettement")).toBe(0);
+    expect(effet({ dette: centimes(10_000_000) }, "endettement")).toBe(-7); // 2 fois : −7,5 arrondi
+    expect(effet({ dette: centimes(15_000_000) }, "endettement")).toBe(-15);
+    expect(effet({ fondsPropres: centimes(-1) }, "endettement")).toBe(-15);
+    expect(effet({ dette: centimes(0) }, "endettement")).toBe(15);
+  });
+
+  it("liquidité : trésorerie en mois de charges, −10 à zéro, 0 à 1 mois, +10 à 3 mois", () => {
+    expect(effet({ tresorerie: centimes(0) }, "liquidite")).toBe(-10);
+    expect(effet({ tresorerie: centimes(-500_000) }, "liquidite")).toBe(-10);
+    expect(effet({ tresorerie: centimes(700_000) }, "liquidite")).toBe(-5); // 0,5 mois
+    expect(effet({ tresorerie: centimes(1_400_000) }, "liquidite")).toBe(0);
+    expect(effet({ tresorerie: centimes(2_800_000) }, "liquidite")).toBe(5);
+    expect(effet({ tresorerie: centimes(9_000_000) }, "liquidite")).toBe(10);
+  });
+
+  it("découverts et impayés retirent des points, plafonnés", () => {
+    expect(effet({ moisDecouvertConsecutifs: 2 }, "decouverts")).toBe(-16);
+    expect(effet({ moisDecouvertConsecutifs: 10 }, "decouverts")).toBe(-24);
+    expect(effet({ incidentsPaiement: 1 }, "incidents")).toBe(-12);
+    expect(effet({ incidentsPaiement: 9 }, "incidents")).toBe(-36);
+    expect(effet({}, "incidents")).toBe(0);
+  });
+});
+
+describe("note de risque : les verrous", () => {
+  const lettre = (e: Partial<EntreesNote>) => noteRisque({ ...installee, ...e }, regles).lettre;
+  const cles = (e: Partial<EntreesNote>) => noteRisque({ ...installee, ...e }, regles).verrous.map((v) => v.cle);
+
+  it("moins de 6 mois clos : C au mieux ; moins de 12 : B au mieux", () => {
+    expect(lettre({ moisClos: 5 })).toBe("C");
+    expect(lettre({ moisClos: 6 })).toBe("B");
+    expect(lettre({ moisClos: 11 })).toBe("B");
+    expect(lettre({ moisClos: 12 })).toBe("A");
+    expect(noteRisque({ ...installee, moisClos: 8 }, regles).provisoire).toBe(false);
+  });
+
+  it("fonds propres sous la moitié du capital : C au mieux ; négatifs : D au mieux", () => {
+    expect(lettre({ fondsPropres: centimes(900_000), dette: centimes(0) })).toBe("C");
+    expect(cles({ fondsPropres: centimes(900_000), dette: centimes(0) })).toEqual(["demi_capital"]);
+    expect(lettre({ fondsPropres: centimes(-100), dette: centimes(0) })).toBe("D");
+    expect(cles({ fondsPropres: centimes(-100), dette: centimes(0) })).toContain("fonds_propres_negatifs");
+  });
+
+  it("CAF négative sur les mois clos : D au mieux", () => {
+    expect(lettre({ caf12Mois: centimes(-100), dette: centimes(0) })).toBe("D");
+  });
+
+  it("un impayé en cours : D au mieux ; deux : E", () => {
+    expect(lettre({ incidentsPaiement: 1 })).toBe("D");
+    expect(lettre({ incidentsPaiement: 2 })).toBe("E");
+  });
+
+  it("le plus sévère des verrous l'emporte, et le score ne remonte jamais une lettre", () => {
+    const n = noteRisque({ ...installee, moisClos: 3, incidentsPaiement: 2 }, regles);
+    expect(n.lettre).toBe("E");
+    expect(n.verrous.map((v) => v.cle)).toEqual(expect.arrayContaining(["provisoire", "incidents_multiples"]));
+    // un score faible donne sa propre lettre même sans verrou
+    const faible = noteRisque(
+      { ...installee, dette: centimes(50_000_000), tresorerie: centimes(0), ebe12Mois: centimes(-6_000_000), caf12Mois: centimes(100) },
+      regles,
+    );
+    expect(faible.verrous).toEqual([]);
+    expect(faible.lettre).toBe("E");
+    expect(faible.pointsPourLettreSuivante).toBeGreaterThan(0);
   });
 
   it("le score reste entre 0 et 100 et la lettre suit les seuils", () => {
     const pire = noteRisque(
-      { ...demarrage, dette: centimes(1), fondsPropres: centimes(-5), chiffreAffaires12Mois: centimes(100), resultat12Mois: centimes(-100), moisDecouvertConsecutifs: 5, incidentsPaiement: 5 },
+      { ...demarrage, dette: centimes(1), fondsPropres: centimes(-5), chiffreAffaires12Mois: centimes(100), ebe12Mois: centimes(-100), caf12Mois: centimes(-100), tresorerie: centimes(-1), moisDecouvertConsecutifs: 5, incidentsPaiement: 5 },
       regles,
     );
     expect(pire.score).toBe(0);
