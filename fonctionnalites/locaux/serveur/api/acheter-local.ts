@@ -4,17 +4,19 @@ import {
   acheterLocal,
   apportMinimal,
   centimes,
+  decisionLocation,
   moisJeu,
   parametresAchatDepuis,
-  parametresBailDepuis,
   reglesPretDepuis,
 } from "@kapital/engine";
 import { chargerContexte, estErreurAction, refuserSiVerrouille } from "../../../../apps/web/lib/api-helpers";
 
-// AE-6 : achat d'un local à crédit. Le prix et l'entretien viennent du catalogue des bâtiments,
-// l'apport minimal et les durées des paramètres, le prêt suit les règles de l'objet « immobilier »
-// (AE-4). Le moteur décide (acheterLocal) ; la fonction SQL acheter_local enregistre le prêt, son
-// échéancier, le local et les écritures (512/164 puis 213/512) dans une seule transaction.
+// AE-6 : achat d'un local (atelier, usine ou bureau) à crédit, dans la petite ou la grande ville.
+// Le prix et l'entretien viennent du catalogue des bâtiments (selon la ville), l'apport minimal, les
+// frais d'achat et les durées des paramètres, le prêt suit les règles de l'objet « immobilier »
+// (AE-4). Le moteur décide (decisionLocation, acheterLocal) ; la fonction SQL acheter_local (0051)
+// enregistre le prêt, son échéancier, le local et les écritures (512/164, 213/512 avec les frais,
+// 2135/512 pour l'aménagement) dans une seule transaction.
 // 3D-7 : une société peut détenir plusieurs locaux ; chaque achat crée un nouveau local.
 
 export async function POST(request: Request) {
@@ -23,26 +25,25 @@ export async function POST(request: Request) {
   const verrou = refuserSiVerrouille(ctx, "achat_local");
   if (verrou) return verrou;
 
-  let body: { batimentId?: unknown; apportCentimes?: unknown; dureeMois?: unknown } = {};
+  let body: { batimentId?: unknown; ville?: unknown; apportCentimes?: unknown; dureeMois?: unknown } = {};
   try {
     body = (await request.json()) as typeof body;
   } catch {
     // corps absent : bâtiment par défaut, apport et durée par défaut
   }
-  const batimentId = typeof body.batimentId === "string" ? body.batimentId : "petit_atelier";
-  const batiment = chargerBatimentsV1().find((b) => b.id === batimentId && b.categorie === "atelier");
-  if (!batiment) {
-    return NextResponse.json({ error: "Local inconnu.", code: "batiment_inconnu" }, { status: 400 });
+  const params = chargerParametresV1();
+  const choix = decisionLocation({
+    mode: "acheter",
+    batimentId: body.batimentId,
+    ville: body.ville,
+    etapeEntreprise: ctx.companyEtape,
+    catalogue: chargerBatimentsV1(),
+    params,
+  });
+  if (!choix.ok) {
+    return NextResponse.json({ error: choix.message, code: choix.code }, { status: choix.status });
   }
-  if (batiment.etape_debloquee > ctx.companyEtape) {
-    return NextResponse.json(
-      {
-        error: `Ce local se débloque à l'étape ${batiment.etape_debloquee} (vous êtes à l'étape ${ctx.companyEtape}).`,
-        code: "etape_insuffisante",
-      },
-      { status: 403 },
-    );
-  }
+  const { batiment, prix } = choix;
   const apport = body.apportCentimes === undefined ? undefined : Number(body.apportCentimes);
   const dureePret = body.dureeMois === undefined ? undefined : Number(body.dureeMois);
   if ((apport !== undefined && !Number.isInteger(apport)) || (dureePret !== undefined && !Number.isInteger(dureePret))) {
@@ -59,7 +60,6 @@ export async function POST(request: Request) {
     0,
   );
 
-  const params = chargerParametresV1();
   const regles = reglesPretDepuis(params);
   // €STR du mois : dernière valeur connue ; à défaut, la valeur de secours des paramètres.
   const aujourdhui = new Date();
@@ -85,8 +85,9 @@ export async function POST(request: Request) {
     batiment: {
       id: batiment.id,
       surfaceM2: batiment.surface_m2,
-      prixAchat: centimes(batiment.prix_achat_centimes),
-      chargesMensuelles: centimes(batiment.charges_mensuelles_centimes),
+      prixAchat: prix.prixAchat,
+      chargesMensuelles: prix.chargesMensuelles,
+      amenagement: prix.amenagement,
     },
     apport: apport === undefined ? undefined : centimes(apport),
     dureePretMois: dureePret,
@@ -116,11 +117,11 @@ export async function POST(request: Request) {
     p_company_id: ctx.companyId,
     p_batiment_id: batiment.id,
     p_surface_m2: batiment.surface_m2,
-    p_prix_centimes: batiment.prix_achat_centimes,
+    p_prix_centimes: prix.prixAchat,
     p_apport_centimes: decision.apport,
-    p_apport_minimal_centimes: apportMinimal(centimes(batiment.prix_achat_centimes), parametresAchatDepuis(params)),
-    p_charges_centimes: batiment.charges_mensuelles_centimes,
-    p_nombre_machines: parametresBailDepuis(params).machinesALaSignature,
+    p_apport_minimal_centimes: apportMinimal(prix.prixAchat, parametresAchatDepuis(params)),
+    p_charges_centimes: prix.chargesMensuelles,
+    p_nombre_machines: choix.nombreMachines,
     p_duree_amortissement_mois: decision.achat.dureeAmortissementMois,
     p_mois_jeu: ctx.moisCourant,
     p_taux_annuel: decision.tauxAnnuel,
@@ -128,8 +129,22 @@ export async function POST(request: Request) {
     p_instant_debut: aujourdhui.toISOString(),
     p_plafond_endettement_centimes: decision.plafondEndettement,
     p_echeancier: lignes,
+    p_categorie: choix.categorie,
+    p_ville: choix.ville,
+    p_frais_acquisition_centimes: decision.fraisAcquisition,
+    p_amenagement_centimes: decision.amenagement,
+    p_largeur_grille: batiment.grille.largeur,
+    p_hauteur_grille: batiment.grille.hauteur,
+    p_entree_x: batiment.grille.entree_x,
+    p_entree_y: batiment.grille.entree_y,
   });
   if (error) {
+    if (error.code === "KP402") {
+      return NextResponse.json(
+        { error: "Votre trésorerie a changé pendant la demande : elle ne couvre plus l'apport, les frais et l'aménagement.", code: "tresorerie_insuffisante" },
+        { status: 400 },
+      );
+    }
     if (error.code === "KP422") {
       const code = error.message.startsWith("apport_insuffisant") ? "apport_insuffisant" : "endettement_excessif";
       return NextResponse.json(
@@ -142,7 +157,12 @@ export async function POST(request: Request) {
   return NextResponse.json({
     ok: true,
     id: idLocal,
+    categorie: choix.categorie,
+    ville: choix.ville,
     apportCentimes: decision.apport,
+    fraisAcquisitionCentimes: decision.fraisAcquisition,
+    amenagementCentimes: decision.amenagement,
+    sortieTresorerieCentimes: decision.sortieTresorerie,
     pretCentimes: decision.montantPret,
     tauxAnnuel: decision.tauxAnnuel,
   });
