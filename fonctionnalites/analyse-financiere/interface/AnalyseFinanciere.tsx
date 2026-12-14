@@ -7,7 +7,7 @@ import { evaluerGrille, LIBELLES_INDICATEURS, INDICATEURS_EN_MULTIPLE, type Crit
 import { calculerRatios } from "../regles/ratios";
 import { CLES_CHIFFRES, LIBELLES_CHIFFRES, type ChiffresExercice, type CleChiffre } from "../regles/types";
 import { dcfFourchette, multiples, type HypothesesDcf } from "../regles/valorisation";
-import type { AnalyseTexte } from "../serveur/schema";
+import { analyseACompleter, type AnalyseStockee } from "../serveur/schema";
 
 export type DonneesAnalyse = {
   userId: string;
@@ -15,7 +15,7 @@ export type DonneesAnalyse = {
   documents: Array<{ id: string; societe_id: string; exercice: number; type: string; nom_fichier: string; sha256: string }>;
   chiffres: Array<{ societe_id: string; exercice: number; source: "esef" | "manuel"; chiffres: Record<string, number> }>;
   cours: Array<{ societe_id: string; date_cours: string; cours_centimes: number }>;
-  analyses: Array<{ document_id: string; resultat: AnalyseTexte }>;
+  analyses: Array<{ document_id: string; resultat: AnalyseStockee }>;
   depenseMois: number;
   plafond: number;
   criteres: Critere[];
@@ -101,7 +101,7 @@ function Documents({ d, dire, rafraichir }: Props) {
   const [type, setType] = useState<"deu" | "esef">("deu");
   const [fichier, setFichier] = useState<File | null>(null);
   const [occupe, setOccupe] = useState(false);
-  const [estimation, setEstimation] = useState<{ documentId: string; texte: string } | null>(null);
+  const [estimation, setEstimation] = useState<{ documentId: string; texte: string; relancer: boolean } | null>(null);
 
   async function creerSociete() {
     if (!nom.trim()) return;
@@ -131,12 +131,12 @@ function Documents({ d, dire, rafraichir }: Props) {
     } finally { setOccupe(false); }
   }
 
-  async function analyser(documentId: string, confirmer: boolean) {
+  async function analyser(documentId: string, confirmer: boolean, relancer = false) {
     setOccupe(true); dire(null);
-    const r = await appeler("/api/analyse-financiere/analyser", "POST", { documentId, confirmer });
+    const r = await appeler("/api/analyse-financiere/analyser", "POST", { documentId, confirmer, relancer });
     setOccupe(false);
     if (r.data.besoinConfirmation) {
-      setEstimation({ documentId, texte: `${r.data.pagesEnvoyees} pages utiles seront envoyées à l'IA, coût estimé ${usd(Number(r.data.estimationCentimesUsd))} (ce mois : ${usd(Number(r.data.depenseMois))} sur ${usd(Number(r.data.plafond))}).` });
+      setEstimation({ documentId, relancer, texte: `${r.data.pagesEnvoyees} pages utiles seront envoyées à l'IA, coût estimé ${usd(Number(r.data.estimationCentimesUsd))} (ce mois : ${usd(Number(r.data.depenseMois))} sur ${usd(Number(r.data.plafond))}).` });
       return;
     }
     setEstimation(null);
@@ -164,7 +164,7 @@ function Documents({ d, dire, rafraichir }: Props) {
       {estimation && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-black/5 p-3 text-sm">
           <span>{estimation.texte}</span>
-          <button className={principal} type="button" disabled={occupe} onClick={() => analyser(estimation.documentId, true)}>Lancer l'analyse</button>
+          <button className={principal} type="button" disabled={occupe} onClick={() => analyser(estimation.documentId, true, estimation.relancer)}>Lancer l'analyse</button>
           <button className={bouton} type="button" onClick={() => setEstimation(null)}>Annuler</button>
         </div>
       )}
@@ -180,6 +180,7 @@ function Documents({ d, dire, rafraichir }: Props) {
                   <span className="font-medium">{doc.exercice} · {doc.type === "deu" ? "DEU" : "ESEF"}</span>
                   <span className="text-muted">{doc.nom_fichier}</span>
                   {doc.type === "deu" && !analyse && <button className={bouton} type="button" disabled={occupe} onClick={() => analyser(doc.id, false)}>Analyser le texte</button>}
+                  {doc.type === "deu" && analyse && analyseACompleter(analyse) && <button className={bouton} type="button" disabled={occupe} onClick={() => analyser(doc.id, false, true)}>Compléter l'analyse (nouvelles rubriques)</button>}
                 </div>
                 {analyse && <ResultatTexte a={analyse} />}
               </div>
@@ -191,11 +192,11 @@ function Documents({ d, dire, rafraichir }: Props) {
   );
 }
 
-function ResultatTexte({ a }: { a: AnalyseTexte }) {
-  const bloc = (titre: string, l: Array<{ texte: string; page: number }>) => (
+function ResultatTexte({ a }: { a: AnalyseStockee }) {
+  const bloc = (titre: string, l: Array<{ texte: string; page: number }> | undefined) => !l ? null : (
     <div>
       <h4 className="mt-2 font-medium">{titre}</h4>
-      <ul className="list-disc pl-5">{l.map((x, i) => <li key={i}>{x.texte} <span className="text-muted">(p. {x.page})</span></li>)}</ul>
+      {l.length === 0 ? <p className="text-muted">Rien de cité dans les pages envoyées.</p> : <ul className="list-disc pl-5">{l.map((x, i) => <li key={i}>{x.texte} <span className="text-muted">(p. {x.page})</span></li>)}</ul>}
     </div>
   );
   return (
@@ -204,6 +205,12 @@ function ResultatTexte({ a }: { a: AnalyseTexte }) {
       {bloc("Stratégie", a.strategie)}
       {bloc("Risques", a.risques)}
       {bloc("Concurrents cités", a.concurrents.map((c) => ({ texte: c.nom, page: c.page })))}
+      {bloc("Concentration clients, fournisseurs, pays", a.concentration)}
+      {bloc("Pouvoir de fixation des prix", a.prix)}
+      {bloc("Gouvernance et actionnariat", a.gouvernance)}
+      {bloc("Hors bilan et litiges", a.horsBilanLitiges)}
+      {bloc("Objectifs de la direction", a.objectifsDirection)}
+      {bloc("Répartition géographique et par activité", a.repartition)}
     </div>
   );
 }

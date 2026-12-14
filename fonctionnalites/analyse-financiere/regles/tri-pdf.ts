@@ -1,5 +1,5 @@
 // Tri des pages d'un DEU avant l'envoi à l'IA : on ne garde que les pages qui parlent du
-// modèle économique, de la stratégie, des risques et des concurrents. Cela borne le coût.
+// modèle économique, de la stratégie, des risques, des concurrents, de la concentration clients, de la gouvernance, des litiges, des objectifs et de la répartition de l'activité. Cela borne le coût.
 // Fonction pure : elle reçoit le texte de chaque page (extrait sans IA) et son vrai numéro.
 
 export type PageTexte = { readonly numero: number; readonly texte: string };
@@ -14,6 +14,11 @@ const MOTS_CLES: ReadonlyArray<RegExp> = [
   /activit[ée]s? du groupe/gi,
   /positionnement/gi,
   /part de march[ée]/gi,
+  /principaux? clients?|d[ée]pendance (?:vis-à-vis|à l'égard)|concentration (?:de la clientèle|clients)/gi,
+  /gouvernance|droits? de vote|actionnaire de contr[ôo]le|r[ée]mun[ée]ration des dirigeants/gi,
+  /litiges?|contentieux|engagements? hors bilan|changement de contr[ôo]le/gi,
+  /objectifs? (?:financiers?|202\d|2030)|perspectives/gi,
+  /r[ée]partition (?:g[ée]ographique|par zone|du chiffre d'affaires)/gi,
 ];
 
 export function noterPage(texte: string): number {
