@@ -18,7 +18,7 @@
     "date": "2026-11-01"
   },
   "taux_cotisations_au_dela_1_6_smic": {
-    "valeur": 0.40,
+    "valeur": 0.4,
     "unite": "ratio",
     "source": "https://www.expert-comptable-tpe.fr/articles/cout-reel-travail-employe-smic-declare-en-france/",
     "date": "2026-11-01"
@@ -30,7 +30,7 @@
     "date": "2026-11-01"
   },
   "rendement_atelier_min": {
-    "valeur": 0.40,
+    "valeur": 0.4,
     "unite": "ratio",
     "source": "docs/cahier-des-charges-v1.md section 6.2 (rendement)",
     "date": "2026-11-01"
@@ -354,7 +354,7 @@
     "date": "2026-11-25"
   },
   "tva_standard": {
-    "valeur": 0.20,
+    "valeur": 0.2,
     "unite": "ratio",
     "source": "https://www.service-public.fr/professionnels-entreprises/vosdroits/F23567 (TVA taux normal 20 pourcent)",
     "date": "2026-11-01"
@@ -648,10 +648,10 @@
     "date": "2026-11-24"
   },
   "bail_depot_garantie_mois_de_loyer": {
-    "valeur": 1,
+    "valeur": 3,
     "unite": "mois_de_loyer",
-    "source": "docs/plan-architecture-entreprise.md section 3 (petit atelier : dépôt de 2 500 € pour un loyer de 2 500 €, soit un mois) ; valeur provisoire à calibrer : un bail commercial réel demande souvent 2 à 3 mois, le montant est libre entre les parties",
-    "date": "2026-11-24"
+    "source": "Code de commerce, article L145-40 (le dépôt de garantie d'un bail commercial ne dépasse pas 3 mois de loyer ; docs/referentiel-couts.md section 7 bis) ; fiches « Atelier (100 m²) » et « Usine (800 m²) » de la carte vierge Kapital (10 déc. 2026) : dépôt de 3 mois",
+    "date": "2026-12-14"
   },
   "bail_preavis_mois": {
     "valeur": 1,
@@ -664,6 +664,42 @@
     "unite": "machines",
     "source": "valeur provisoire à calibrer : reprend la valeur écrite en dur dans l'ancienne route louer-atelier ; l'achat de machines est un ticket à part",
     "date": "2026-11-24"
+  },
+  "bail_caution_bancaire_mois_de_loyer": {
+    "valeur": 6,
+    "unite": "mois_de_loyer",
+    "source": "Fiches « Atelier (100 m²) » et « Usine (800 m²) » de la carte vierge Kapital (10 déc. 2026) : caution bancaire de 6 mois de loyer à l'entrée du bail ; c'est de l'argent bloqué, restitué en fin de bail, pas une dépense ; valeur provisoire à calibrer",
+    "date": "2026-12-14"
+  },
+  "local_amortissement_amenagement_mois": {
+    "valeur": 120,
+    "unite": "mois_de_jeu",
+    "source": "Fiche « Atelier (100 m²) » de la carte vierge Kapital (10 déc. 2026) : l'aménagement payé à l'entrée est amorti ; 10 ans, comme l'agencement d'une boutique (boutique_amortissement_agencement_mois) ; valeur provisoire à calibrer",
+    "date": "2026-12-14"
+  },
+  "achat_frais_acquisition_ratio": {
+    "valeur": 0.08,
+    "unite": "ratio_du_prix",
+    "source": "Fiche « Atelier (100 m²) » de la carte vierge Kapital (10 déc. 2026) : frais d'achat ≈ 8 % du prix (droits de mutation ≈ 5,8 % + frais de notaire, soit 7 à 8 % au total) ; payés comptant, ajoutés au coût de la construction",
+    "date": "2026-12-14"
+  },
+  "ville_grande_coef_loyer": {
+    "valeur": 1.6,
+    "unite": "coefficient",
+    "source": "Proposition de la fiche « Atelier (100 m²) » de la carte vierge Kapital (choix entre deux villes fictives), à valider par Mathieu : écart de loyer entre une ville moyenne et une grande ville, de l'ordre de grandeur des écarts de docs/referentiel-couts.md section 7 ; valeur provisoire à calibrer",
+    "date": "2026-12-14"
+  },
+  "ville_grande_coef_prix": {
+    "valeur": 1.6,
+    "unite": "coefficient",
+    "source": "Même proposition que ville_grande_coef_loyer : le prix d'achat suit le loyer (taux de capitalisation 7 %) ; valeur provisoire à calibrer",
+    "date": "2026-12-14"
+  },
+  "ville_grande_coef_passants": {
+    "valeur": 2,
+    "unite": "coefficient",
+    "source": "Même proposition que ville_grande_coef_loyer : la fiche dit que la grande ville apporte « plus de passage pour une boutique » ; valeur provisoire à calibrer",
+    "date": "2026-12-14"
   },
   "achat_apport_minimal_ratio": {
     "valeur": 0.2,

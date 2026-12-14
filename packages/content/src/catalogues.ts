@@ -1,4 +1,8 @@
-export type CategorieBatiment = "atelier" | "entrepot" | "bureau" | "prestige" | "boutique";
+/**
+ * Catégorie d'un local. Dans l'écran Locaux : « atelier », « usine », « bureau » et « magasin »
+ * (le magasin s'appelle `boutique` dans le catalogue et dans la base).
+ */
+export type CategorieBatiment = "atelier" | "usine" | "entrepot" | "bureau" | "prestige" | "boutique";
 
 /**
  * Grille d'aménagement d'un bâtiment (cases de 1 m × 1 m, docs/batiments-3d-groupe.md section 4).
@@ -14,11 +18,13 @@ export type GrilleBatiment = {
 /**
  * Effet économique d'un bâtiment dans le moteur.
  * - production : la grille accueille les postes de travail et le stockage ; elle plafonne la production.
+ * - bureau : accueille des postes d'encadrement (places_bureau) ; ne produit rien.
  * - point_de_vente : boutique (canal boutique, AE-9) ; les passants nourrissent la demande du point de vente,
  *   le bonus s'ajoute chaque mois à la désirabilité de la marque (jauge de 0 à 100).
  */
 export type EffetBatiment =
   | { type: "production" }
+  | { type: "bureau" }
   | {
       type: "point_de_vente";
       passants_par_jour: number;
@@ -41,6 +47,16 @@ export type TypeBatiment = {
   effet: EffetBatiment;
   /** D'où viennent les chiffres de l'effet (passants, bonus) ou la règle qu'il applique. */
   source_effet: string;
+  /** Plafond de postes de production du local (0 : un bureau ou un magasin ne produit pas). */
+  postes_max: number;
+  /** Pièces finies que le local peut stocker. */
+  capacite_stock_pieces: number;
+  /** Postes d'encadrement que le local peut accueillir. */
+  places_bureau: number;
+  /** Aménagement payé à l'entrée, en centimes (amorti ensuite). */
+  amenagement_centimes: number;
+  /** Bonus de cadence de la production (ratio de 0 à 1) : seule l'usine en a un. */
+  bonus_cadence_ratio: number;
   /** Chemin d'un modèle externe sous /models/, ou null quand le dessin est fait en code (SVG). */
   modele_path: string | null;
   /** Licence du rendu : CC0 pour un modèle externe, ou la licence du dessin SVG original du projet. */
