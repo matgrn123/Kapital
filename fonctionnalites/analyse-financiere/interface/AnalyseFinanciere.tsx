@@ -426,6 +426,9 @@ function Grille({ d, dire, rafraichir }: Props) {
       detteNetteSurEbitda: { valeur: r.detteNetteSurEbitda, source: src }, roce: { valeur: r.roce, source: src },
       per: { valeur: m?.per ?? null, source: `${src}, cours saisi` }, veSurEbit: { valeur: m?.veSurEbit ?? null, source: `${src}, cours saisi` },
       rendementFcf: { valeur: m?.rendementFcf ?? null, source: `${src}, cours saisi` }, rendementDividende: { valeur: m?.rendementDividende ?? null, source: `${src}, cours saisi` },
+      conversionResultat: { valeur: r.conversionResultat, source: src }, ecartsSurActif: { valeur: r.ecartsSurActif, source: src },
+      detteCourteSurBrute: { valeur: r.detteCourteSurBrute, source: src }, couvertureDetteCourte: { valeur: r.couvertureDetteCourte, source: src },
+      dilution: { valeur: r.dilution, source: src },
     };
     return evaluerGrille(criteres, ind);
   }, [criteres, dernier, ex, d.cours, societeId]);

@@ -2,9 +2,12 @@
 // « passe », « coince » ou « inconnu » (donnée absente), avec la source du chiffre. Elle
 // liste des arguments pour et contre ; elle ne rend JAMAIS de verdict d'achat ou de vente.
 
-export type IndicateurId =
-  | "margeOperationnelle" | "margeEbitda" | "margeNette" | "croissanceCa"
-  | "detteNetteSurEbitda" | "roce" | "per" | "veSurEbit" | "rendementFcf" | "rendementDividende";
+export const IDS_INDICATEURS = [
+  "margeOperationnelle", "margeEbitda", "margeNette", "croissanceCa",
+  "detteNetteSurEbitda", "roce", "per", "veSurEbit", "rendementFcf", "rendementDividende",
+  "conversionResultat", "ecartsSurActif", "detteCourteSurBrute", "couvertureDetteCourte", "dilution",
+] as const;
+export type IndicateurId = (typeof IDS_INDICATEURS)[number];
 
 export const LIBELLES_INDICATEURS: Record<IndicateurId, string> = {
   margeOperationnelle: "Marge opérationnelle",
@@ -17,10 +20,15 @@ export const LIBELLES_INDICATEURS: Record<IndicateurId, string> = {
   veSurEbit: "VE / EBIT",
   rendementFcf: "Rendement du FCF",
   rendementDividende: "Rendement du dividende",
+  conversionResultat: "Flux d'exploitation / résultat net",
+  ecartsSurActif: "Écarts d'acquisition / actif",
+  detteCourteSurBrute: "Part de la dette à moins d'un an",
+  couvertureDetteCourte: "Trésorerie / dette à moins d'un an",
+  dilution: "Variation du nombre d'actions",
 };
 
 /** Les ratios exprimés en multiple (x) ; les autres sont des pourcentages. */
-export const INDICATEURS_EN_MULTIPLE: ReadonlySet<IndicateurId> = new Set(["detteNetteSurEbitda", "per", "veSurEbit"]);
+export const INDICATEURS_EN_MULTIPLE: ReadonlySet<IndicateurId> = new Set(["detteNetteSurEbitda", "per", "veSurEbit", "couvertureDetteCourte"]);
 
 export type Critere = {
   readonly id: string;

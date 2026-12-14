@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { IDS_INDICATEURS } from "../regles/grille";
 
 // Sortie de l'IA : chaque affirmation cite sa page. Validée par zod avant tout enregistrement.
 const affirmation = z.object({
@@ -93,10 +94,7 @@ export const corpsReglages = z.object({
   criteres: z
     .array(z.object({
       id: z.string().min(1).max(40),
-      indicateur: z.enum([
-        "margeOperationnelle", "margeEbitda", "margeNette", "croissanceCa", "detteNetteSurEbitda",
-        "roce", "per", "veSurEbit", "rendementFcf", "rendementDividende",
-      ]),
+      indicateur: z.enum(IDS_INDICATEURS),
       sens: z.enum(["min", "max"]),
       seuil: z.number().finite(),
     }))

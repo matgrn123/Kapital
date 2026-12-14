@@ -29,3 +29,30 @@ describe("grille d'investissement", () => {
     expect(x.lignes[0]!.statut).toBe("passe");
   });
 });
+
+describe("grille : indicateurs de qualité, de dette et de dilution", () => {
+  const ind = {
+    conversionResultat: { valeur: 0.9, source: "ESEF 2025" },
+    couvertureDetteCourte: { valeur: 0.8, source: "ESEF 2025" },
+    dilution: { valeur: -0.005, source: "ESEF 2025" },
+    ecartsSurActif: { valeur: null, source: "donnée absente" },
+  };
+  const r = evaluerGrille(
+    [
+      { id: "a", indicateur: "conversionResultat", sens: "min", seuil: 0.8 },
+      { id: "b", indicateur: "couvertureDetteCourte", sens: "min", seuil: 1 },
+      { id: "c", indicateur: "dilution", sens: "max", seuil: 0.02 },
+      { id: "d", indicateur: "ecartsSurActif", sens: "max", seuil: 0.3 },
+    ],
+    ind,
+  );
+  it("classe passe / coince / inconnu avec la source", () => {
+    expect(r.lignes.map((l) => l.statut)).toEqual(["passe", "coince", "passe", "inconnu"]);
+    expect(r.lignes[0]!.phrase).toContain("ESEF 2025");
+  });
+  it("affiche la couverture en multiple et les autres en pourcentage", () => {
+    expect(r.lignes[1]!.phrase).toContain("0,8x");
+    expect(r.lignes[0]!.phrase).toContain("90 %");
+  });
+});
+
