@@ -24,4 +24,14 @@ describe("tri des pages du DEU", () => {
   it("renvoie une liste vide si rien ne correspond", () => {
     expect(choisirPages([page(1, "abc")], 5)).toEqual([]);
   });
+  it("retient aussi les pages sur la gouvernance, les litiges et les objectifs", () => {
+    const r = choisirPages([
+      page(1, "Sommaire"),
+      page(2, "Gouvernance : actionnaire de contrôle et droits de vote double."),
+      page(3, "Litiges et contentieux en cours, engagements hors bilan."),
+      page(4, "Objectifs financiers 2030 et perspectives."),
+      page(5, "Répartition géographique du chiffre d'affaires. Principaux clients."),
+    ], 10);
+    expect(r.map((p) => p.numero)).toEqual([2, 3, 4, 5]);
+  });
 });

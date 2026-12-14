@@ -9,11 +9,18 @@ import { analyseTexteSchema, garderPagesValides, type AnalyseTexte } from "./sch
 
 const CONSIGNE = `Tu analyses des extraits d'un Document d'enregistrement universel (DEU) d'une société cotée.
 Chaque page est introduite par « [Page N] » : N est le numéro réel de la page (pour un fichier HTML, le numéro de section du fichier).
-Extrais uniquement ce que le texte dit, sans rien inventer et sans aucun chiffre financier chiffré de ta part :
+Extrais uniquement ce que le texte dit, sans rien inventer. Ne calcule et n'estime aucun chiffre : tu peux reprendre un chiffre seulement s'il est écrit tel quel dans le texte (ex. « premier client : 12 % du chiffre d'affaires »). Rubriques :
 - modeleEconomique : comment la société gagne de l'argent (activités, clients, sources de revenus)
 - strategie : orientations et priorités annoncées
 - risques : principaux risques cités
 - concurrents : concurrents nommés explicitement dans le texte
+- concentration : dépendance à un client, un fournisseur ou un pays (part du premier client, des principaux clients, fournisseur unique)
+- prix : capacité à fixer ou répercuter les prix, part des revenus récurrents ou sous contrat
+- gouvernance : actionnaire de contrôle, part détenue par les dirigeants, droits de vote double, critères de rémunération des dirigeants
+- horsBilanLitiges : engagements hors bilan, garanties données, litiges et contentieux, clauses de changement de contrôle
+- objectifsDirection : objectifs annoncés par la direction (croissance, marge, investissements, politique de dividende)
+- repartition : répartition de l'activité par zone géographique et par métier
+Si une rubrique n'est pas traitée dans les extraits, renvoie une liste vide.
 Chaque élément cite la page où il se trouve (« page »). N'utilise que les pages fournies. Rédige en français, de façon concise.`;
 
 export type ResultatClaude = {

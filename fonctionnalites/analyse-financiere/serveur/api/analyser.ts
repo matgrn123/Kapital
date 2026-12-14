@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   if (!doc || doc.type !== "deu") return NextResponse.json({ error: "DEU introuvable." }, { status: 404 });
 
   const { data: cache } = await ctx.admin.from("af_analyses_texte").select("resultat, created_at").eq("user_id", ctx.userId).eq("sha256", doc.sha256).maybeSingle();
-  if (cache) return NextResponse.json({ deja: true, analyse: cache.resultat, coutCentimes: 0 });
+  if (cache && !l.corps.relancer) return NextResponse.json({ deja: true, analyse: cache.resultat, coutCentimes: 0 });
 
   const { data: fichier, error: errDl } = await ctx.admin.storage.from("analyse-financiere").download(doc.chemin_storage as string);
   if (errDl || !fichier) return NextResponse.json({ error: "Fichier illisible dans le stockage." }, { status: 500 });

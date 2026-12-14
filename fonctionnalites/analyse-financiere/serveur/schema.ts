@@ -11,8 +11,23 @@ export const analyseTexteSchema = z.object({
   strategie: z.array(affirmation),
   risques: z.array(affirmation),
   concurrents: z.array(z.object({ nom: z.string().min(1), page: z.number().int().min(1) })),
+  concentration: z.array(affirmation),
+  prix: z.array(affirmation),
+  gouvernance: z.array(affirmation),
+  horsBilanLitiges: z.array(affirmation),
+  objectifsDirection: z.array(affirmation),
+  repartition: z.array(affirmation),
 });
 export type AnalyseTexte = z.infer<typeof analyseTexteSchema>;
+
+/** Rubriques ajoutées après la première version : absentes des analyses déjà enregistrées. */
+export const RUBRIQUES_AJOUTEES = ["concentration", "prix", "gouvernance", "horsBilanLitiges", "objectifsDirection", "repartition"] as const;
+
+/** Analyse telle qu'elle peut être relue dans la base (anciennes analyses sans les nouvelles rubriques). */
+export type AnalyseStockee = Pick<AnalyseTexte, "modeleEconomique" | "strategie" | "risques" | "concurrents"> & Partial<AnalyseTexte>;
+
+/** Vrai si l'analyse enregistrée date d'avant les nouvelles rubriques (on peut la compléter). */
+export const analyseACompleter = (a: AnalyseStockee): boolean => RUBRIQUES_AJOUTEES.some((k) => a[k] === undefined);
 
 /** Retire toute affirmation dont la page n'a pas été envoyée à l'IA (page inventée). */
 export function garderPagesValides(a: AnalyseTexte, pagesEnvoyees: ReadonlyArray<number>): { analyse: AnalyseTexte; retirees: number } {
@@ -25,6 +40,12 @@ export function garderPagesValides(a: AnalyseTexte, pagesEnvoyees: ReadonlyArray
       strategie: filtre(a.strategie),
       risques: filtre(a.risques),
       concurrents: filtre(a.concurrents),
+      concentration: filtre(a.concentration),
+      prix: filtre(a.prix),
+      gouvernance: filtre(a.gouvernance),
+      horsBilanLitiges: filtre(a.horsBilanLitiges),
+      objectifsDirection: filtre(a.objectifsDirection),
+      repartition: filtre(a.repartition),
     },
     retirees,
   };
@@ -81,5 +102,5 @@ export const corpsReglages = z.object({
   hypothesesDcf: z.record(z.string(), z.number().finite()).optional(),
 });
 
-export const corpsAnalyser = z.object({ documentId: z.string().uuid(), confirmer: z.boolean().default(false) });
+export const corpsAnalyser = z.object({ documentId: z.string().uuid(), confirmer: z.boolean().default(false), relancer: z.boolean().default(false) });
 export const corpsLireEsef = z.object({ documentId: z.string().uuid() });

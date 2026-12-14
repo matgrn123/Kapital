@@ -9,5 +9,5 @@ export const PARAMETRES_ANALYSE = {
   plafondMensuelDefaut: { valeur: 10000, unite: "centimes USD", source: "Budget fixé par Mathieu : 100 $ par mois", date: "2026-12-14" },
   pagesMaxEnvoyees: { valeur: 90, unite: "pages", source: "Choix de conception : borne le coût d'un DEU (~1 500 à 3 000 tokens par page)", date: "2026-12-14" },
   tokensParPageEstimes: { valeur: 3000, unite: "tokens / page", source: "Estimation prudente pour l'avant-lancement ; le coût réel vient de usage", date: "2026-12-14" },
-  tokensSortieMax: { valeur: 8000, unite: "tokens", source: "Choix de conception : borne la réponse JSON", date: "2026-12-14" },
+  tokensSortieMax: { valeur: 12000, unite: "tokens", source: "Choix de conception : borne la réponse JSON", date: "2026-12-14" },
 } as const;
