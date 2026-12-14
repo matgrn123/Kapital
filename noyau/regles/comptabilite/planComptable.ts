@@ -50,12 +50,6 @@ export const PLAN_COMPTABLE_V1: readonly Compte[] = [
     libelle: "Charges locatives et de copropriété",
     type: "charges",
   },
-  // Fin de bail : valeur restante de l'aménagement quitté (2135 non amorti).
-  {
-    numero: "675",
-    libelle: "Valeurs comptables des éléments d'actif cédés",
-    type: "charges",
-  },
   {
     numero: "623",
     libelle: "Publicité, publications, relations publiques",
